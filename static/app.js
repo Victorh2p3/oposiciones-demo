@@ -53,6 +53,7 @@ const ICONOS = {
   calendario: "M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
   ayuda: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.9-.9 1.6v.6m0 3h.01",
   carta: "M4 6h16v12H4zm0 1 8 6 8-6",
+  menu: "M4 6h16M4 12h16M4 18h16",
 };
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONOS[n]}"/></svg>`;
 
@@ -163,6 +164,59 @@ function pintarNav(activa) {
   $("#tabbar").innerHTML = SECCIONES.filter((s) => !s.soloMenu).map((s) => `
     <a href="${s.ruta}" class="${s.id === activa ? "activo" : ""}">${ico(s.icono)}${s.nombre}</a>`).join("");
 }
+
+/* ----- Menú desplegable (móvil y tablet en vertical, ≤860 px): el botón ☰ de la cabecera abre el menú lateral
+   completo (con Notebook, Mis oposiciones, Buscar, Ayuda y el estado de la IA, que no caben en la barra de abajo). ----- */
+function menuDesplegable(abrir) {
+  const m = $("#menuLateral"), b = $("#btnMenu");
+  if (!m || !b) return;
+  const si = abrir ?? !m.classList.contains("abierta");
+  if (si === m.classList.contains("abierta")) return;
+  // El botón «atrás» (Android) cierra el menú: abrirlo añade un paso al historial y cerrarlo lo quita
+  if (si) history.pushState({ menuOpo: 1 }, "", location.href);
+  else if (history.state?.menuOpo) history.back();
+  m.classList.toggle("abierta", si);
+  document.body.classList.toggle("menu-abierto", si);
+  b.setAttribute("aria-expanded", si ? "true" : "false");
+  b.setAttribute("aria-label", si ? "Cerrar el menú" : "Abrir el menú");
+  b.innerHTML = ico(si ? "cerrar" : "menu");
+}
+function cerrarMenuSinHistoria() {   // cierra sin tocar el historial (ya lo ha movido «atrás» o la navegación)
+  const m = $("#menuLateral"), b = $("#btnMenu");
+  if (!m || !m.classList.contains("abierta")) return;
+  m.classList.remove("abierta");
+  document.body.classList.remove("menu-abierto");
+  b.setAttribute("aria-expanded", "false");
+  b.setAttribute("aria-label", "Abrir el menú");
+  b.innerHTML = ico("menu");
+}
+(function prepararMenuDesplegable() {
+  const b = $("#btnMenu");
+  if (!b) return;
+  b.innerHTML = ico("menu");
+  b.onclick = () => menuDesplegable();
+  const marca = $("#menuLateral .marca");
+  if (marca) marca.insertAdjacentHTML("beforeend",
+    `<button class="cerrar-menu" type="button" aria-label="Cerrar el menú">${ico("cerrar")}</button>`);
+  $("#fondoMenu").onclick = () => menuDesplegable(false);
+  $("#menuLateral").addEventListener("click", (e) => {
+    const el = e.target.closest("a, button");
+    if (!el || !$("#menuLateral").classList.contains("abierta")) return;
+    const ruta = el.tagName === "A" && el.getAttribute("href");
+    if (ruta && ruta.startsWith("#") && history.state?.menuOpo) {
+      // Ir al apartado SUSTITUYENDO el paso del menú: «atrás» vuelve a la pantalla de antes, sin pasos de más
+      e.preventDefault();
+      cerrarMenuSinHistoria();
+      location.replace(ruta);
+      return;
+    }
+    menuDesplegable(false);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("menu-abierto")) menuDesplegable(false); });
+  window.addEventListener("popstate", () => { if (!history.state?.menuOpo) cerrarMenuSinHistoria(); });
+  window.addEventListener("hashchange", () => cerrarMenuSinHistoria());
+  matchMedia("(min-width: 861px)").addEventListener?.("change", (q) => { if (q.matches) menuDesplegable(false); });
+})();
 
 /* ----- Minimizar y cerrar la app (cabecera, siempre a la vista).
    Android/tablet: lo hace la propia app (OpoAudio.minimizar / cerrar). PC: solo «Cerrar» (una página no puede

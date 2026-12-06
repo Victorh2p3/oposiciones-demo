@@ -295,6 +295,26 @@ select { padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid 
 .login .btn { width: 100%; margin-top: 14px; padding: 12px; }
 .login .error { color: var(--danger); font-size: .88rem; margin-top: 12px; min-height: 1.2em; }
 
+/* ----- Menú desplegable (☰): solo en móvil y tablet en vertical ----- */
+.btn-menu, .fondo-menu, .cerrar-menu { display: none; }
+@media (max-width: 860px) {
+  .btn-menu { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; margin-left: -6px; padding: 0;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; }
+  .btn-menu svg.i { width: 22px; height: 22px; }
+  .sidebar.abierta { display: flex; position: fixed; z-index: 45; top: 0; left: 0; bottom: 0; height: auto;
+    width: min(300px, 86vw); overflow-y: auto; padding-top: max(20px, env(safe-area-inset-top));
+    padding-bottom: max(20px, env(safe-area-inset-bottom)); border-right: 1px solid var(--border);
+    box-shadow: 12px 0 40px rgb(0 0 0 / .35); animation: menuEntra .18s ease-out; }
+  body.menu-abierto .fondo-menu { display: block; position: fixed; inset: 0; z-index: 44; background: rgb(0 0 0 / .45); }
+  body.menu-abierto { overflow: hidden; }
+  .sidebar.abierta .marca { position: relative; padding-right: 48px; }
+  .cerrar-menu { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 38px; height: 38px; padding: 0;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); cursor: pointer; }
+  .cerrar-menu svg.i { width: 20px; height: 20px; }
+  @keyframes menuEntra { from { transform: translateX(-100%); } to { transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) { .sidebar.abierta { animation: none; } }
+
 /* ----- Móvil ----- */
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; }
