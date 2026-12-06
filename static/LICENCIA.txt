@@ -1,0 +1,40 @@
+LICENCIA DE USO DE OPOSICIONES
+Versión 2 · diciembre de 2026
+
+1. Titular y contacto
+Oposiciones (la aplicación, su diseño, sus textos y su código) es una obra de VicH., su autor y único propietario. Todos los derechos reservados.
+Contacto: aldea.vich.app@gmail.com (también desde la app, en Ayuda › «Escribir al autor»).
+
+2. Qué te permite esta licencia
+El autor te concede una licencia personal, no exclusiva e intransferible para instalar y usar Oposiciones en el ordenador o el móvil en el que la has activado, para tu uso privado.
+
+3. Qué no está permitido
+Salvo autorización por escrito del autor, no puedes:
+• vender, alquilar, prestar ni distribuir la aplicación o su archivo de instalación a otras personas;
+• modificarla, extraer su código o crear obras derivadas a partir de ella;
+• eludir o alterar el registro, la licencia o cualquier otra protección de la aplicación;
+• usarla con fines comerciales (por ejemplo, en una academia).
+
+4. Registro y acceso
+Cada instalación se activa con una solicitud desde la propia app (nombre y correo electrónico) que el autor aprueba. El autor puede rechazar una solicitud o retirar el acceso a una instalación que incumpla esta licencia.
+
+5. Tus datos son tuyos
+Tus convocatorias, tests, respuestas, notas, apuntes, resultados y tu clave de la IA se guardan solo en tu ordenador (carpeta «datos») o, en la app de Android, solo en tu móvil. El autor no tiene acceso a ellos.
+Al autor solo le llegan, para gestionar tu acceso: tu nombre, tu correo, un número aleatorio que identifica la instalación, un código cifrado del equipo (impide copiar la licencia a otro equipo y no dice cuál es), la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones tienes y cuántos tests has hecho (solo esas cifras, nunca cuáles); y los mensajes que tú le escribas. Tu tiempo de estudio se queda en tu ordenador o tu móvil. Se guardan en un servidor de Cloudflare (proveedor del autor), que puede estar fuera de España. No se usan para publicidad ni se ceden a nadie.
+Puedes borrar tu registro cuando quieras (Ajustes › Tu registro › «Borrar mis datos») o pedirlo al contacto del punto 1.
+
+6. Inteligencia artificial: servicios de otras empresas
+La app no tiene inteligencia artificial propia. Para generar apuntes, preguntas, guiones y audios usa servicios de IA de otras empresas (por ejemplo, Google Gemini, Groq, OpenRouter o Anthropic Claude), con la clave que tú creas en esa empresa y guardas en la app. Tú eliges la modalidad: gratuita o de pago (la que tú contrates con ellas). Lo mismo vale para Gemini Notebook (antes NotebookLM) cuando lo usas tú con tu cuenta de Google.
+Esos servicios no dependen del autor. En especial, las modalidades gratuitas tienen límites de uso (por minuto y por día) y la empresa puede reducirlos, cambiar sus condiciones o sus modelos, o retirar el servicio en cualquier momento y sin aviso. Las modalidades de pago se rigen por el contrato que tú firmes con esa empresa, y sus costes corren de tu cuenta.
+Por eso el autor no garantiza que la IA esté disponible ni que funcione en todo momento, y no se responsabiliza de que no funcione, se interrumpa, agote su cupo, cambie o falle, ni de lo que tú contrates o pagues a esas empresas, en la medida en que la ley lo permita. Cuando una IA no responde, la app intenta usar otra que tengas configurada; si no queda ninguna, sigue funcionando con lo ya guardado (banco de preguntas, apuntes y audios).
+Lo que la app envía a la IA va directamente a esa empresa, según sus condiciones; el autor no lo recibe. Eres responsable de cumplir las condiciones de cada servicio que uses.
+La IA puede equivocarse: los apuntes, las preguntas, las explicaciones y los audios son una ayuda para estudiar. Contrasta siempre la normativa con el boletín oficial (BOE, BOC, BOP…). La app no garantiza aprobar ninguna oposición.
+
+7. Sin garantía
+Oposiciones se ofrece tal como está, sin garantía de ningún tipo. El autor hará lo posible por corregir los fallos, pero no responde de pérdidas de datos ni de daños derivados de su uso, en la medida en que la ley lo permita.
+
+8. Cambios y ley aplicable
+El autor puede actualizar esta licencia; las versiones nuevas se publicarán con la app. Esta licencia se rige por la ley española.
+
+Al activar o seguir usando Oposiciones, aceptas esta licencia.
+© VicH. · autor y propietario de Oposiciones

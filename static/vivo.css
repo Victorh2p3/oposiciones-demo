@@ -1,0 +1,111 @@
+/* ===== Aspecto «Muy visible» (Ajustes › Aspecto; static/aspecto.js). Va encima del Colorido: html.colorido.vivo.
+   Para quien no ve claras las opciones: todos los botones parecen botones y van rellenos de un color según lo que hacen,
+   letra y zonas de pulsación más grandes, enlaces subrayados, iconos del menú en cuadrados de color.
+   El «Clásico» y el «Colorido» no cambian.
+   © VicH. · autor y propietario. Todos los derechos reservados. */
+
+/* Muestra en Ajustes › Aspecto (existe en todos los aspectos) */
+.op-aspecto .muestra.vivo { gap: 5px; }
+.op-aspecto .muestra.vivo i { border: none; border-radius: 8px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
+.op-aspecto .muestra.vivo i:nth-child(1) { background: #ec4899; }
+.op-aspecto .muestra.vivo i:nth-child(2) { background: #8b5cf6; }
+.op-aspecto .muestra.vivo i:nth-child(3) { background: #10b981; }
+.op-aspecto .muestra.vivo i:nth-child(4) { background: #f97316; }
+
+html.vivo {
+  --c-ia: #7c3aed; --c-quitar: #dc2626; --c-mejorar: #059669; --c-notebook: #2563eb;
+  font-size: 106.5%;
+}
+
+/* ---------- Texto y enlaces ---------- */
+html.vivo body { line-height: 1.55; }
+html.vivo .muted { color: color-mix(in srgb, var(--muted) 70%, var(--text)); }
+html.vivo #vista :is(p, li, span.small, .aviso-asis) a:not(.btn):not(.chip) { color: var(--primary); font-weight: 650; text-decoration: underline;
+  text-underline-offset: 3px; text-decoration-thickness: 2px; }
+html.vivo h2, html.vivo .tit-ex { font-weight: 750; }
+
+/* ---------- Botones: todos con aspecto de botón y color ---------- */
+html.vivo .btn { min-height: 46px; padding: 10px 18px; font-weight: 700; border-radius: 14px; border-width: 2px; border-style: solid;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .12); transition: transform .08s, filter .12s; }
+html.vivo .btn:active { transform: translateY(1px); box-shadow: none; }
+html.vivo .btn:hover { filter: brightness(1.06); }
+html.vivo .btn.icono { min-width: 46px; padding: 10px; }
+html.vivo .btn-peq { min-height: 38px; padding: 7px 12px; }
+html.vivo .btn svg.i { width: 20px; height: 20px; }
+
+/* Por defecto: el principal, relleno; los demás, con fondo de color suave y borde de color (ninguno «invisible») */
+html.vivo .btn-primario { --b: var(--op); background: var(--b); color: #fff; border-color: var(--b); }
+html.vivo .btn-sec { --b: var(--primary); background: color-mix(in srgb, var(--b) 14%, var(--surface)); color: color-mix(in srgb, var(--b) 85%, var(--text));
+  border-color: color-mix(in srgb, var(--b) 55%, transparent); }
+html.vivo .btn-fantasma { --b: #64748b; background: color-mix(in srgb, var(--b) 12%, var(--surface)); color: var(--text);
+  border-color: color-mix(in srgb, var(--b) 45%, transparent); }
+
+/* Colores por función: se aplican igual al relleno (primario) o al suave (sec / fantasma) */
+html.vivo [data-oir].btn { --b: var(--c-escuchar); }
+html.vivo :is([data-ia], [data-ia-todos], [data-ia-rehacer], [data-prep], [data-generar], [data-preguntar]).btn { --b: var(--c-ia); }
+html.vivo [data-ia-mejorar].btn { --b: var(--c-mejorar); }
+html.vivo :is([data-hacer], [data-enviar], [data-copiar], [data-copiar-ap], [data-copiar-pet]).btn { --b: var(--c-notebook); }
+html.vivo :is([data-quitar], [data-ia-parar], [data-borrar], .btn-peligro).btn { --b: var(--c-quitar); }
+html.vivo :is([data-aspecto], [data-modo-audio], [data-nivel]) { --b: var(--c-temario); }
+/* Accesos directos a otras secciones (Inicio, fichas…): rellenos con el color de esa sección */
+html.vivo a.btn[href="#/notebook"] { --b: var(--c-notebook); }
+html.vivo a.btn[href="#/escuchar"] { --b: var(--c-escuchar); }
+html.vivo a.btn[href="#/buscar"] { --b: var(--c-buscar); }
+html.vivo a.btn[href="#/historial"] { --b: var(--c-historial); }
+html.vivo a.btn[href="#/ayuda"] { --b: var(--c-ayuda); }
+html.vivo a.btn[href^="#/practicar"] { --b: var(--c-practicar); }
+html.vivo a.btn[href^="#/temario"] { --b: var(--c-temario); }
+html.vivo a.btn[href^="#/progreso"] { --b: var(--c-progreso); }
+html.vivo a.btn[href="#/ajustes"] { --b: var(--c-ajustes); }
+html.vivo a.btn:is([href="#/notebook"], [href="#/escuchar"], [href="#/buscar"], [href="#/historial"], [href="#/ayuda"],
+  [href^="#/practicar"], [href^="#/temario"], [href^="#/progreso"], [href="#/ajustes"]) { background: var(--b); color: #fff; border-color: var(--b); }
+html.vivo a.btn:is([href="#/historial"]) { color: #1f1300; }
+
+/* Las acciones de cada tema (Escuchar, Hacer con IA…) van rellenas: son lo que más se usa */
+html.vivo .item-esc .btn:is([data-oir], [data-ia], [data-hacer], [data-ia-mejorar]) { background: var(--b); color: #fff; border-color: var(--b); }
+html.vivo .item-esc .btn[data-quitar] { background: color-mix(in srgb, var(--b) 12%, var(--surface)); color: var(--b); border-color: color-mix(in srgb, var(--b) 50%, transparent); }
+/* El principal de cada panel, con su color de función */
+html.vivo .btn-primario:is([data-ia-todos], [data-enviar], [data-oir]) { background: var(--b); border-color: var(--b); }
+
+/* Descargas y subidas (del Colorido), más gruesas */
+html.vivo a[download], html.vivo #btnActualizar, html.vivo .btn.descarga,
+html.vivo [data-anadir].btn, html.vivo [data-imp].btn, html.vivo [data-elegir].btn, html.vivo .zona-subida .btn { border: 2px solid transparent; }
+
+/* ---------- Menú lateral y pestañas: icono en un cuadrado de color, letra mayor ---------- */
+html.vivo .nav a { font-size: 1rem; font-weight: 650; padding-top: 9px; padding-bottom: 9px; }
+html.vivo .nav a svg.i { width: 30px; height: 30px; padding: 6px; border-radius: 9px; color: #fff; background: var(--c, var(--primary)); }
+html.vivo .nav a.activo svg.i { background: rgba(255, 255, 255, .25); }
+html.vivo .nav a[href="#/notebook"] { --c: var(--c-notebook); }
+html.vivo .tabbar a { font-weight: 700; }
+html.vivo .tabbar a svg.i { width: 26px; height: 26px; }
+
+/* ---------- Tarjetas y secciones: un borde de color a la izquierda en todas ---------- */
+html.vivo .tarjeta { border-width: 2px; }
+html.vivo .seccion.tarjeta:not([id]) { border-left: 6px solid var(--primary); }
+html.vivo #modoAudio > details { border-left: 6px solid var(--c-escuchar); }
+html.vivo details.plegable { border-left: 6px solid var(--primary); }
+html.vivo details.plegable > summary .tit { font-size: 1.1rem; }
+html.vivo .titulo-tarjeta svg.i { width: 24px; height: 24px; color: var(--op); }
+
+/* Opciones elegibles (Aspecto, modo de audio): la elegida, rellena de color */
+html.vivo .op-aspecto { border-width: 3px; }
+html.vivo .op-aspecto.sel { background: color-mix(in srgb, var(--b, var(--primary)) 16%, var(--surface)); border-color: var(--b, var(--primary));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--b, var(--primary)) 25%, transparent); }
+html.vivo .op-aspecto.sel[data-aspecto] b::before { content: "✓ "; color: var(--b, var(--primary)); }
+
+/* ---------- Escuchar: cada tema como una tarjeta ---------- */
+html.vivo .item-esc { padding: 12px; margin: 8px 0; border-radius: 14px; background: color-mix(in srgb, var(--c-escuchar) 5%, var(--surface));
+  border: 2px solid color-mix(in srgb, var(--c-escuchar) 22%, var(--border)); }
+html.vivo .panel-ia-audio { border: 2px solid color-mix(in srgb, var(--c-ia) 35%, var(--border)); background: color-mix(in srgb, var(--c-ia) 7%, var(--surface)); }
+html.vivo .motivo-ia { border: 2px solid color-mix(in srgb, var(--c-act) 45%, transparent); font-weight: 550; }
+
+/* ---------- Chips: rellenos ---------- */
+html.vivo .chip { font-weight: 700; border-width: 2px; }
+html.vivo .chip.azul { background: var(--op); color: #fff; }
+html.vivo .chip.ambar { background: var(--c-act); color: #fff; }
+html.vivo .chip.verde { background: var(--c-progreso); color: #fff; }
+
+/* ---------- Campos de texto: borde visible ---------- */
+html.vivo :is(input[type="text"], input[type="password"], input[type="search"], input[type="email"], input:not([type]), textarea, select) {
+  border-width: 2px; border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); }
+html.vivo :is(input, textarea, select):focus { outline: 3px solid color-mix(in srgb, var(--primary) 40%, transparent); }

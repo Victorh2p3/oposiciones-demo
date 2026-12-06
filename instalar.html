@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalar Oposiciones — paso a paso</title>
+<meta name="description" content="Cómo instalar la app Oposiciones en Android o en Windows, y qué hacer si el móvil o el PC la bloquean.">
+<link rel="icon" href="static/icono-192.png">
+<style>
+  :root { --p: #2457c5; --t: #14182a; --m: #5b6275; --f: #f4f6fb; --b: #dfe3ee; --ok: #15803d; --av: #b45309; }
+  @media (prefers-color-scheme: dark) { :root { --p: #7aa2ff; --t: #e8ebf5; --m: #a3aac0; --f: #0e1324; --b: #273050; --ok: #4ade80; --av: #fbbf24; } body { background: #0b1020; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--t); }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 60px; }
+  header { display: flex; align-items: center; gap: 12px; }
+  header img { width: 48px; height: 48px; border-radius: 12px; }
+  h1 { margin: 0; font-size: 1.6rem; }
+  h2 { margin: 34px 0 8px; font-size: 1.25rem; }
+  .sub { color: var(--m); margin: 2px 0 0; }
+  .tarjeta { background: var(--f); border: 1px solid var(--b); border-radius: 14px; padding: 16px 18px; margin: 14px 0; }
+  .btn { display: inline-block; padding: 11px 18px; border-radius: 10px; background: var(--p); color: #fff; font-weight: 700; text-decoration: none; margin: 6px 8px 6px 0; }
+  .btn.sec { background: transparent; color: var(--p); border: 2px solid var(--p); }
+  ol { padding-left: 22px; } li { margin: 8px 0; }
+  .aviso { border-left: 4px solid var(--av); padding: 8px 12px; background: color-mix(in srgb, var(--av) 10%, transparent); border-radius: 8px; margin: 10px 0; }
+  .bien { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+  details { border: 1px solid var(--b); border-radius: 10px; padding: 10px 14px; margin: 8px 0; background: var(--f); }
+  summary { cursor: pointer; font-weight: 700; }
+  kbd, .boton { display: inline-block; padding: 0 6px; border: 1px solid var(--b); border-radius: 6px; background: var(--f); font: inherit; font-weight: 600; }
+  nav a { margin-right: 14px; }
+  .pie { margin-top: 40px; color: var(--m); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="static/icono-192.png" alt=""><div><h1>Instalar Oposiciones</h1>
+    <p class="sub">Tu preparador personal de oposiciones: temario, tests corregidos como en el examen real, progreso y audios.</p></div></header>
+
+  <div class="tarjeta">
+    <b>¿Todavía no la conoces?</b> Pruébala antes, sin instalar nada:
+    <a class="btn" href="./">Ver la demostración</a>
+  </div>
+
+  <nav><b>Ir a:</b> <a href="#android">Android</a> <a href="#pc">PC con Windows</a> <a href="#iphone">iPhone</a> <a href="#acceso">Primer uso</a></nav>
+
+  <h2 id="android">📱 Android (móvil o tablet)</h2>
+  <a class="btn" href="https://github.com/Victorh2p3/oposiciones-android/releases/latest/download/Oposiciones.apk">Descargar la app para Android</a>
+  <ol>
+    <li>Pulsa el botón de arriba desde el <b>móvil</b>. Si Chrome avisa de que <i>«este tipo de archivo puede ser dañino»</i>, pulsa <span class="boton">Descargar de todos modos</span>. Es normal: avisa con todas las apps que no vienen de la Play Store.</li>
+    <li>Abre el archivo <b>Oposiciones.apk</b> (en la notificación de la descarga, o en la app <b>Archivos › Descargas</b>).</li>
+    <li>Si sale <i>«Por tu seguridad, el teléfono no puede instalar aplicaciones desconocidas de esta fuente»</i>: pulsa <span class="boton">Ajustes</span>, activa <span class="boton">Permitir de esta fuente</span> y vuelve atrás.</li>
+    <li>Pulsa <span class="boton">Instalar</span>. Al terminar, <span class="boton">Abrir</span>.</li>
+  </ol>
+  <p><b>Si se bloquea</b>, busca tu caso:</p>
+  <details><summary>«Bloqueada por Play Protect» o «App no segura»</summary>
+    <p>Google avisa porque la app no está en la Play Store, no porque tenga nada malo. Pulsa <span class="boton">Más detalles</span> y después
+      <span class="boton">Instalar de todos modos</span>. Si solo ves <span class="boton">Aceptar</span>, abre la <b>Play Store › tu foto › Play Protect › ⚙</b>,
+      desactiva un momento <b>«Analizar apps con Play Protect»</b>, instala la app y vuelve a activarlo.</p></details>
+  <details><summary>Samsung: no pasa nada al pulsar el archivo o dice «bloqueado»</summary>
+    <p>Los Samsung recientes traen el <b>Bloqueador automático</b>. Ve a <b>Ajustes › Seguridad y privacidad › Bloqueador automático</b>, desactívalo
+      mientras instalas y vuelve a activarlo después.</p></details>
+  <details><summary>Xiaomi, Redmi o POCO: pide esperar o iniciar sesión</summary>
+    <p>Su comprobación de seguridad hace esperar unos segundos: espera y pulsa <span class="boton">Continuar</span> o
+      <span class="boton">Instalar de todos modos</span>. Si te pide iniciar sesión con la cuenta Xiaomi, hazlo, o abre el archivo desde la app
+      <b>Files</b> (Archivos) de Google, que puedes instalar gratis desde la Play Store.</p></details>
+  <details><summary>«App no instalada» o «el paquete parece no ser válido»</summary>
+    <ul>
+      <li>La descarga se cortó: bórrala y vuelve a descargarla con buena conexión.</li>
+      <li>Ya tenías una versión antigua instalada de otra forma: desinstálala y prueba otra vez.</li>
+      <li>Falta espacio: hacen falta unos 200 MB libres.</li>
+      <li>Necesita Android 8 o superior.</li>
+    </ul></details>
+  <details><summary>Lo descargué con el ordenador</summary>
+    <p>Pásalo al móvil por cable, WhatsApp («Documento») o Google Drive, y ábrelo desde el móvil. Lo más fácil: abre esta página directamente en el móvil.</p></details>
+
+  <h2 id="pc">💻 PC con Windows 10 u 11</h2>
+  <a class="btn" href="https://github.com/Victorh2p3/oposiciones-actualizaciones/releases/latest/download/Oposiciones.zip">Descargar la app para Windows</a>
+  <ol>
+    <li>Si el navegador dice que el archivo <i>«no se descarga habitualmente»</i>, pulsa <span class="boton">⋯</span> › <span class="boton">Conservar</span>.</li>
+    <li>Clic derecho en <b>Oposiciones.zip</b> › <span class="boton">Extraer todo…</span> y elige una carpeta fija, por ejemplo <b>C:\Oposiciones</b>
+      (no la dejes en Descargas ni la abras sin extraer).</li>
+    <li>Dentro, doble clic en <b>instalar.bat</b>.</li>
+    <li>Si sale <i>«Windows protegió su PC»</i>: pulsa <span class="boton">Más información</span> y después <span class="boton">Ejecutar de todas formas</span>.</li>
+    <li>Si no tienes Python, lo instala solo (tarda unos minutos). Cuando pida la clave de la IA, puedes pulsar <kbd>Enter</kbd> sin escribir y ponerla luego en la app.</li>
+    <li>Al terminar aparece el icono <b>Oposiciones</b> en el escritorio. Al abrirlo, la primera vez Windows pregunta por el Firewall: marca <b>Redes privadas</b> y pulsa <span class="boton">Permitir</span>.</li>
+  </ol>
+  <details><summary>El antivirus lo borra o lo bloquea</summary>
+    <p>Algunos antivirus desconfían de los programas nuevos que no son de una gran empresa. Restáuralo desde la «cuarentena» del antivirus y márcalo como
+      permitido, o desactiva el antivirus un momento solo mientras instalas.</p></details>
+  <details><summary>La ventana negra se cierra enseguida o da un error</summary>
+    <ul>
+      <li>Comprueba que extrajiste el ZIP (si lo abres sin extraer, no funciona).</li>
+      <li>Vuelve a ejecutar <b>instalar.bat</b>: se puede repetir sin problema.</li>
+      <li>Si el error habla de Python, instala Python 3.12 o superior desde python.org (marcando «Add python.exe to PATH») y repite.</li>
+    </ul></details>
+
+  <h2 id="iphone"> iPhone o iPad</h2>
+  <p>En iPhone no hay app que instalar: se usa la del PC. Con la app abierta en el PC, pulsa <b>«Usar en el móvil»</b> (abajo a la izquierda), abre en
+    Safari la dirección que aparece y, para tenerla como app, <b>Compartir › Añadir a pantalla de inicio</b>. Fuera de casa funciona con Tailscale
+    (gratis); la propia app explica cómo.</p>
+  <p>La <a href="./">demostración</a> sí funciona en el iPhone tal cual, en Safari.</p>
+
+  <h2 id="acceso">🔑 Primer uso</h2>
+  <ol>
+    <li>La primera vez, la app pide tu <b>nombre y tu correo</b> para solicitar acceso. Cuando el autor lo aprueba, se abre sola.</li>
+    <li>Para la IA necesitas una clave <b>gratuita</b> de Gemini (Google): en la app, <b>Ajustes › IA › Gemini › Añadir</b> te explica cómo conseguirla en 2 minutos.</li>
+    <li>Sube el PDF de las bases de tu oposición en <b>Inicio</b> y en 1–3 minutos tienes su temario, sus pruebas y la penalización.</li>
+  </ol>
+  <div class="aviso bien">Tus oposiciones, tests y notas se guardan solo en tu aparato. La app no muestra publicidad.</div>
+
+  <p class="pie">Oposiciones · © VicH. · autor y propietario. ¿Sigue sin funcionar? Escribe a la persona que te pasó el enlace.</p>
+</main>
+</body>
+</html>

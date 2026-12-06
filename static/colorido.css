@@ -1,0 +1,143 @@
+/* ===== Aspecto «Colorido» (Ajustes › Aspecto; static/aspecto.js). Todo va bajo html.colorido: el «Clásico» no cambia.
+   --op = color de la oposición que se ve (ficha) o que se está preparando; cada tarjeta de oposición trae el suyo.
+   © VicH. · autor y propietario. Todos los derechos reservados. */
+
+/* ---------- Piezas que existen en los dos aspectos (Ajustes › Aspecto y selector de color) ---------- */
+.opciones-aspecto { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+.op-aspecto {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; text-align: left; font: inherit; color: var(--text);
+  background: var(--surface-2); border: 2px solid var(--border); border-radius: var(--radius); cursor: pointer;
+}
+.op-aspecto.sel { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent); }
+.op-aspecto .muestra { display: flex; gap: 6px; width: 100%; height: 42px; margin-bottom: 6px; padding: 6px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.op-aspecto .muestra i { flex: 1; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
+.op-aspecto .muestra.clasico i:first-child { background: var(--primary-soft); border-color: var(--primary); }
+.op-aspecto .muestra.colorido i { border: none; }
+.op-aspecto .muestra.colorido i:nth-child(1) { background: linear-gradient(135deg, #2f6fed, #8b5cf6); }
+.op-aspecto .muestra.colorido i:nth-child(2) { background: linear-gradient(135deg, #f97316, #ec4899); }
+.op-aspecto .muestra.colorido i:nth-child(3) { background: linear-gradient(135deg, #10b981, #06b6d4); }
+
+.colores-op { display: none; }
+html.colorido .colores-op { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; position: relative; z-index: 1; }
+.punto-op { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--surface); background: var(--c); cursor: pointer; padding: 0;
+  box-shadow: 0 0 0 1px var(--border); }
+.punto-op.sel { box-shadow: 0 0 0 2px var(--text); transform: scale(1.12); }
+
+/* ---------- Paleta del aspecto ---------- */
+html.colorido {
+  --op: #2f6fed;
+  --c-inicio: #2f6fed; --c-temario: #8b5cf6; --c-practicar: #f97316; --c-progreso: #10b981; --c-escuchar: #ec4899;
+  --c-historial: #eab308; --c-buscar: #06b6d4; --c-ajustes: #64748b; --c-ayuda: #0ea5e9;
+  --c-descarga: #0d9488; --c-subida: #7c3aed; --c-act: #f97316;
+  --radius: 18px;
+}
+html.colorido body {
+  background:
+    radial-gradient(900px 380px at 100% -80px, color-mix(in srgb, var(--op) 16%, transparent), transparent 70%),
+    radial-gradient(700px 320px at -10% 0, color-mix(in srgb, var(--c-escuchar) 7%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* ---------- Menú lateral y pestañas del móvil: cada sección con su color ---------- */
+html.colorido .sidebar { border-top: 5px solid var(--op); }
+html.colorido .nav a[href="#/"] { --c: var(--c-inicio); }
+html.colorido .nav a[href="#/temario"], html.colorido .tabbar a[href="#/temario"] { --c: var(--c-temario); }
+html.colorido .nav a[href="#/practicar"], html.colorido .tabbar a[href="#/practicar"] { --c: var(--c-practicar); }
+html.colorido .nav a[href="#/progreso"], html.colorido .tabbar a[href="#/progreso"] { --c: var(--c-progreso); }
+html.colorido .nav a[href="#/escuchar"], html.colorido .tabbar a[href="#/escuchar"] { --c: var(--c-escuchar); }
+html.colorido .nav a[href="#/historial"] { --c: var(--c-historial); }
+html.colorido .nav a[href="#/buscar"] { --c: var(--c-buscar); }
+html.colorido .nav a[href="#/ajustes"], html.colorido .tabbar a[href="#/ajustes"] { --c: var(--c-ajustes); }
+html.colorido .nav a[href="#/ayuda"] { --c: var(--c-ayuda); }
+html.colorido .tabbar a[href="#/"] { --c: var(--c-inicio); }
+html.colorido .nav a svg.i { color: var(--c); }
+html.colorido .nav a:hover { background: color-mix(in srgb, var(--c) 10%, transparent); }
+html.colorido .nav a.activo { background: var(--c); color: #fff; box-shadow: 0 6px 16px -8px var(--c); }
+html.colorido .nav a.activo svg.i { color: #fff; }
+html.colorido .tabbar a svg.i { color: color-mix(in srgb, var(--c) 70%, var(--faint)); }
+html.colorido .tabbar a.activo { color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
+html.colorido .tabbar a.activo svg.i { color: var(--c); }
+html.colorido .tabbar { border-top: 3px solid var(--op); }
+
+/* Hay actualización: punto en Ajustes (menú y pestaña) */
+html.colorido.hay-act .nav a[href="#/ajustes"], html.colorido.hay-act .tabbar a[href="#/ajustes"] { position: relative; }
+html.colorido.hay-act .nav a[href="#/ajustes"]::after, html.colorido.hay-act .tabbar a[href="#/ajustes"]::after {
+  content: ""; position: absolute; top: 7px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--c-act); box-shadow: 0 0 0 2px var(--surface); animation: latir 1.6s ease-in-out infinite;
+}
+html.colorido.hay-act .nav a[href="#/ajustes"]::after { right: 12px; top: 50%; margin-top: -5px; }
+html.colorido.hay-act .tabbar a[href="#/ajustes"]::after { left: calc(50% + 6px); }
+@keyframes latir { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: .7; } }
+
+/* ---------- Cabecera y avisos ---------- */
+html.colorido .cabecera { border-bottom: 3px solid var(--op); }
+html.colorido .barra-act {
+  background: linear-gradient(90deg, var(--c-act), #ec4899); color: #fff; border: none; font-weight: 600;
+  box-shadow: 0 8px 20px -10px var(--c-act);
+}
+html.colorido .barra-act span { color: #fff; }
+html.colorido .barra-act .ver { background: rgba(255, 255, 255, .22); padding: 3px 10px; border-radius: 999px; }
+html.colorido #barraAcceso { background: linear-gradient(90deg, #ef4444, #f97316); }
+
+/* ---------- Tarjetas y botones ---------- */
+html.colorido .tarjeta { box-shadow: var(--shadow); }
+html.colorido .btn-primario { background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 55%, #8b5cf6)); border: none; }
+html.colorido .btn-primario:hover { filter: brightness(1.08); }
+html.colorido .saludo h1 { background: linear-gradient(90deg, var(--text), color-mix(in srgb, var(--op) 70%, var(--text))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Descargas (verde azulado) y subidas (morado): que se distingan de un vistazo */
+html.colorido a[download], html.colorido #btnActualizar, html.colorido .btn.descarga {
+  background: linear-gradient(135deg, var(--c-descarga), #06b6d4); color: #fff; border: none;
+}
+html.colorido [data-anadir].btn, html.colorido [data-imp].btn, html.colorido [data-elegir].btn, html.colorido .zona-subida .btn {
+  background: linear-gradient(135deg, var(--c-subida), #a855f7); color: #fff; border: none;
+}
+html.colorido .zona-subida { border-color: color-mix(in srgb, var(--c-subida) 45%, var(--border)); background: color-mix(in srgb, var(--c-subida) 6%, var(--surface)); }
+html.colorido .zona-subida .ico { background: color-mix(in srgb, var(--c-subida) 15%, transparent); color: var(--c-subida); }
+html.colorido [data-oir].btn, html.colorido [data-hacer].btn { background: color-mix(in srgb, var(--c-escuchar) 14%, var(--surface)); color: var(--c-escuchar); border-color: color-mix(in srgb, var(--c-escuchar) 40%, transparent); }
+
+/* Actualizaciones (Ajustes) */
+html.colorido #actualizaciones { border-left: 6px solid var(--c-progreso); }
+html.colorido.hay-act #actualizaciones { border-left-color: #dc2626; }
+html.colorido #actualizaciones .titulo-tarjeta svg.i { color: var(--c-act); }
+html.colorido.hay-act #actualizaciones .chip.ambar { background: var(--c-act); color: #fff; animation: latir 1.6s ease-in-out infinite; }
+html.colorido #estadoAct { color: var(--c-descarga); font-weight: 600; }
+html.colorido #pl-aspecto { border-left: 6px solid var(--c-temario); }
+
+/* ---------- Oposiciones: cada una con su color ---------- */
+html.colorido .conv { border-top: 6px solid var(--op); background: linear-gradient(160deg, color-mix(in srgb, var(--op) 11%, var(--surface)), var(--surface) 55%); }
+html.colorido .conv .org { color: var(--op); }
+html.colorido .conv:hover { border-color: var(--op); box-shadow: 0 12px 28px -14px var(--op); }
+html.colorido .conv.activa { outline: 3px solid var(--op); outline-offset: 2px; }
+html.colorido .conv .chip.marca-activa { background: var(--op); color: #fff; }
+html.colorido .hero { border-top: 6px solid var(--op); background: linear-gradient(135deg, color-mix(in srgb, var(--op) 20%, var(--surface)), var(--surface) 65%); }
+html.colorido .hero .org { color: var(--op); }
+html.colorido .hero::after { background: radial-gradient(circle, color-mix(in srgb, var(--op) 35%, transparent), transparent 70%); }
+html.colorido .aviso-activa { border-left: 6px solid var(--op); background: color-mix(in srgb, var(--op) 12%, var(--surface)); color: var(--text); }
+html.colorido .aviso-activa svg.i { color: var(--op); }
+html.colorido .barra-activa { border-left: 6px solid var(--op); background: linear-gradient(120deg, color-mix(in srgb, var(--op) 14%, var(--surface)), var(--surface) 70%); }
+html.colorido .barra-activa .ico { background: var(--op); }
+html.colorido .barra-activa .etq { color: var(--op); }
+
+/* Cifras de la ficha: una de cada color */
+html.colorido .kpis .kpi { border-top: 4px solid var(--k); }
+html.colorido .kpis .kpi .v { color: var(--k); }
+html.colorido .kpis .kpi:nth-child(4n+1) { --k: var(--c-temario); }
+html.colorido .kpis .kpi:nth-child(4n+2) { --k: var(--c-practicar); }
+html.colorido .kpis .kpi:nth-child(4n+3) { --k: var(--c-progreso); }
+html.colorido .kpis .kpi:nth-child(4n+4) { --k: var(--c-escuchar); }
+
+/* Secciones de la ficha con el color de lo que hacen */
+html.colorido #deNotebook { border-left: 6px solid var(--c-temario); }
+html.colorido #escuchar { border-left: 6px solid var(--c-escuchar); }
+html.colorido #examenesReales { border-left: 6px solid var(--c-practicar); }
+html.colorido #participacion { border-left: 6px solid var(--op); }
+html.colorido #deNotebook :is(.tit-ex, summary) svg.i { color: var(--c-temario); }
+html.colorido #escuchar :is(.tit-ex, summary) svg.i { color: var(--c-escuchar); }
+html.colorido #examenesReales :is(.tit-ex, summary) svg.i { color: var(--c-practicar); }
+
+/* Chips más vivos */
+html.colorido .chip.verde { background: var(--c-progreso); color: #fff; }
+html.colorido .chip.ambar { background: color-mix(in srgb, var(--c-act) 18%, var(--surface)); color: color-mix(in srgb, var(--c-act) 80%, var(--text)); }
+html.colorido .chip.azul { background: color-mix(in srgb, var(--op) 16%, var(--surface)); color: color-mix(in srgb, var(--op) 85%, var(--text)); }

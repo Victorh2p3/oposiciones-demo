@@ -1,0 +1,445 @@
+"use strict";
+/* ===== Mis oposiciones (participación real e historial), Ayuda y Escribir al autor =====
+   © VicH. · autor y propietario. Usa utilidades de app.js ($, esc, ico, api, pintarNav, cabecera) y practica.js (num). */
+
+const COLOR_ESTADO = {
+  preparando: "azul", inscrito: "azul", examinado: "ambar", aprobado: "verde", plaza: "verde",
+  suspendido: "rojo", no_presentado: "", descartada: "",
+};
+const fechaLarga = (iso) => (iso ? new Date(iso + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : "");
+const n2 = (x) => (x == null || x === "" ? "—" : num(x, 2));
+
+function chipEstado(seg) {
+  const cls = COLOR_ESTADO[seg.estado] || "";
+  return `<span class="chip ${cls === "rojo" ? "" : cls}" ${cls === "rojo" ? 'style="background:var(--danger-soft);color:var(--danger);border-color:transparent"' : ""}>${esc(seg.estado_texto || seg.estado)}</span>`;
+}
+
+function cuentaAtras(seg) {
+  const d = seg.comparativa?.dias;
+  if (d == null) return "";
+  if (d > 1) return `<span class="chip ambar">${ico("reloj")}Faltan ${d} días</span>`;
+  if (d === 1) return `<span class="chip ambar">${ico("reloj")}Es mañana</span>`;
+  if (d === 0) return `<span class="chip ambar">${ico("reloj")}Es hoy</span>`;
+  return "";
+}
+
+/* ---------- Tarjeta «Mi participación» en la ficha de la convocatoria ---------- */
+async function pintarParticipacion(convId) {
+  const caja = $("#participacion");
+  if (!caja) return;
+  const s = await api(`/api/convocatorias/${encodeURIComponent(convId)}/seguimiento`);
+  s.estado_texto = s.estados[s.estado];
+  const c = s.comparativa || {};
+  const hayResultado = [s.nota_final, s.nota_teorica, s.nota_practica, s.posicion].some((x) => x != null);
+  caja.innerHTML = `
+    <div class="titulo-tarjeta">${ico("calendario")}<h2>Mi participación</h2>
+      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">${cuentaAtras(s)}${chipEstado(s)}</span></div>
+    <div class="part-datos">
+      <div><span>Examen</span><b>${s.fecha_examen ? fechaLarga(s.fecha_examen) : "Sin fecha"}</b>${s.lugar ? `<small>${esc(s.lugar)}</small>` : ""}</div>
+      ${hayResultado ? `
+      <div><span>Mi nota final</span><b>${n2(s.nota_final)}</b><small>${s.nota_teorica != null ? `teórica ${n2(s.nota_teorica)}` : ""}${s.nota_practica != null ? ` · práctica ${n2(s.nota_practica)}` : ""}</small></div>
+      <div><span>Mi puesto</span><b>${s.posicion ? `${s.posicion}º${s.presentados ? ` de ${s.presentados}` : ""}` : "—"}</b><small>${c.mejor_que != null ? `por delante del ${c.mejor_que} % de presentados` : ""}</small></div>
+      <div><span>Nota de corte</span><b>${n2(s.nota_corte)}</b><small>${c.sobre_corte != null ? (c.sobre_corte >= 0 ? `${num(c.sobre_corte, 2)} por encima` : `${num(-c.sobre_corte, 2)} por debajo`) : ""}</small></div>` : ""}
+      ${s.presentados || s.plazas ? `<div><span>Competencia</span><b>${s.plazas ? `${s.plazas} plazas` : "—"}</b><small>${[s.presentados ? `${s.presentados} presentados` : "", s.aprobados != null ? `${s.aprobados} aprobados${c.tasa_aprobados != null ? ` (${c.tasa_aprobados} %)` : ""}` : "", c.por_plaza ? `${num(c.por_plaza, 1)} por plaza` : ""].filter(Boolean).join(" · ")}</small></div>` : ""}
+    </div>
+    ${s.notas ? `<p class="muted small" style="margin-top:10px;white-space:pre-wrap">${esc(s.notas)}</p>` : ""}
+    <div class="empezar" style="margin-top:12px"><button class="btn btn-sec" id="editarPart">${ico("lista")}${hayResultado || s.fecha_examen ? "Editar" : "Apuntar fecha, estado o resultado"}</button></div>`;
+  $("#editarPart").onclick = () => editarParticipacion(convId, s);
+}
+
+function editarParticipacion(convId, s) {
+  const campo = (id, etiqueta, tipo = "number", extra = "") =>
+    `<label><span>${etiqueta}</span><input type="${tipo}" id="p_${id}" value="${s[id] ?? ""}" ${extra}></label>`;
+  $("#capa").innerHTML = `
+    <div class="capa" id="fondo"><div class="tarjeta modal ancho" role="dialog" aria-modal="true">
+      <h2>${ico("calendario")}Mi participación</h2>
+      <div class="form-part">
+        <label><span>Estado</span><select id="p_estado">${Object.entries(s.estados).map(([k, v]) => `<option value="${k}" ${k === s.estado ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+        ${campo("fecha_examen", "Fecha del examen", "date")}
+        <label class="ancho"><span>Lugar</span><input type="text" id="p_lugar" maxlength="200" value="${esc(s.lugar)}"></label>
+        <div class="sub ancho">Mi resultado oficial (cuando salgan las listas)</div>
+        ${campo("nota_teorica", "Nota parte teórica", "number", 'step="0.001" min="0" max="100"')}
+        ${campo("nota_practica", "Nota parte práctica", "number", 'step="0.001" min="0" max="100"')}
+        ${campo("nota_final", "Nota final", "number", 'step="0.001" min="0" max="100"')}
+        ${campo("posicion", "Mi puesto", "number", 'min="1" step="1"')}
+        <div class="sub ancho">Los demás participantes</div>
+        ${campo("presentados", "Presentados", "number", 'min="1" step="1"')}
+        ${campo("aprobados", "Aprobados", "number", 'min="0" step="1"')}
+        ${campo("plazas", "Plazas", "number", 'min="0" step="1"')}
+        ${campo("nota_corte", "Nota de corte", "number", 'step="0.001" min="0" max="100"')}
+        <label class="ancho"><span>Notas (qué cayó, qué mejorar…)</span><textarea id="p_notas" maxlength="4000" rows="3">${esc(s.notas)}</textarea></label>
+      </div>
+      <p id="p_error" class="small" style="color:var(--danger)"></p>
+      <div class="fin"><button class="btn btn-sec" id="p_cancelar">Cancelar</button><button class="btn btn-primario" id="p_guardar">Guardar</button></div>
+    </div></div>`;
+  const cerrar = () => ($("#capa").innerHTML = "");
+  $("#p_cancelar").onclick = cerrar;
+  $("#fondo").onclick = (e) => e.target.id === "fondo" && cerrar();
+  $("#p_guardar").onclick = async () => {
+    const v = (id) => $("#p_" + id).value.trim();
+    const numero = (id, entero) => (v(id) === "" ? null : entero ? parseInt(v(id), 10) : parseFloat(v(id).replace(",", ".")));
+    const datos = {
+      estado: v("estado"), fecha_examen: v("fecha_examen") || null, lugar: v("lugar"), notas: $("#p_notas").value,
+      nota_teorica: numero("nota_teorica"), nota_practica: numero("nota_practica"), nota_final: numero("nota_final"),
+      posicion: numero("posicion", true), presentados: numero("presentados", true), aprobados: numero("aprobados", true),
+      plazas: numero("plazas", true), nota_corte: numero("nota_corte"),
+    };
+    if (datos.posicion && datos.presentados && datos.posicion > datos.presentados) { $("#p_error").textContent = "El puesto no puede ser mayor que el número de presentados."; return; }
+    try {
+      await api(`/api/convocatorias/${encodeURIComponent(convId)}/seguimiento`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
+      cerrar(); pintarParticipacion(convId);
+    } catch (e) { $("#p_error").textContent = e.message.includes("[") ? "Revisa los números: alguno no es válido." : e.message; }
+  };
+}
+
+/* ---------- Vista «Mis oposiciones»: todas, con su estado y resultado ---------- */
+async function vistaHistorial() {
+  pintarNav("historial");
+  cabecera(`<b>Mis oposiciones</b>`);
+  const lista = await api("/api/convocatorias");
+  const activas = lista.filter((c) => !c.seguimiento.terminada);
+  const pasadas = lista.filter((c) => c.seguimiento.terminada);
+  const conNota = pasadas.filter((c) => c.seguimiento.nota_final != null);
+  const aprob = pasadas.filter((c) => ["aprobado", "plaza"].includes(c.seguimiento.estado)).length;
+  const fila = (c) => {
+    const s = c.seguimiento, k = s.comparativa || {};
+    return `<a class="tarjeta fila-opo" href="#/c/${encodeURIComponent(c.id)}">
+      <div class="t"><b>${esc(c.titulo)}</b><span class="muted small">${esc(c.organismo)}${s.fecha_examen ? ` · ${fechaLarga(s.fecha_examen)}` : ""}</span></div>
+      <div class="c">${cuentaAtras(s)}${chipEstado(s)}</div>
+      <div class="r">${s.nota_final != null ? `<b>${n2(s.nota_final)}</b><span class="muted small">${s.posicion ? `${s.posicion}º${s.presentados ? ` de ${s.presentados}` : ""}` : "mi nota"}${k.sobre_corte != null ? ` · corte ${n2(s.nota_corte)}` : ""}</span>` : ""}</div>
+    </a>`;
+  };
+  $("#vista").innerHTML = `
+    <div class="saludo"><h1>Mis oposiciones</h1><p>Las que preparas ahora y el historial de las que ya hiciste, con tu resultado frente al resto de participantes.</p></div>
+    <div class="kpis">
+      <div class="tarjeta kpi"><div class="v">${activas.length}</div><div class="l">En preparación</div></div>
+      <div class="tarjeta kpi"><div class="v">${pasadas.length}</div><div class="l">Ya hechas</div></div>
+      <div class="tarjeta kpi"><div class="v">${aprob}</div><div class="l">Aprobadas</div></div>
+      <div class="tarjeta kpi"><div class="v">${conNota.length ? num(conNota.reduce((a, c) => a + c.seguimiento.nota_final, 0) / conNota.length, 2) : "—"}</div><div class="l">Nota media oficial</div></div>
+    </div>
+    <section class="seccion" data-abierto><div class="titulo"><h2>En preparación</h2></div>
+      ${activas.length ? `<div class="lista-opo">${activas.map(fila).join("")}</div>` : `<div class="tarjeta vacio"><b>Ninguna</b>Sube unas bases en <a href="#/">Inicio</a>.</div>`}</section>
+    <section class="seccion"><div class="titulo"><h2>Historial</h2></div>
+      ${pasadas.length ? `<div class="lista-opo">${pasadas.map(fila).join("")}</div>` : `<div class="tarjeta vacio"><b>Aún no hay oposiciones terminadas</b>Cuando hagas el examen, entra en la convocatoria y apunta tu resultado en «Mi participación».</div>`}</section>`;
+}
+
+/* ---------- Ayuda + Escribir al autor ---------- */
+/* ===== Ayuda: «¿Qué quieres hacer?» — buscador de tareas (sin IA) con botón «Llévame», y si no lo encuentra, «Preguntar a la IA».
+   ir: ruta ("conv" = la oposición que preparas); sel: dónde señalar (el primero que exista). k: otras palabras con que se busca. */
+const AYUDA_TAREAS = [
+  { id: "subir", t: "Añadir una oposición (subir las bases)", k: "nueva añadir crear empezar subir pdf bases convocatoria analizar", r: "En <b>Inicio</b>, arrastra el PDF de las bases o pulsa <b>Elegir PDF</b>. Si el temario va en otro PDF, añádelo con «Añadir otro PDF» antes de analizar.", ir: "#/", sel: ["#subida"] },
+  { id: "eliminar", t: "Eliminar una oposición", k: "borrar quitar eliminar suprimir papelera oposicion convocatoria ya no me interesa", r: "Abre la oposición (en <b>Inicio</b>, pulsa su tarjeta) y pulsa la <b>papelera</b> de arriba a la derecha. Se borran su ficha, sus exámenes de otros años y sus audios; no se puede deshacer.", ir: "conv", sel: ["#borrar"] },
+  { id: "activa", t: "Cambiar la oposición que estoy preparando", k: "activa preparar cambiar otra oposicion marcar principal", r: "Abre la oposición en <b>Inicio</b> y pulsa <b>Preparar esta</b>. Practicar y Progreso trabajarán con ella.", ir: "#/", sel: [".rejilla"] },
+  { id: "plaza", t: "Elegir o cambiar la plaza (bases con varias plazas)", k: "plaza especialidad categoria varias plazas temario distinto elegir", r: "En la ficha de la oposición, apartado <b>Plaza</b> (o «¿Qué plaza preparas?» la primera vez): pulsa la tuya. Se queda con la parte común y la de tu plaza.", ir: "conv", sel: ["#pl-plaza", ".elegir-plaza"] },
+  { id: "temario-aparte", t: "Añadir el temario de otro PDF", k: "temario otro pdf anexo aparte distinto documento", r: "En la ficha de la oposición, apartado <b>Temario</b> › «¿El temario está en otro PDF? Añadirlo».", ir: "conv", sel: ["#temarioAparte"] },
+  { id: "temario", t: "Ver el temario y el PDF del BOE de cada tema", k: "temas temario boe pdf ley norma articulos subrayar apuntes", r: "En la ficha de la oposición, apartado <b>Temario</b>: pulsa un tema para ver sus normas, el PDF del BOE y los apuntes.", ir: "conv", sel: ["#pl-temario"] },
+  { id: "mis-archivos", t: "Añadir mis PDF o apuntes a un tema", k: "mis archivos pdf propios apuntes subir añadir documento word tema sin boe material estudio", r: "En la ficha de la oposición, <b>Temario</b> › pulsa el tema › <b>Mis apuntes y archivos</b> › <b>Añadir archivo</b> (PDF, Word, .txt) o <b>Pegar texto</b>. Los tests sacan preguntas también de ahí; útil en temas sin BOE.", ir: "conv", sel: ["#pl-temario"] },
+  { id: "test", t: "Hacer un test", k: "test practicar preguntas examen simulacro supuesto completo empezar estudiar", r: "En <b>Practicar</b>, elige el modo (por temas, simulacro, supuesto o examen completo), los temas y el número de preguntas, y pulsa empezar.", ir: "#/practicar", sel: [".modo"] },
+  { id: "pendientes", t: "Seguir o descartar un test sin terminar", k: "test sin terminar pendiente seguir continuar descartar a medias", r: "En <b>Practicar</b> (o en Inicio), apartado <b>Tests sin terminar</b>: sigue donde lo dejaste o descártalo.", ir: "#/practicar", sel: ["#pl-pendientes", ".modo"] },
+  { id: "progreso", t: "¿Estoy preparado? Mi nota y qué repasar", k: "progreso nota preparado aprobar repasar evolucion puntos debiles estadisticas constancia racha", r: "En <b>Progreso</b>: la nota estimada, el plan de repaso, tus puntos débiles y tu constancia.", ir: "#/progreso", sel: [".veredicto"] },
+  { id: "participacion", t: "Apuntar mi participación (inscripción, fecha, nota)", k: "participacion inscrito inscripcion fecha examen nota final aprobado suspendido estado", r: "En la ficha de la oposición, apartado <b>Mi participación</b>.", ir: "conv", sel: ["#pl-participacion"] },
+  { id: "historial", t: "Ver mis oposiciones y el historial", k: "mis oposiciones historial pasadas hechas aprobadas lista", r: "En el menú, <b>Mis oposiciones</b>.", ir: "#/historial", sel: [".seccion"] },
+  { id: "buscar", t: "Buscar oposiciones nuevas", k: "buscar convocatorias nuevas plazas boe boc anuncios empleo bolsa", r: "En el menú, <b>Buscar oposiciones</b>: dile de qué quieres trabajar y dónde.", ir: "#/buscar", sel: ["#busFiltros"] },
+  { id: "escuchar", t: "Escuchar los temas (audios)", k: "escuchar audio audios voz oir coche podcast", r: "En el menú, <b>Escuchar</b>: elige un tema y dale a reproducir; también se preparan solos.", ir: "#/escuchar", sel: ["#escuchar"] },
+  { id: "cascos", t: "Escuchar con cascos bluetooth", k: "cascos auriculares bluetooth salida audio altavoz sonido coche", r: "En <b>Escuchar</b>, pulsa <b>Elegir salida de audio</b> (o el icono de auriculares del reproductor) y elige tus cascos. Si no están, <b>Ajustes de Bluetooth</b> para conectarlos.", ir: "#/escuchar", sel: [".fila-cascos", "#escuchar"] },
+  { id: "nivel", t: "Elegir el nivel de los apuntes y audios", k: "nivel resumen esquema explicado texto boe literal corto largo apuntes audio", r: "En <b>Ajustes</b>, apartado de los audios: elige <b>Texto del BOE</b>, <b>Esquema</b>, <b>Resumen fiel</b> o <b>Explicado</b>.", ir: "#/ajustes", sel: ["#pl-audio"] },
+  { id: "notebook", t: "Usar Gemini Notebook (NotebookLM)", k: "notebook notebooklm gemini guia importar resumenes tarjetas google", r: "En el menú, <b>Gemini Notebook</b>: envía los apuntes de un tema y trae aquí lo que te haga.", ir: "#/notebook", sel: ["#pl-deNotebook"] },
+  { id: "examenes", t: "Exámenes de otros años", k: "examenes anteriores otros años reales oficiales pasados", r: "En la ficha de la oposición, apartado <b>Exámenes de otros años</b>.", ir: "conv", sel: ["#pl-examenesReales"] },
+  { id: "clave", t: "Poner o cambiar la clave de la IA", k: "clave ia gemini groq openrouter claude api key añadir cambiar quitar inteligencia artificial", r: "En <b>Ajustes</b>, apartado <b>IA</b>: pulsa <b>Añadir</b> o <b>Cambiar</b> en la IA que quieras; ahí sale cómo conseguir la clave gratis.", ir: "#/ajustes", sel: ["#pl-ia"] },
+  { id: "aspecto", t: "Cambiar el aspecto (colores, modo oscuro)", k: "aspecto color colores oscuro claro tema vivo clasico colorido", r: "En <b>Ajustes</b>, apartado <b>Aspecto</b>.", ir: "#/ajustes", sel: ["#pl-aspecto"] },
+  { id: "actualizar", t: "Actualizar la app", k: "actualizar actualizacion version nueva instalar", r: "En <b>Ajustes</b>, línea <b>Actualizaciones</b>: «Buscar actualizaciones» y, si hay, «Actualizar ahora».", ir: "#/ajustes", sel: ["#actualizaciones"] },
+  { id: "registro", t: "Mis datos: qué tiene el autor y borrarlos", k: "datos privacidad registro borrar mis datos licencia correo nombre", r: "En <b>Ajustes</b>, apartado <b>Tu registro</b>.", ir: "#/ajustes", sel: ["#pl-registro"] },
+  { id: "autor", t: "Escribir al autor (fallo o mejora)", k: "autor contacto fallo error mejora sugerencia escribir mensaje", r: "Aquí mismo, en <b>Ayuda</b>, apartado <b>Escribir al autor</b>.", ir: "#/ayuda", sel: ["#pl-escribir"] },
+  { id: "movil", soloPC: true, t: "Usar la app en el móvil", k: "movil telefono tablet conectar wifi fuera de casa", r: "Abajo a la izquierda, botón <b>Usar en el móvil</b>: te da la dirección y la contraseña.", ir: "#/ayuda", sel: ["#btnMovil"] },
+];
+const tareasAyuda = () => AYUDA_TAREAS.filter((t) => !(t.soloPC && ANDROID));
+const _norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const _VACIAS = new Set("como hago hacer quiero puedo donde esta para una uno unos unas los las del que por con mis mas esto esta este eso".split(" "));
+function buscarTareas(q) {
+  const pal = _norm(q).split(/[^a-z0-9ñ]+/).filter((w) => w.length > 2 && !_VACIAS.has(w));
+  if (!pal.length) return [];
+  return tareasAyuda().map((t) => {
+    const tit = _norm(t.t).split(/[^a-z0-9ñ]+/), resto = _norm(t.k + " " + t.r.replace(/<[^>]+>/g, "")).split(/[^a-z0-9ñ]+/);
+    let p = 0;
+    for (const w of pal) {
+      const raiz = w.length <= 4 ? w : w.slice(0, Math.max(4, w.length - 2));
+      if (tit.some((x) => x.startsWith(raiz))) p += 3; else if (resto.some((x) => x.startsWith(raiz))) p += 1;
+    }
+    return { t, p };
+  }).filter((x) => x.p > 0).sort((a, b) => b.p - a.p)
+    .filter((x, _, l) => x.p >= l[0].p * 0.6).slice(0, 3).map((x) => x.t);   // solo las que encajan casi tanto como la mejor
+}
+/* «Llévame»: va a la pantalla, abre lo plegado y hace parpadear el sitio */
+let _senalar = null;
+async function llevarA(id) {
+  const t = AYUDA_TAREAS.find((x) => x.id === id);
+  if (!t) return;
+  let ir = t.ir, sel = t.sel;
+  if (ir === "conv") {
+    const c = await oposicionActiva();
+    if (c) ir = "#/c/" + encodeURIComponent(c); else { ir = "#/"; sel = ["#subida"]; }
+  }
+  _senalar = sel;
+  if (location.hash === ir) senalarAyuda(); else location.hash = ir;
+}
+function senalarAyuda() {
+  const sel = _senalar;
+  if (!sel) return;
+  _senalar = null;
+  const hasta = Date.now() + 8000;
+  (function buscar() {
+    const el = sel.map((s) => document.querySelector(s)).find(Boolean);
+    if (!el) { if (Date.now() < hasta) setTimeout(buscar, 200); return; }
+    for (let d = el.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+    if (el.matches("details")) el.open = true;
+    setTimeout(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.remove("senalado"); void el.offsetWidth; el.classList.add("senalado");
+      setTimeout(() => el.classList.remove("senalado"), 3200);
+    }, 150);
+  })();
+}
+window.addEventListener("hashchange", () => _senalar && setTimeout(senalarAyuda, 300));
+function tarjetaTarea(t, texto) {
+  return `<div class="tarjeta tarea-ayuda"><div><b>${esc(t.t)}</b><p>${texto || t.r}</p></div>
+    <button class="btn btn-primario btn-peq" data-llevar="${t.id}">${ico("flecha")}Llévame</button></div>`;
+}
+function guiaParaIA() {
+  const tareas = tareasAyuda().map((t) => `[${t.id}] ${t.t}: ${t.r.replace(/<[^>]+>/g, "")}`).join("\n");
+  const bloques = [...document.querySelectorAll(".ayudas details.ayuda")].map((d) => d.textContent.replace(/\s+/g, " ").trim()).join("\n\n");
+  return `TAREAS (con su id):\n${tareas}\n\nGUÍA COMPLETA:\n${bloques}`;
+}
+function activarBuscadorAyuda() {
+  const caja = $("#buscaAyuda"), res = $("#resAyuda");
+  if (!caja) return;
+  const pintar = () => {
+    const q = caja.value.trim();
+    if (q.length < 3) { res.innerHTML = ""; return; }
+    const tareas = buscarTareas(q);
+    res.innerHTML = (tareas.length ? tareas.map((t) => tarjetaTarea(t)).join("")
+      : `<p class="muted small" style="margin:4px 2px">No lo encuentro en la ayuda con esas palabras.</p>`) +
+      `<div class="fila-ia-ayuda"><button class="btn btn-sec btn-peq" id="preguntarIA">${ico("rayo")}${tareas.length ? "¿No es esto? Preguntar a la IA" : "Preguntar a la IA"}</button>
+        <span class="muted small" id="estadoIAAyuda"></span></div><div id="respIA"></div>`;
+    $("#preguntarIA").onclick = async () => {
+      $("#preguntarIA").disabled = true;
+      $("#estadoIAAyuda").innerHTML = `<span class="spinner peq"></span> Preguntando…`;
+      try {
+        const r = await api("/api/ayuda/preguntar", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pregunta: q, guia: guiaParaIA() }) });
+        const t = AYUDA_TAREAS.find((x) => x.id === r.tarea);
+        $("#respIA").innerHTML = t ? tarjetaTarea(t, esc(r.respuesta)) : `<div class="tarjeta tarea-ayuda"><div><p>${esc(r.respuesta)}</p></div></div>`;
+        $("#estadoIAAyuda").textContent = "";
+      } catch (e) {
+        $("#estadoIAAyuda").innerHTML = `${esc(e.message)}${/clave/i.test(e.message) ? ' <a href="#/ajustes">Ir a Ajustes</a>' : ""}`;
+      }
+      $("#preguntarIA").disabled = false;
+    };
+  };
+  let espera;
+  caja.oninput = () => { clearTimeout(espera); espera = setTimeout(pintar, 200); };
+  caja.onkeydown = (e) => { if (e.key === "Enter") { clearTimeout(espera); pintar(); } };
+  $("#zonaAyuda").onclick = (e) => {
+    const b = e.target.closest("[data-llevar]");
+    if (b) llevarA(b.dataset.llevar);
+  };
+}
+
+async function vistaAyuda() {
+  pintarNav("ayuda");
+  cabecera(`<b>Ayuda</b>`);
+  let version = "";
+  try { version = (await api("/api/version")).version; } catch {}
+  const bloque = (icono, titulo, html) => `<details class="tarjeta ayuda"><summary>${ico(icono)}${titulo}</summary><div>${html}</div></details>`;
+  $("#vista").innerHTML = `
+    <div class="saludo"><h1>Ayuda</h1><p>Escribe qué quieres hacer y te llevo. Debajo, cómo funciona la app, paso a paso.</p></div>
+    <div class="seccion" id="zonaAyuda">
+      <div class="busca-ayuda">${ico("buscar")}<input id="buscaAyuda" type="search" autocomplete="off"
+        placeholder="¿Qué quieres hacer? Por ejemplo: eliminar una oposición"></div>
+      <div id="resAyuda"></div>
+      <details class="guia-ia"><summary>Todo lo que puedes hacer (con atajo)</summary>
+        <div class="todas-tareas">${tareasAyuda().map((t) => `<button class="btn btn-fantasma btn-peq" data-llevar="${t.id}">${esc(t.t)}</button>`).join("")}</div></details>
+    </div>
+    <div class="ayudas">
+    ${bloque("info", "Qué es esta app", `<p>Un preparador de oposiciones en tu ${ANDROID ? "móvil" : "ordenador"}. Le das el PDF de las <b>bases</b> de una convocatoria y:</p>
+      <ul><li>saca el temario, las pruebas, el tiempo y la penalización por fallo;</li>
+      <li>prepara apuntes de cada tema y te hace <b>tests</b> con el mismo formato del examen real;</li>
+      <li>corrige con la penalización de tus bases y te explica cada respuesta;</li>
+      <li>te dice en <b>Progreso</b> si estás preparado y qué repasar.</li></ul>`)}
+    ${bloque("subir", "1. Empezar: subir las bases", `<p>En <b>Inicio</b>, arrastra el PDF de las bases (o pulsa «Elegir PDF»). En 1–3 minutos aparece la ficha de la convocatoria con el examen y el temario. Puedes tener varias oposiciones a la vez.</p><p>En el temario, cada norma es un enlace: las marcadas «BOE ↗» abren su texto oficial vigente en el BOE; las que no están en el BOE (decretos autonómicos, guías técnicas) abren una búsqueda en internet.</p>`)}
+    ${bloque("papelera", "Eliminar una oposición", `<p>Abre la oposición (en <b>Inicio</b>, pulsa su tarjeta) y pulsa la <b>papelera</b> de arriba a la derecha. Te pide confirmación. Se borran su ficha con el temario, sus exámenes de otros años y sus audios; no se puede deshacer (tendrías que volver a subir las bases).</p>`)}
+    ${bloque("reloj", "Analizar bases: sigue aunque cambies de pantalla", `<p>Al subir unas bases, el análisis sigue aunque vayas a otra pantalla: arriba sale una barra con el tiempo y el botón <b>Parar</b> (lo parado no se guarda). Al terminar te avisa con <b>Abrir</b>. Se analiza una a la vez, y si subes otra vez los mismos PDF te abre la que ya tienes, sin crear copias.</p>`)}
+    ${bloque("archivo", "Tus PDF y apuntes en cada tema (temas sin BOE)", `<p>En la ficha de la oposición, <b>Temario</b> › pulsa un tema › <b>Mis apuntes y archivos</b>: <b>Añadir archivo</b> (PDF, Word .docx, .txt, .md o .csv; puedes elegir varios) o <b>Pegar texto</b>. Los PDF se leen en ${AQUI} y se guarda su texto; <b>los tests sacan preguntas también de ahí</b>. Sirve sobre todo para temas sin una norma del BOE. Un PDF escaneado (una foto del papel) no tiene texto: la app te ofrece leerlo con la IA (Gemini o Claude; gasta parte de su cupo). En los temas sin BOE, los resúmenes y audios de todos los niveles salen de tus archivos.</p>`)}
+    ${bloque("diana", "Bases con varias plazas y temario en otro PDF", `<p>Si las bases convocan varias plazas con temarios distintos, la ficha te pregunta <b>«¿Qué plaza preparas?»</b>: elige la tuya y se queda con la parte común y la suya (se puede cambiar en el apartado <b>Plaza</b>). Si el temario viene en un PDF aparte, súbelo junto a las bases («Añadir otro PDF») o después, en la ficha › <b>Temario</b> › «¿El temario está en otro PDF? Añadirlo».</p>`)}
+    ${bloque("diana", "2. Practicar", `<ul><li><b>Test por temas</b>: elige temas y nº de preguntas. Ideal para estudiar.</li>
+      <li><b>Simulacro</b>: la parte tipo test completa, con su tiempo.</li>
+      <li><b>Supuesto práctico</b>: un caso con preguntas.</li>
+      <li><b>Examen completo</b>: todas las partes seguidas, como el día real; la nota se ve al final.</li></ul>
+      <p><b>Dificultad</b>: «Normal» mezcla preguntas fáciles, medias y difíciles; «Difícil» pregunta por plazos, cifras, excepciones y matices, con opciones muy parecidas; «Máxima» combina varias normas y casos que obligan a razonar. Se recuerda para la próxima vez.</p>
+      <p>Al corregir, cada pregunta tiene el botón <b>«Leer art. …»</b>: abre dentro de la app el texto vigente de ese artículo (del BOE) con el apartado de la pregunta resaltado. Si la norma no está en el BOE, el botón la busca en internet.</p>
+      <p>${ANDROID ? "" : "Atajos: A/B/C (o 1/2/3) para responder, ← → para moverte. "}Si se acaba el tiempo, se entrega solo. La primera vez que se usa un tema, la IA prepara sus apuntes (tarda un poco más).</p>`)}
+    ${bloque("archivo", "Tu banco de preguntas y el nivel automático", `<p>Cada pregunta que redacta la IA se guarda en tu <b>banco de preguntas</b> (también las de los tests que ya hiciste). Con <b>Preguntas › Repaso + nuevas</b>, el test sale primero del banco: las que fallaste, las que aún no has visto y las que hace más tiempo que no ves; las que aciertas 3 veces seguidas se dan por sabidas. La IA solo redacta las que falten, así se gasta mucha menos. <b>Solo nuevas</b> las pide todas a la IA.</p><p><b>Todo el temario</b>: en los tests de varios temas, las preguntas van primero a los temas que menos has practicado; a la IA se le dice qué artículos ya tienen pregunta para que pregunte por los demás epígrafes, y con Groq los apuntes se recorren por orden, test a test, en vez de al azar.</p><p><b>Dificultad Automática</b>: cada tema empieza en Normal; cuando aciertas el 75 % o más de tus últimas respuestas (al menos 10) sube a Difícil y luego a Máxima, y si en el nivel subido bajas del 50 % vuelve al anterior. En <b>Practicar › Sugerencias</b> verás los temas que dominas, con un botón para practicarlos en el nivel siguiente con preguntas nuevas.</p><p>En <b>Progreso › Nivel por tema</b> ves en qué nivel está cada tema, tu % de aciertos en ese nivel (últimas 20 respuestas) y cuántas te faltan para poder subir.</p>`)}
+    ${bloque("grafico", "3. Progreso: ¿estoy preparado?", `<p>En <b>Tu constancia</b> ves tu racha de días seguidos y el tiempo que estudias: solo cuenta mientras usas la app (se para si la dejas más de 2 minutos sin tocar, 5 durante un test). Si pasan 2 días sin estudiar, Inicio te lo recuerda.</p><p>Nota estimada con tus últimos 5 tests y la penalización de las bases, temas practicados, puntos débiles y un <b>plan de repaso</b> con botón para practicarlo. Para el veredicto «Sí, vas preparado» hace falta más de un 7, casi todo el temario practicado y un simulacro (o un examen real completo de otro año) aprobado con 6 o más.</p>`)}
+    ${bloque("calendario", "4. Mis oposiciones e historial", `<p>En cada convocatoria, «<b>Mi participación</b>»: estado (inscrito, examinado, aprobado…), fecha del examen con cuenta atrás y, cuando salgan las listas, tu nota oficial, tu puesto, presentados, aprobados, plazas y nota de corte. En <b>Mis oposiciones</b> ves todas juntas y tu historial comparado con el resto de participantes.</p>`)}
+    ${bloque("diana", "La oposición que estás preparando", `<p>Si tienes varias convocatorias, la que estás preparando se marca en <b>Inicio</b> («La que estás preparando») y arriba de <b>Practicar</b> y <b>Progreso</b> («Estás preparando…»): todo lo que haces allí es de esa oposición. Para cambiarla, usa «Cambiar de oposición» en esa barra o pulsa <b>Preparar esta</b> en la ficha de otra convocatoria.</p>`)}
+    ${bloque("reloj", "Tests sin terminar", `<p>Los tests que generas se guardan hasta que los entregas: si sales, cierras la app o se apaga el móvil, sigues después donde lo dejaste, con tus respuestas. El reloj se para mientras estás fuera. Los verás en <b>Tests sin terminar</b> (Inicio y Practicar): <b>Continuar</b> para seguir o ✕ para descartarlo.</p>`)}
+    ${bloque("archivo", "Exámenes de otros años", `<p>En la ficha de tu convocatoria, <b>Exámenes de otros años</b>: los botones de búsqueda te llevan a donde suelen estar (no salen en el BOE: cada organismo los cuelga en su web o sede electrónica). Descarga el PDF del examen y súbelo; si la plantilla de respuestas va en otro PDF, súbela también. La IA copia las preguntas tal cual con la respuesta oficial y el tema de cada una.</p><p>Pulsa <b>Hacer</b> para practicarlo con la penalización de tus bases (las anuladas no cuentan; sin plantilla, la respuesta la propone la IA y se avisa). <b>Lo que más cae</b> te dice qué temas han salido más. Un examen real completo aprobado cuenta como simulacro para el veredicto.</p>`)}
+    ${bloque("archivo", "El PDF del BOE en cada tema, con subrayados", `<p>En la ficha de tu oposición (pestaña <b>Temario</b>), abre un tema: en <b>PDF del BOE</b> pulsa <b>Descargar</b> y la app baja el texto consolidado (vigente) de cada norma del tema que está en el BOE. Se baja una sola vez aunque la norma salga en varios temas, y se guarda solo en este ${ANDROID ? "móvil" : "ordenador"}.</p><p>Pulsa <b>Abrir</b> para leerlo dentro de la app: selecciona un texto y pulsa <b>Subrayar</b> (o <b>Subrayar y anotar</b> para añadir tu nota). Elige el color arriba (amarillo, verde, azul o rosa). Toca un subrayado para cambiar su nota o color, o quitarlo. En <b>Subrayados</b> ves la lista y saltas a cada uno. El PDF original no se toca: tus subrayados se guardan aparte y se conservan aunque quites el PDF con la papelera.</p>`)}
+    ${bloque("libro", "Gemini Notebook (antes NotebookLM)", `<p><b>Dónde está:</b> en el menú, <b>Gemini Notebook</b> (o en Inicio, botón <b>Gemini Notebook</b>). Te lleva a la sección <b>Gemini Notebook: guías y resúmenes de cada tema</b> de la oposición que preparas. Su web es <a href="https://notebooklm.google.com/" target="_blank" rel="noopener">notebooklm.google.com</a>; se usa con tu cuenta de Google y es gratis.</p><p><b>Pasos:</b> pulsa <b>Usar Gemini Notebook</b> en un tema y luego <b>Enviar a Gemini Notebook</b>: se mandan los apuntes del tema (.txt) y los PDF del BOE que hayas descargado, sin copiar nada. ${ANDROID ? 'En el móvil se abre el menú <b>Compartir</b>: toca <b>NotebookLM</b> (si no sale, instala su app de Play Store) y le llegan los apuntes del tema en PDF. Todos los PDF (apuntes y BOE) quedan también en <b>Descargas › Oposiciones</b>, para el botón <b>PDF</b> de NotebookLM.' : 'En el PC se abre la carpeta <b>Para Gemini Notebook</b>: pulsa <b>Abrir Gemini Notebook</b> › Crear y arrastra los archivos a <b>Subir archivos</b>.'} Después estudia allí; si quieres, <b>Copiar petición de guía</b>, pégala en su chat y trae la respuesta a la app (<b>Guardar en el tema</b>). Los tests sacan preguntas también de ahí; si un tema solo tiene lo traído de Gemini Notebook, la app no gasta la IA en prepararle sus apuntes.</p><p><b>Otras formas:</b> informes y guías con ⋮ › <b>Exportar a Docs</b> y descargarlo como Word (.docx) o texto (.txt); tablas con ⋮ › <b>Exportar a Sheets</b> › .csv. En el asistente, <b>o elegir un archivo</b>.</p><p>Cada vez se añade a lo que ya tenía el tema; la papelera lo quita sin tocar los apuntes de la app. La app no se conecta a tu cuenta de Google: tú copias y lo traes, y se guarda solo en este ${ANDROID ? "móvil" : "ordenador"}.</p>`)}
+    ${bloque("auriculares", "Escuchar los temas (también en el coche)", `<p>Pestaña <b>Escuchar</b> (abajo en el móvil, en el menú en el ordenador; también en la ficha de tu convocatoria). Cada tema, explicado como un pódcast. <b>Dos formas</b> (se elige en <b>Ajustes › Audios de los temas</b>): <b>Automático</b> (por defecto): pulsa <b>Hacer todos los audios</b> y la app los va haciendo sola con la IA gratuita (guion con los apuntes del tema y dos voces de Gemini), tema a tema según haya cupo; si Google dice que no queda cupo, se pausa y sigue sola cuando lo repone. <b>Mientras tanto</b>, cada tema se lee primero con la <b>voz del ${ANDROID ? "móvil" : "ordenador"}</b> (gratis, sin límite, en un par de minutos): ya lo puedes escuchar, y cuando Gemini tiene cupo lo cambia solo por sus voces, más naturales, con el mismo guion. En el modo Gemini Notebook también puedes escucharlo ya con la voz del ${ANDROID ? "móvil" : "ordenador"} (botón <b>Escuchar ya</b>) hasta que añadas el audio de Notebook. Para mejores voces en el móvil: Ajustes de Android › Accesibilidad › Texto a voz › Motor de Google, idioma Español (España), y descarga las voces. Cada audio se hace una vez y queda guardado (unos 2 MB por minuto); la cola avanza mientras la app esté abierta o en segundo plano. Necesita la clave de Gemini. <b>Con Gemini Notebook</b>: el audio lo haces tú con <b>Gemini Notebook</b> (antes NotebookLM, de Google, gratis con tu cuenta) a partir de tus apuntes, y aquí lo escuchas.</p><p>Pulsa <b>Hacer el audio</b> en un tema y sigue los 5 pasos; cada uno tiene su botón: <b>Copiar apuntes</b> › <b>Abrir Gemini Notebook</b> (Crear un notebook nuevo › Texto copiado › pega › Insertar) › en <b>Studio</b>, lápiz de <b>Resumen de audio</b>, Español (España), pega las instrucciones y Generar › menú ⋮ del audio › <b>Descargar</b> › <b>Añadir el audio descargado</b>.</p><p>Hazlo en el <b>navegador</b> (Chrome), no en la app de NotebookLM del móvil: la app no deja guardar el audio como archivo. Lo que pegas en Gemini Notebook queda en tu cuenta de Google según sus condiciones: la app no envía nada, lo haces tú. El audio se guarda solo en este ${ANDROID ? "móvil" : "ordenador"}. Reproductor: tema anterior y siguiente, −15 s, +30 s, barra para saltar y velocidad; recuerda por dónde ibas.</p>${ANDROID ? `<p><b>En el coche (Android Auto)</b>: los temas con audio de la oposición que estás preparando salen en la pantalla del coche, en la app <b>Oposiciones</b>, aunque la app esté cerrada. Como esta app no viene de Google Play, la primera vez hay que permitirlo en el móvil: Android Auto › Ajustes › toca 10 veces en <b>Versión</b> › menú ⋮ › <b>Ajustes para desarrolladores</b> › activa <b>Fuentes desconocidas</b>. Usa solo los mandos del coche mientras conduces. Si al dar a «play» con la app cerrada no empieza, vuelve a pulsar «play».</p>` : `<p>En el móvil (app de Android) también suenan con la pantalla apagada y en el coche con Android Auto.</p>`}`)}
+    ${bloque("buscar", "5. Buscar oposiciones nuevas", `<p>En <b>Inicio › Buscar oposiciones</b> dile a la app de qué quieres trabajar (mecánico, administrativo, enfermería…) y en qué islas. Mira el <b>BOE</b>, el <b>Boletín Oficial de Canarias</b> y los <b>boletines de las provincias</b> de Santa Cruz de Tenerife y de Las Palmas (donde publican los Cabildos y ayuntamientos), y te enseña solo lo que encaja contigo.</p>
+      <ul><li><b>Convocatorias</b>: plazas nuevas, bases y bolsas de empleo. Las del BOE y las del BOC traen el plazo para apuntarse (aproximado: confírmalo en las bases). Si pone «empieza con el anuncio en el BOE», las bases ya están publicadas pero el plazo se abre cuando salga su anuncio en el BOE.</li>
+      <li><b>Preparar esta oposición</b> (convocatorias del BOC y del BOE que traen las bases completas): la app descarga el PDF y lo analiza ella sola, sin que tengas que bajarlo y subirlo. Si ya la habías preparado, la abre.</li>
+      <li><b>Otros anuncios</b>: listas de admitidos, tribunales, fechas de examen, cambios en las bases…</li>
+      <li>«<b>Nueva</b>» marca lo que no estaba la última vez que buscaste.</li></ul>
+      <p>Cuando encuentres la tuya, descarga el PDF de las bases y súbelo en Inicio para preparar el temario y los tests. La app solo descarga los boletines públicos: no envía nada tuyo.</p>`)}
+    ${bloque("llave", "6. La clave de la IA", `<p>La app usa la IA de Google (Gemini), gratis. En <b>Ajustes</b> pega tu clave de <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> y pulsa «Guardar y comprobar». La versión gratuita tiene un límite por minuto y por día: si sale el aviso, espera un poco. Los apuntes gratuitos se redactan sin buscar en internet: contrasta artículos y cifras con el BOE.</p><p><b>Otra opción gratis: Groq</b> (sin tarjeta ni teléfono). Crea la clave en <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (empieza por <code>gsk_</code>) y pégala igual en Ajustes. Tiene menos margen: los tests se preparan en bloques de 12 preguntas, a veces con una pausa de un minuto, cada test usa un trozo distinto de los apuntes y hay un tope de unas 300 preguntas al día. No lee PDF: para analizar las bases añade también la clave de Gemini (manda la última que guardes).</p><p><b>Mejor con las dos</b> (Gemini y Groq): si una gasta su uso gratuito del día, se queda en su límite por minuto o no responde, la app sigue sola con la otra. Arriba sale un aviso con qué IA no da servicio, hasta cuándo y cuál se usa mientras. Si no queda ninguna, los tests salen de tu banco de preguntas.</p><p><b>Reserva: OpenRouter</b> (gratis, clave <code>sk-or-</code> de <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>). Unas 50 peticiones al día con sus modelos gratuitos. Al guardarla no pasa a mandar: solo entra cuando la principal no da servicio. Útil si Groq no te deja registrarte.</p>`)}
+    ${ANDROID ? bloque("movil", "7. Esta app en el móvil", `<p>Funciona entera en el móvil: no necesita el PC ni la Wi-Fi de casa, solo internet para la IA. Es independiente de la app del PC: lo que hagas aquí no aparece allí, ni al revés.</p><p>Mientras la IA prepara un test, no cierres la app ni pases mucho rato a otra: Android puede pararla y habría que empezar de nuevo.</p>`)
+    : bloque("movil", "7. Usarla en el móvil", `<p>Con la app abierta en el PC, pulsa «Usar en el móvil» (abajo a la izquierda): verás la dirección y la contraseña. En casa, el móvil tiene que estar en la misma Wi-Fi. Para instalarla como app: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú ⋮ › «Añadir a pantalla de inicio».</p><p><b>Fuera de casa:</b> instala <a href="https://tailscale.com/download" target="_blank" rel="noopener">Tailscale</a> (gratis) en el PC y en el móvil y entra en los dos con la misma cuenta. Cierra y abre la app: en «Usar en el móvil» saldrá la dirección «Fuera de casa». Es una red privada solo entre tus aparatos; la app no queda abierta a internet. El PC tiene que seguir encendido.</p>`)}
+    ${bloque("ojo", "Aspecto: Clásico o Colorido", `<p>En <b>Ajustes › Aspecto</b> eliges cómo se ve la app. <b>Clásico</b> es el de siempre. <b>Colorido</b> da a cada oposición su color (en su tarjeta, su ficha y la barra de arriba; lo cambias en la ficha, en <b>Su color</b>), un color a cada sección del menú, los botones de <b>descargar</b> en verde azulado y los de <b>subir</b> en morado, y cuando hay versión nueva lo verás con una barra naranja y un punto en <b>Ajustes</b>. Puedes cambiarlo cuando quieras: no se pierde nada.</p>`)}
+    ${ANDROID ? bloque("rayo", "8. Actualizaciones", `<p>Cuando hay versión nueva sale un aviso arriba. Ve a <b>Ajustes › Actualizaciones › Actualizar ahora</b>: la app la descarga, comprueba que es del autor y Android te pide confirmar. La primera vez, Android te pedirá permitir que Oposiciones instale apps («Permitir de esta fuente»). No se pierde nada.</p>`)
+    : bloque("rayo", "8. Actualizaciones", `<p>Cuando hay versión nueva sale un aviso arriba. Ve a <b>Ajustes › Actualizaciones › Actualizar ahora</b> (desde el PC). No se pierde nada y se guarda copia de la versión anterior.</p>`)}
+    ${bloque("info", "9. Tus datos y privacidad", `<p>Tus convocatorias, tests, notas, apuntes y tu clave de la IA se guardan <b>solo en ${AQUI}</b> (${ANDROID ? "dentro de la app; si la desinstalas, se borran" : "carpeta <code>datos</code>"}). Al autor solo le llegan tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests tienes (solo las cifras, nunca cuáles), un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es) y los mensajes que le escribas. La app comprueba tu acceso cada hora; si pasa varios días sin internet (7, salvo que el autor te diga otra cosa), se bloquea hasta que vuelva a conectarse, sin perder nada. Tu tiempo de estudio no sale de ${AQUI}. Puedes borrar tu registro en Ajustes › Tu registro.</p>`)}
+    ${bloque("alerta", "Problemas frecuentes", `<ul><li><b>«Falta la clave de la IA»</b>: Ajustes › pega la clave › Guardar y comprobar.</li><li><b>La clave no se comprueba o sale «sin conexión» aunque haya internet</b>: Ajustes › <b>Comprobar conexión</b> dice qué servicio bloquea la red y qué hacer (casi siempre: DNS privado <code>dns.google</code> en el aparato, o el control parental o filtro del router; con los datos del móvil suele funcionar).</li>
+      <li><b>«Límite de uso de Gemini»</b>: espera unos minutos (la capa gratuita limita por minuto y por día).</li>
+      ${ANDROID ? `<li><b>La IA no responde</b>: comprueba que tienes internet (datos o Wi-Fi).</li>
+      <li><b>La app se queda en blanco</b>: ciérrala del todo (desde las apps recientes) y vuelve a abrirla.</li>`
+      : `<li><b>El móvil no conecta</b>: misma Wi-Fi y permitir Python en el Firewall de Windows.</li>
+      <li><b>La app no abre</b>: ciérrala y ábrela con el icono del escritorio; la ventana negra debe quedarse abierta mientras la usas.</li>`}</ul>`)}
+    </div>
+
+    <section class="seccion tarjeta pad" id="escribir">
+      <div class="titulo-tarjeta">${ico("carta")}<h2>Escribir al autor</h2></div>
+      <p class="muted" style="margin:6px 0 12px">¿Has encontrado un fallo o se te ocurre una mejora? Cuéntaselo al autor. Te contestará a tu correo de registro.</p>
+      <div class="segmentado" id="tipoMsg">${[["mejora", "Mejora"], ["fallo", "Fallo"], ["otra", "Otra cosa"]].map(([k, l], i) => `<button data-t="${k}" class="${i === 0 ? "sel" : ""}">${l}</button>`).join("")}</div>
+      <textarea id="textoMsg" rows="5" maxlength="3000" placeholder="Escribe aquí tu mensaje…" style="width:100%;margin-top:12px"></textarea>
+      <div class="empezar" style="margin-top:10px"><button class="btn btn-primario" id="enviarMsg">${ico("carta")}Enviar</button><span class="muted small" id="estadoMsg"></span></div>
+      <p class="muted small" style="margin-top:8px">No incluyas contraseñas ni tu clave de la IA.</p>
+    </section>
+
+    <p class="pie-autor">Oposiciones ${esc(version)} · © VicH. · autor y propietario · <a href="#/licencia">Licencia de uso</a></p>`;
+
+  activarBuscadorAyuda();
+  if (!$("#escribir")) return;
+  let tipo = "mejora";
+  document.querySelectorAll("#tipoMsg button").forEach((b) => (b.onclick = () => {
+    tipo = b.dataset.t; document.querySelectorAll("#tipoMsg button").forEach((x) => x.classList.toggle("sel", x === b));
+  }));
+  $("#enviarMsg").onclick = async () => {
+    const texto = $("#textoMsg").value.trim();
+    if (texto.length < 5) { $("#estadoMsg").textContent = "Escribe un poco más."; return; }
+    $("#enviarMsg").disabled = true; $("#estadoMsg").textContent = "Enviando…";
+    try {
+      await api("/api/mensaje", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo, texto }) });
+      $("#textoMsg").value = ""; $("#estadoMsg").textContent = "¡Enviado! Gracias.";
+    } catch (e) { $("#estadoMsg").textContent = e.message; }
+    $("#enviarMsg").disabled = false;
+  };
+}
+
+async function vistaLicencia() {
+  pintarNav("ayuda");
+  cabecera(`<a href="#/ayuda">Ayuda</a>${ico("flecha")}<b>Licencia de uso</b>`);
+  const txt = await (await fetch("./static/LICENCIA.txt", { cache: "no-store" })).text();
+  $("#vista").innerHTML = `<div class="tarjeta pad licencia-texto">${esc(txt).replace(/\n/g, "<br>")}</div>`;
+}
+
+/* ---------- Ánimo, racha, recordatorio y tiempo de estudio ---------- */
+const FRASES = [
+  "📚 Cada test que haces es una pregunta menos que te pillará por sorpresa.",
+  "💪 La constancia gana a la inspiración: un poco cada día.",
+  "🎯 No hace falta saberlo todo: hace falta saber más que ayer.",
+  "🌱 Los fallos de hoy son los aciertos del día del examen.",
+  "🚀 Diez preguntas ahora valen más que cien «mañana».",
+  "🧠 Repasar lo que fallas es la forma más rápida de subir nota.",
+  "⏱️ Practica con reloj: el día del examen el tiempo también cuenta.",
+  "🏆 Tu plaza se construye tema a tema.",
+  "☕ Un café, un test y a seguir. ¡Tú puedes!",
+  "📈 Mira tu Progreso: lo que se mide, mejora.",
+  "🔥 Mantén la racha: un test corto también cuenta.",
+  "✨ Hoy es un buen día para dominar un tema nuevo.",
+  "🧩 Los temas difíciles se vuelven fáciles a fuerza de verlos.",
+  "🙌 Estudiar cansa, pero aprobar compensa.",
+];
+const fraseDelDia = () => FRASES[Math.floor(Date.now() / 86400000) % FRASES.length];
+const duracion = (s) => (s < 60 ? "0 min" : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, "0")} min`);
+
+function mensajeNota(nota) {
+  if (nota >= 9) return "🏆 ¡Espectacular! Así se llega al examen.";
+  if (nota >= 7.5) return "🎉 ¡Muy buena nota! Vas por el buen camino.";
+  if (nota >= 6) return "💪 ¡Bien! Aprobado con margen: a por más.";
+  if (nota >= 5) return "👍 Aprobado. Repasa los fallos para ganar margen.";
+  if (nota >= 3) return "🌱 Casi. Revisa las explicaciones: cada fallo es un aprendizaje.";
+  return "🧗 Empezar cuesta. Repasa los apuntes de estos temas y repite: la próxima irá mejor.";
+}
+
+function saludo() {
+  const h = new Date().getHours();
+  return h < 6 ? "Buenas noches" : h < 14 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches";
+}
+
+async function pintarAnimo() {
+  const caja = $("#animo");
+  if (!caja) return;
+  let a;
+  try { a = await api("/api/actividad"); } catch { return; }
+  const sin = a.dias_sin_estudiar;
+  const aviso = a.ultimo_dia == null
+    ? `<div class="recordatorio">🚀 <div><b>¡Empieza hoy!</b> Sube unas bases o haz tu primer test: diez minutos bastan para arrancar.</div></div>`
+    : sin >= 2
+      ? `<div class="recordatorio fuerte">😴 <div><b>Hace ${sin} días que no estudias.</b> Un test rápido de 10 preguntas y vuelves al ritmo. ¡Venga!</div>
+          <button class="btn btn-primario" id="testRapido">${ico("diana")}Test rápido</button></div>`
+      : sin === 1
+        ? `<div class="recordatorio">👋 <div>Ayer estudiaste: hoy te toca mantener la racha.</div></div>` : "";
+  caja.innerHTML = `
+    <div class="tarjeta animo">
+      <div class="hola">${saludo()}${a.nombre ? `, <b>${esc(a.nombre)}</b>` : ""} 👋</div>
+      <div class="frase">${fraseDelDia()}</div>
+      <div class="cifras-animo">
+        <div><span class="e">🔥</span><b>${a.racha}</b><small>${a.racha === 1 ? "día seguido" : "días seguidos"}</small></div>
+        <div><span class="e">⏱️</span><b>${duracion(a.hoy)}</b><small>estudiado hoy</small></div>
+        <div><span class="e">📅</span><b>${duracion(a.total_7)}</b><small>últimos 7 días</small></div>
+      </div>
+      ${aviso}
+    </div>`;
+  $("#testRapido") && ($("#testRapido").onclick = () => {
+    const cfg = JSON.parse(localStorage.getItem("cfgPractica") || "{}");
+    localStorage.setItem("cfgPractica", JSON.stringify({ ...cfg, modo: "temas", num: 10 }));
+    location.hash = "#/practicar";
+  });
+}
+
+async function pintarConstancia() {
+  const caja = $("#constancia");
+  if (!caja) return;
+  let a;
+  try { a = await api("/api/actividad"); } catch { return; }
+  const max = Math.max(1800, ...a.semana.map((d) => d.segundos));
+  const nombreDia = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "");
+  caja.innerHTML = `
+    <div class="titulo"><h2>Tu constancia</h2><span class="muted">solo cuenta el tiempo con actividad</span></div>
+    <div class="tarjeta constancia">
+      <div class="cifras-animo">
+        <div><span class="e">🔥</span><b>${a.racha}</b><small>${a.racha === 1 ? "día seguido" : "días seguidos"}</small></div>
+        <div><span class="e">⏱️</span><b>${duracion(a.hoy)}</b><small>hoy</small></div>
+        <div><span class="e">📅</span><b>${duracion(a.total_7)}</b><small>7 días</small></div>
+        <div><span class="e">🗓️</span><b>${duracion(a.total_30)}</b><small>30 días</small></div>
+      </div>
+      <div class="semana" role="img" aria-label="Tiempo de estudio por día">${a.semana.map((d) => `
+        <div class="dia" title="${duracion(d.segundos)}"><div class="barra-dia"><i style="height:${Math.max(d.segundos ? 4 : 0, (100 * d.segundos) / max)}%"></i></div>
+          <small>${nombreDia(d.dia)}</small><span>${d.segundos >= 60 ? duracion(d.segundos).replace(" min", "′") : ""}</span></div>`).join("")}</div>
+      <p class="muted small" style="margin-top:8px">El tiempo se para solo si dejas la app sin tocar más de 2 minutos (5 durante un test) o cambias de ventana.</p>
+    </div>`;
+}
+
+/* Contador de tiempo de estudio: un latido cada 30 s solo si hay actividad reciente y la app está a la vista */
+(() => {
+  let ultima = Date.now();
+  ["mousemove", "mousedown", "keydown", "wheel", "scroll", "touchstart"].forEach((ev) =>
+    window.addEventListener(ev, () => (ultima = Date.now()), { passive: true, capture: true }));
+  setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    const enTest = typeof examen !== "undefined" && examen && examen.t;
+    if (Date.now() - ultima > (enTest ? 5 : 2) * 60000) return;
+    fetch("/api/actividad", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"segundos":30}' }).catch(() => {});
+  }, 30000);
+})();

@@ -1,0 +1,22 @@
+/* Demo web: la etiqueta fija «Demostración» y la bienvenida. El resto es el aspecto de la app. */
+.banda-demo { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 999px; background: #f59e0b; color: #1f1300; font-size: .86rem; text-decoration: none;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
+.banda-demo .punto { width: 8px; height: 8px; border-radius: 50%; background: #1f1300; opacity: .7; }
+.banda-demo .ir { margin-left: 8px; padding-left: 10px; border-left: 1px solid rgb(0 0 0 / .25); font-weight: 700; }
+@media (max-width: 860px) {
+  .banda-demo { right: 10px; bottom: calc(78px + env(safe-area-inset-bottom)); padding: 6px 12px; font-size: .8rem; }
+  .banda-demo .txt { display: none; }
+}
+body.con-reproductor .banda-demo { bottom: 110px; }
+@media (max-width: 860px) { body.con-reproductor .banda-demo { bottom: calc(190px + env(safe-area-inset-bottom)); } }
+
+.demo-bienvenida { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px;
+  background: rgb(0 0 0 / .55); }
+.demo-caja { max-width: 520px; width: 100%; max-height: 90vh; overflow: auto; padding: 22px 22px 18px; border-radius: 16px;
+  background: var(--surface, #fff); color: var(--text, #111); box-shadow: 0 20px 60px rgb(0 0 0 / .4); }
+.demo-caja h2 { margin: 0 0 8px; font-size: 1.3rem; }
+.demo-caja ul { padding-left: 20px; margin: 8px 0; }
+.demo-caja li { margin: 4px 0; }
+.demo-pie { font-size: .9rem; color: var(--muted, #555); }
+.demo-botones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }

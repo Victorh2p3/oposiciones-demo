@@ -1,0 +1,230 @@
+"use strict";
+/* © VicH. · autor y propietario. Todos los derechos reservados. */
+/* ===== Buscar oposiciones: los intereses de cada persona + anuncios del BOE, BOC y BOP (app/buscador.py) =====
+   Usa utilidades de app.js ($, esc, ico, api, pintarNav, cabecera). */
+
+let bus = null;            // { intereses, opciones } de /api/buscador
+const SEIS_HORAS = 6 * 3600e3;
+const seguro = (u) => (/^https:\/\//.test(u || "") ? u : "");   // los enlaces vienen de los boletines
+const diaCorto = (iso) => new Date(iso + "T12:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+
+function hace(iso) {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (min < 1) return "ahora mismo";
+  if (min < 60) return `hace ${min} min`;
+  if (min < 24 * 60) return `hace ${Math.round(min / 60)} h`;
+  return `el ${diaCorto(iso.slice(0, 10))}`;
+}
+
+async function vistaBuscador() {
+  pintarNav("buscador");
+  cabecera(`<b>Buscar oposiciones</b>`);
+  const d = await api("/api/buscador");
+  bus = { intereses: d.intereses, opciones: d.opciones };
+  $("#vista").innerHTML = `
+    <div class="saludo"><h1>Buscar oposiciones</h1>
+      <p>Miro el BOE, el Boletín Oficial de Canarias y los boletines de las dos provincias, y te enseño solo lo que encaja contigo.</p></div>
+    <section class="seccion" id="busFiltros"></section>
+    <section class="seccion" id="busResultados" data-abierto></section>`;
+  if (!d.intereses.configurado) return pintarFiltros(true);
+  pintarFiltros(false);
+  if (d.buscando) return seguirBusqueda();
+  pintarResultados(d);
+  if (!d.ultima || d.ultima.desfasada || Date.now() - new Date(d.ultima.hora) > SEIS_HORAS) lanzarBusqueda();
+}
+
+/* ----- Intereses ----- */
+function nombres(lista, ids) { return ids.map((id) => lista.find((x) => x.id === id)?.nombre).filter(Boolean); }
+
+function resumenIntereses(i) {
+  const que = [...nombres(bus.opciones.categorias, i.categorias), ...i.palabras];
+  const donde = [i.islas.length ? nombres(bus.opciones.islas, i.islas).join(", ") : "Todas las islas"];
+  if (i.regional) donde.push("organismos de todo Canarias");
+  if (i.estado) donde.push("Estado");
+  if (i.espana) donde.push("resto de España");
+  return `<b>${que.length ? esc(que.join(", ")) : "Todas las profesiones"}</b>
+    <span class="muted"> · ${esc(donde.join(" · "))} · últimos ${i.dias} días${i.solo_libre ? " · solo acceso libre" : ""}${i.excluir.length ? ` · sin «${esc(i.excluir.join("», «"))}»` : ""}</span>`;
+}
+
+function chips(id, lista, elegidos) {
+  return `<div class="selector-chips" id="${id}">${lista.map((x) =>
+    `<button type="button" data-id="${esc(x.id)}" class="${elegidos.includes(x.id) ? "sel" : ""}" aria-pressed="${elegidos.includes(x.id)}">${esc(x.nombre)}</button>`).join("")}</div>`;
+}
+
+function casilla(id, marcada, texto) {
+  return `<label class="casilla"><input type="checkbox" id="${id}" ${marcada ? "checked" : ""}><span>${texto}</span></label>`;
+}
+
+function pintarFiltros(abierto) {
+  const i = bus.intereses, o = bus.opciones, caja = $("#busFiltros");
+  if (!caja) return;
+  if (!abierto) {
+    caja.innerHTML = `<div class="tarjeta bus-resumen">${ico("ajustes")}<div class="txt">${resumenIntereses(i)}</div>
+      <button class="btn btn-sec" id="busCambiar">Cambiar</button></div>`;
+    $("#busCambiar").onclick = () => pintarFiltros(true);
+    return;
+  }
+  caja.innerHTML = `
+    <div class="tarjeta opciones-test">
+      ${!i.configurado ? `<div class="aviso info" style="margin-top:0">${ico("info")}<div><b>Primero dime qué te interesa.</b>
+        Así solo te enseño las oposiciones que son para ti: a un mecánico no le salen las de administrativo, ni al revés.
+        Lo puedes cambiar cuando quieras.</div></div>` : ""}
+      <div><div class="etiqueta">¿De qué quieres trabajar? <span class="nota-etiqueta">una o varias</span></div>
+        ${chips("fCat", o.categorias, i.categorias)}
+        <p class="muted small" style="margin-top:8px">Sin elegir ninguna: todas las profesiones.</p></div>
+      <div><label class="etiqueta" for="fPal">Otras palabras que te interesan</label>
+        <input class="campo" id="fPal" maxlength="600" value="${esc(i.palabras.join(", "))}" placeholder="Por ejemplo: socorrista, guía, Tazacorte">
+        <p class="muted small" style="margin-top:6px">Separadas por comas. Sale el anuncio que contenga alguna (además de las profesiones elegidas).</p></div>
+      <div><div class="etiqueta">¿Dónde?</div>
+        ${chips("fIsla", o.islas, i.islas)}
+        <p class="muted small" style="margin-top:8px">Sin elegir ninguna isla: todas. Son los Cabildos y ayuntamientos de cada isla.</p>
+        ${casilla("fReg", i.regional, "Gobierno de Canarias, Servicio Canario de la Salud, universidades… <span class='muted'>(plazas en cualquier isla)</span>")}
+        ${casilla("fEst", i.estado, "Oposiciones del Estado: ministerios, Justicia, Correos… <span class='muted'>(el destino puede estar fuera de Canarias)</span>")}
+        ${casilla("fEsp", i.espana, "Ayuntamientos y comunidades del resto de España")}</div>
+      <div><div class="etiqueta">Más filtros</div>
+        ${casilla("fLib", i.solo_libre, "Solo plazas abiertas a todos (acceso libre) <span class='muted'>— sin promoción interna ni traslados entre funcionarios</span>")}
+        <label class="etiqueta" for="fExc" style="margin-top:16px">Descartar si contiene</label>
+        <input class="campo" id="fExc" maxlength="600" value="${esc(i.excluir.join(", "))}" placeholder="Por ejemplo: interino, profesorado asociado"></div>
+      <div><div class="etiqueta">Buscar en los últimos</div>
+        <div class="segmentado" id="fDias">${[15, 30, 60].map((n) => `<button type="button" data-n="${n}" class="${i.dias === n ? "sel" : ""}">${n} días</button>`).join("")}</div></div>
+      <div class="empezar">
+        <button class="btn btn-primario" id="fGuardar">${ico("buscar")}Guardar y buscar</button>
+        ${i.configurado ? `<button class="btn btn-fantasma" id="fCancelar">Cancelar</button>` : ""}
+      </div>
+      <div id="fError"></div>
+    </div>`;
+  caja.querySelectorAll(".selector-chips button").forEach((b) => b.onclick = () => {
+    b.classList.toggle("sel");
+    b.setAttribute("aria-pressed", b.classList.contains("sel"));
+  });
+  caja.querySelectorAll("#fDias button").forEach((b) => b.onclick = () =>
+    caja.querySelectorAll("#fDias button").forEach((x) => x.classList.toggle("sel", x === b)));
+  if ($("#fCancelar")) $("#fCancelar").onclick = () => pintarFiltros(false);
+  $("#fGuardar").onclick = guardarIntereses;
+}
+
+async function guardarIntereses() {
+  const elegidos = (id) => [...document.querySelectorAll(`#${id} button.sel`)].map((b) => b.dataset.id);
+  const datos = {
+    categorias: elegidos("fCat"), islas: elegidos("fIsla"),
+    palabras: $("#fPal").value, excluir: $("#fExc").value,
+    regional: $("#fReg").checked, estado: $("#fEst").checked, espana: $("#fEsp").checked, solo_libre: $("#fLib").checked,
+    dias: Number($("#fDias button.sel")?.dataset.n || 30),
+  };
+  $("#fGuardar").disabled = true;
+  try {
+    bus.intereses = await api("/api/buscador/intereses", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos),
+    });
+  } catch (e) {
+    $("#fGuardar").disabled = false;
+    $("#fError").innerHTML = `<div class="aviso error">${ico("alerta")}<div>${esc(e.message)}</div></div>`;
+    return;
+  }
+  pintarFiltros(false);
+  lanzarBusqueda();
+}
+
+/* ----- Búsqueda (en segundo plano en el servidor; aquí se pregunta cómo va) ----- */
+async function lanzarBusqueda() {
+  try { await api("/api/buscador/buscar", { method: "POST" }); } catch (e) {
+    $("#busResultados").innerHTML = `<div class="aviso error">${ico("alerta")}<div>${esc(e.message)}</div></div>`;
+    return;
+  }
+  seguirBusqueda();
+}
+
+async function seguirBusqueda() {
+  for (;;) {
+    let e;
+    try { e = await api("/api/buscador/estado"); } catch (err) { e = { buscando: false, error: err.message }; }
+    const caja = $("#busResultados");
+    if (!caja) return;                       // se fue a otra pantalla: la búsqueda sigue y se verá al volver
+    if (!e.buscando) return pintarResultados(e);
+    const pct = e.total ? Math.round(100 * e.hecho / e.total) : 0;
+    caja.innerHTML = `<div class="tarjeta bus-buscando"><div class="spinner"></div><div style="flex:1">
+      <b>${esc(e.fase || "Buscando…")}</b>${e.total ? ` <span class="muted">${e.hecho} de ${e.total}</span>` : ""}
+      <div class="progreso-test" style="margin:10px 0 0"><i style="width:${pct}%"></i></div>
+      <p class="muted small" style="margin-top:8px">La primera vez tarda algo más. Los días ya leídos se guardan y no se vuelven a descargar.</p>
+    </div></div>`;
+    await new Promise((r) => setTimeout(r, 700));
+  }
+}
+
+/* ----- Resultados ----- */
+function tarjetaAnuncio(r) {
+  const url = seguro(r.url), pdf = seguro(r.pdf);
+  const plazo = r.plazo_boe ? `<span class="chip ambar" title="Estas bases se publican antes; el plazo empieza cuando salga su anuncio en el BOE">${ico("reloj")}Plazo: empieza con el anuncio en el BOE</span>`
+    : !r.plazo_fin ? "" : r.abierta
+    ? `<span class="chip verde">${ico("reloj")}Plazo hasta ~${diaCorto(r.plazo_fin)}</span>`
+    : `<span class="chip">Plazo terminado (~${diaCorto(r.plazo_fin)})</span>`;
+  // Convocatorias con las bases en el propio PDF (BOC; BOE si no remite a otro boletín): la app las analiza directamente
+  const analizable = pdf && r.tipo === "convocatoria" && (r.fuente === "boc" || (r.fuente === "boe" && !r.bases));
+  const bop = r.fuente.startsWith("bop");
+  return `<article class="tarjeta anuncio">
+    <div class="chips">${r.nueva ? `<span class="chip azul">Nueva</span>` : ""}
+      <span class="chip">${esc(r.fuente_nombre)} · ${diaCorto(r.fecha)}</span>
+      ${r.isla ? `<span class="chip">${esc(r.isla)}</span>` : ""}${plazo}</div>
+    <h3>${esc(r.plaza || r.titulo)}</h3>
+    <div class="org">${esc(r.organismo)}</div>
+    ${r.plaza ? `<p class="muted small completo" title="Toca para leerlo entero">${esc(r.titulo)}</p>` : ""}
+    ${r.bases ? `<p class="small">${ico("archivo")}<span>Bases completas en: ${esc(r.bases)}</span></p>` : ""}
+    ${r.motivos.length ? `<p class="small motivo">${ico("check")}<span>Por: ${esc(r.motivos.join(", "))}</span></p>` : ""}
+    ${bop ? `<p class="muted small">El enlace abre el boletín entero de ese día: busca dentro «${esc(r.organismo)}».</p>` : ""}
+    <div class="acciones-anuncio">
+      ${url ? `<a class="btn btn-sec" href="${esc(url)}" target="_blank" rel="noopener">${bop ? "Abrir el boletín (PDF)" : "Ver en el " + esc(r.fuente_nombre)}</a>` : ""}
+      ${pdf && pdf !== url ? `<a class="btn btn-fantasma" href="${esc(pdf)}" target="_blank" rel="noopener">${ico("archivo")}PDF</a>` : ""}
+      ${analizable ? `<button class="btn btn-primario" data-analizar="${esc(pdf)}">${ico("diana")}Preparar esta oposición</button>` : ""}
+    </div>
+    ${analizable ? `<p class="small estado-analizar" hidden></p>` : ""}
+  </article>`;
+}
+
+function pintarResultados(d) {
+  const caja = $("#busResultados");
+  if (!caja) return;
+  const u = d.ultima;
+  const error = d.error ? `<div class="aviso error">${ico("alerta")}<div>${esc(d.error)}</div></div>` : "";
+  if (!u) {
+    caja.innerHTML = error || `<div class="tarjeta vacio"><div class="ico">${ico("buscar")}</div><b>Todavía no has buscado</b>
+      <button class="btn btn-primario" id="busOtraVez" style="margin-top:12px">${ico("buscar")}Buscar ahora</button></div>`;
+    if ($("#busOtraVez")) $("#busOtraVez").onclick = lanzarBusqueda;
+    return;
+  }
+  const conv = u.resultados.filter((r) => r.tipo === "convocatoria");
+  const otros = u.resultados.filter((r) => r.tipo !== "convocatoria");
+  const nuevas = u.resultados.filter((r) => r.nueva).length;
+  caja.innerHTML = `${error}
+    <div class="titulo"><h2>Convocatorias</h2><span class="muted">${conv.length || ""}</span>
+      <span class="acciones"><span class="muted small">${nuevas ? `<b style="color:var(--primary)">${nuevas} ${nuevas === 1 ? "nueva" : "nuevas"}</b> · ` : ""}Actualizado ${hace(u.hora)}</span>
+      <button class="btn btn-sec" id="busOtraVez">${ico("buscar")}Buscar ahora</button></span></div>
+    ${u.desfasada ? `<div class="aviso info">${ico("info")}<div>Has cambiado lo que te interesa: pulsa «Buscar ahora» para ver los resultados nuevos.</div></div>` : ""}
+    ${u.avisos.map((a) => `<div class="aviso aviso-ambar">${ico("alerta")}<div>${esc(a)}</div></div>`).join("")}
+    ${conv.length ? `<div class="bus-lista">${conv.map(tarjetaAnuncio).join("")}</div>` : `
+      <div class="tarjeta vacio"><div class="ico">${ico("buscar")}</div><b>Ninguna convocatoria nueva que encaje contigo</b>
+        en los últimos ${u.dias} días. Prueba a elegir más profesiones, más islas o a buscar en 60 días.</div>`}
+    ${otros.length ? `<details class="bus-otros"><summary><b>Otros anuncios de tus oposiciones</b> (${otros.length})
+        <span class="muted">· listas de admitidos, tribunales, fechas de examen, cambios en las bases…</span></summary>
+      <div class="bus-lista">${otros.map(tarjetaAnuncio).join("")}</div></details>` : ""}
+    <p class="muted small" style="margin-top:16px">Fuentes: ${esc(u.fuentes.join(", "))} · últimos ${u.dias} días.
+      El plazo es aproximado (cuenta los días hábiles sin festivos): confírmalo siempre en las bases.</p>`;
+  $("#busOtraVez").onclick = lanzarBusqueda;
+  caja.querySelectorAll(".completo").forEach((p) => p.onclick = () => p.classList.toggle("abierto"));
+  caja.querySelectorAll("[data-analizar]").forEach((b) => (b.onclick = async () => {
+    const est = b.closest(".anuncio").querySelector(".estado-analizar");
+    caja.querySelectorAll("[data-analizar]").forEach((x) => (x.disabled = true));   // una a la vez
+    est.hidden = false; est.style.color = "";
+    est.textContent = "Descargando las bases del boletín y analizándolas con la IA… Puede tardar 1–2 minutos.";
+    try {
+      const d = await api("/api/buscador/analizar", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: b.dataset.analizar }) });
+      if (d.ya) { location.hash = "#/c/" + encodeURIComponent(d.id); return; }   // ya estaba analizada
+      est.textContent = "Analizándolas en segundo plano: puedes seguir usando la app. Te aviso arriba cuando acabe.";
+      caja.querySelectorAll("[data-analizar]").forEach((x) => (x.disabled = false));
+      vigilarAnalisis();
+    } catch (e) {
+      est.style.color = "var(--danger)"; est.textContent = e.message;
+      caja.querySelectorAll("[data-analizar]").forEach((x) => (x.disabled = false));
+    }
+  }));
+}
