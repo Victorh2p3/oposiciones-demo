@@ -159,7 +159,8 @@
       </ul>
       <p class="demo-pie">No se guarda nada ni hay IA: en la app de verdad, todo esto se hace con <b>tu</b> oposición, a partir del PDF de sus bases.</p>
       <div class="demo-botones"><button class="btn btn-primario" id="demoEmpezar">Empezar a probar</button>
-        <a class="btn btn-sec" href="instalar.html">Cómo instalarla</a></div></div>`;
+        <a class="btn btn-sec" href="instalar.html">Cómo instalarla</a>
+        <a class="btn btn-fantasma" href="manual.html">Manual</a></div></div>`;
     document.body.appendChild(c);
     c.querySelector("#demoEmpezar").onclick = () => c.remove();
   });

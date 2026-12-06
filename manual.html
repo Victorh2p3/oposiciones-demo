@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de Oposiciones — guía completa</title>
+<meta name="description" content="Manual completo de la app Oposiciones: subir las bases, temario, tests corregidos como en el examen, progreso, audios, Gemini Notebook, la IA y ajustes.">
+<link rel="icon" href="static/icono-192.png">
+<style>
+  :root { --p: #2457c5; --t: #14182a; --m: #5b6275; --f: #f4f6fb; --b: #dfe3ee; --ok: #15803d; --av: #b45309; --fondo: #fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --p: #7aa2ff; --t: #e8ebf5; --m: #a3aac0; --f: #121831; --b: #273050; --ok: #4ade80; --av: #fbbf24; --fondo: #0b1020; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--fondo); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--t); }
+  a { color: var(--p); }
+  .marco { max-width: 1120px; margin: 0 auto; padding: 24px 18px 60px; display: grid; grid-template-columns: 250px 1fr; gap: 36px; }
+  header.cab { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header.cab img { width: 52px; height: 52px; border-radius: 12px; }
+  header.cab h1 { margin: 0; font-size: 1.7rem; }
+  header.cab p { margin: 2px 0 0; color: var(--m); }
+  header.cab .acciones { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 10px 16px; border-radius: 10px; background: var(--p); color: #fff; font-weight: 700; text-decoration: none; }
+  .btn.sec { background: transparent; color: var(--p); border: 2px solid var(--p); }
+  @media (prefers-color-scheme: dark) { .btn { color: #0b1020; } .btn.sec { color: var(--p); } }
+  nav.indice { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto; font-size: .93rem;
+    border: 1px solid var(--b); border-radius: 14px; padding: 12px 14px; background: var(--f); }
+  nav.indice b { display: block; margin-bottom: 6px; }
+  nav.indice ol { margin: 0; padding-left: 20px; } nav.indice li { margin: 4px 0; }
+  nav.indice a { text-decoration: none; color: var(--t); } nav.indice a:hover { color: var(--p); text-decoration: underline; }
+  main { min-width: 0; max-width: 780px; }
+  section { padding-top: 6px; }
+  h2 { margin: 38px 0 8px; font-size: 1.4rem; padding-bottom: 6px; border-bottom: 2px solid var(--b); }
+  h3 { margin: 22px 0 6px; font-size: 1.08rem; }
+  ol, ul { padding-left: 22px; } li { margin: 6px 0; }
+  figure { margin: 16px 0 20px; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--b); }
+  figure.estrecha img { max-width: 520px; }
+  figcaption { color: var(--m); font-size: .88rem; margin-top: 6px; }
+  .nota { border-left: 4px solid var(--p); padding: 8px 12px; background: color-mix(in srgb, var(--p) 9%, transparent); border-radius: 8px; margin: 12px 0; }
+  .aviso { border-left: 4px solid var(--av); padding: 8px 12px; background: color-mix(in srgb, var(--av) 10%, transparent); border-radius: 8px; margin: 12px 0; }
+  .bien { border-left: 4px solid var(--ok); padding: 8px 12px; background: color-mix(in srgb, var(--ok) 10%, transparent); border-radius: 8px; margin: 12px 0; }
+  .boton { display: inline-block; padding: 0 6px; border: 1px solid var(--b); border-radius: 6px; background: var(--f); font-weight: 600; white-space: nowrap; }
+  kbd { display: inline-block; padding: 0 5px; border: 1px solid var(--b); border-bottom-width: 2px; border-radius: 5px; font: .9em/1.4 ui-monospace, Consolas, monospace; background: var(--f); }
+  code { font: .9em ui-monospace, Consolas, monospace; background: var(--f); padding: 0 4px; border-radius: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: .95rem; }
+  th, td { border: 1px solid var(--b); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--f); }
+  details { border: 1px solid var(--b); border-radius: 10px; padding: 10px 14px; margin: 8px 0; background: var(--f); }
+  summary { cursor: pointer; font-weight: 700; }
+  .pie { margin-top: 48px; color: var(--m); font-size: .9rem; }
+  .arriba { position: fixed; right: 16px; bottom: 16px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--p); color: #fff; text-decoration: none; font-size: 1.3rem; box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
+  @media (prefers-color-scheme: dark) { .arriba { color: #0b1020; } }
+  @media (max-width: 860px) {
+    .marco { grid-template-columns: 1fr; gap: 10px; }
+    nav.indice { position: static; max-height: none; }
+    header.cab .acciones { margin-left: 0; }
+  }
+  @media print { nav.indice, .arriba, header.cab .acciones { display: none; } .marco { display: block; } figure { break-inside: avoid; } }
+</style>
+</head>
+<body id="arriba">
+<div class="marco">
+  <header class="cab">
+    <img src="static/icono-192.png" alt="">
+    <div><h1>Manual de Oposiciones</h1><p>Guía completa de la app, paso a paso.</p></div>
+    <div class="acciones">
+      <a class="btn" href="./">▶ Probar la demo</a>
+      <a class="btn sec" href="instalar.html">⬇ Instalar</a>
+    </div>
+  </header>
+
+  <nav class="indice" aria-label="Índice">
+    <b>Índice</b>
+    <ol>
+      <li><a href="#que-es">Qué es y qué necesitas</a></li>
+      <li><a href="#empezar">Instalar y primer uso</a></li>
+      <li><a href="#moverse">Moverse por la app</a></li>
+      <li><a href="#bases">Añadir tu oposición</a></li>
+      <li><a href="#temario">El temario</a></li>
+      <li><a href="#practicar">Practicar</a></li>
+      <li><a href="#correccion">La corrección</a></li>
+      <li><a href="#banco">Banco de preguntas y nivel</a></li>
+      <li><a href="#examenes">Exámenes de otros años</a></li>
+      <li><a href="#progreso">Progreso</a></li>
+      <li><a href="#escuchar">Escuchar los temas</a></li>
+      <li><a href="#notebook">Gemini Notebook</a></li>
+      <li><a href="#participacion">Mis oposiciones</a></li>
+      <li><a href="#buscar">Buscar oposiciones</a></li>
+      <li><a href="#ia">La IA y sus claves</a></li>
+      <li><a href="#ajustes">Ajustes</a></li>
+      <li><a href="#movil">PC y móvil</a></li>
+      <li><a href="#privacidad">Tus datos</a></li>
+      <li><a href="#problemas">Problemas frecuentes</a></li>
+      <li><a href="#ayuda">Ayuda y contacto</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <!-- 1 -->
+    <section id="que-es">
+      <h2>1. Qué es y qué necesitas</h2>
+      <p><b>Oposiciones</b> es un preparador personal de oposiciones. Le das el PDF de las <b>bases</b> de tu convocatoria y la app:</p>
+      <ul>
+        <li>saca el <b>temario</b>, las pruebas, el tiempo de cada una y la <b>penalización por fallo</b>;</li>
+        <li>prepara <b>apuntes</b> de cada tema a partir de la ley oficial (BOE) o de tus propios archivos;</li>
+        <li>te hace <b>tests con el mismo formato del examen real</b> y los corrige con la penalización de tus bases, explicando cada respuesta;</li>
+        <li>te dice en <b>Progreso</b> si vas preparado y qué repasar;</li>
+        <li>convierte cada tema en un <b>audio</b> para repasar escuchando, también en el coche.</li>
+      </ul>
+      <table>
+        <tr><th>Necesitas</th><th>Detalle</th></tr>
+        <tr><td>Un aparato</td><td>Móvil o tablet <b>Android 8</b> o superior, o un <b>PC con Windows 10 u 11</b>. En iPhone e iPad se usa la app del PC desde Safari (ver <a href="#movil">PC y móvil</a>).</td></tr>
+        <tr><td>Internet</td><td>Para la IA y para descargar las leyes del BOE. Los tests ya hechos, los apuntes y los audios guardados se usan sin conexión.</td></tr>
+        <tr><td>Una clave de IA gratuita</td><td>La de <b>Gemini</b> (Google) se consigue gratis en 2 minutos. Ver <a href="#ia">La IA y sus claves</a>.</td></tr>
+        <tr><td>Acceso</td><td>La primera vez pides acceso con tu nombre y tu correo; el autor lo aprueba.</td></tr>
+      </table>
+      <div class="nota">¿Quieres verla antes de instalar? La <a href="./">demostración</a> funciona en el navegador (también en iPhone) con una oposición de ejemplo.</div>
+    </section>
+
+    <!-- 2 -->
+    <section id="empezar">
+      <h2>2. Instalar y primer uso</h2>
+      <p>La instalación, paso a paso y con soluciones si el móvil o el PC la bloquean, está en la <a href="instalar.html">guía de instalación</a>. En resumen:</p>
+      <ol>
+        <li><b>Android</b>: descarga <code>Oposiciones.apk</code> desde el móvil, ábrelo, permite «instalar apps de esta fuente» y pulsa <span class="boton">Instalar</span>.</li>
+        <li><b>PC</b>: descarga <code>Oposiciones.zip</code>, extráelo en una carpeta fija (por ejemplo <code>C:\Oposiciones</code>) y haz doble clic en <code>instalar.bat</code>. Aparece el icono <b>Oposiciones</b> en el escritorio.</li>
+        <li>Al abrirla por primera vez, escribe tu <b>nombre y correo</b> para pedir acceso. Cuando el autor lo aprueba, la app se abre sola.</li>
+        <li>Pon tu clave de la IA en <b>Ajustes › IA</b> (la app explica cómo conseguirla).</li>
+        <li>Sube las bases de tu oposición en <b>Inicio</b>. ¡Listo!</li>
+      </ol>
+    </section>
+
+    <!-- 3 -->
+    <section id="moverse">
+      <h2>3. Moverse por la app</h2>
+      <p>En el <b>PC y en la tablet en horizontal</b>, el menú está siempre a la izquierda. En el <b>móvil y la tablet en vertical</b> tienes dos menús:</p>
+      <ul>
+        <li><b>La barra de abajo</b>, con lo de cada día: Inicio, Temario, Practicar, Progreso, Escuchar y Ajustes.</li>
+        <li><b>El botón ☰</b> de arriba a la izquierda, que despliega el menú completo: además de lo anterior, <b>Gemini Notebook</b>, <b>Mis oposiciones</b>, <b>Buscar oposiciones</b> y <b>Ayuda</b>, y el estado de la IA. Se cierra con ✕, tocando fuera, eligiendo un apartado o con el botón «atrás» del móvil.</li>
+      </ul>
+      <figure class="estrecha"><img src="manual/movil-menu.jpg" alt="La app en el móvil: a la izquierda, Inicio con la barra de abajo; a la derecha, el menú desplegado" loading="lazy" width="814" height="730">
+        <figcaption>En el móvil: la barra de abajo y el menú ☰ desplegado.</figcaption></figure>
+      <table>
+        <tr><th>Apartado</th><th>Para qué sirve</th></tr>
+        <tr><td>Inicio</td><td>Tu ánimo del día (racha y tiempo de estudio), subir bases nuevas y tus convocatorias.</td></tr>
+        <tr><td>Temario</td><td>La ficha de la oposición que preparas: examen, temas, leyes, tus archivos y tu participación.</td></tr>
+        <tr><td>Practicar</td><td>Tests por temas, simulacros, supuestos prácticos y exámenes completos.</td></tr>
+        <tr><td>Progreso</td><td>¿Estoy preparado? Nota estimada, plan de repaso, nivel por tema y constancia.</td></tr>
+        <tr><td>Escuchar</td><td>Los temas en audio, como un pódcast.</td></tr>
+        <tr><td>Gemini Notebook</td><td>Llevar tus apuntes a Gemini Notebook (de Google) y traer de vuelta guías y resúmenes.</td></tr>
+        <tr><td>Mis oposiciones</td><td>Todas tus convocatorias e historial de resultados.</td></tr>
+        <tr><td>Buscar oposiciones</td><td>Convocatorias nuevas en los boletines oficiales.</td></tr>
+        <tr><td>Ajustes</td><td>Clave de la IA, aspecto, nivel de los apuntes y audios, actualizaciones y tu registro.</td></tr>
+        <tr><td>Ayuda</td><td>Buscador «¿Qué quieres hacer?» que te lleva al sitio, la guía y escribir al autor.</td></tr>
+      </table>
+      <p>Arriba a la derecha está el botón de <b>apagar</b> (cerrar la app) y, en Android, minimizarla.</p>
+    </section>
+
+    <!-- 4 -->
+    <section id="bases">
+      <h2>4. Añadir tu oposición (las bases)</h2>
+      <figure><img src="manual/inicio.jpg" alt="Pantalla de Inicio con el ánimo del día, la zona para subir bases y las convocatorias" loading="lazy" width="1075" height="751">
+        <figcaption>Inicio: tu racha, «Analizar nuevas bases» y tus convocatorias.</figcaption></figure>
+      <ol>
+        <li>Descarga el PDF de las <b>bases</b> de tu convocatoria (del boletín o de la web del organismo).</li>
+        <li>En <b>Inicio</b>, arrástralo a «Analizar nuevas bases» o pulsa <span class="boton">Elegir PDF</span>.</li>
+        <li>Si el <b>temario va en otro PDF</b> (un anexo aparte), añádelo con «Añadir otro PDF» antes de analizar.</li>
+        <li>En <b>1 a 3 minutos</b> aparece la ficha de la convocatoria con el examen, el temario y la penalización.</li>
+      </ol>
+      <div class="nota"><b>Puedes cambiar de pantalla mientras analiza.</b> Arriba sale una barra con el tiempo y el botón <span class="boton">Parar</span>
+        (lo parado no se guarda). Al terminar te avisa con <span class="boton">Abrir</span>. Se analiza una a la vez.</div>
+      <h3>La ficha de la oposición</h3>
+      <figure><img src="manual/ficha.jpg" alt="Ficha de la oposición con temas, preguntas, tiempo y penalización" loading="lazy" width="1075" height="751">
+        <figcaption>La ficha: nº de temas, preguntas del examen, tiempo, penalización y sus apartados.</figcaption></figure>
+      <p>Arriba ves las cifras clave (temas, preguntas, tiempo y penalización por fallo). Debajo, apartados que se abren al pulsarlos:
+        <b>Cómo es el examen</b>, <b>Claves de la convocatoria</b>, <b>Mi participación</b>, <b>Gemini Notebook</b>, <b>Escuchar los temas</b>,
+        <b>Temario</b> y <b>Exámenes de otros años</b>.</p>
+      <h3>Bases con varias plazas</h3>
+      <p>Si las bases convocan varias plazas con temarios distintos, la ficha te pregunta <b>«¿Qué plaza preparas?»</b>. Elige la tuya y la app se queda con la parte común y la de tu plaza. Puedes cambiarla después en el apartado <b>Plaza</b>.</p>
+      <h3>El temario está en otro PDF</h3>
+      <p>Si no lo subiste junto a las bases: ficha › <b>Temario</b> › «¿El temario está en otro PDF? Añadirlo».</p>
+      <h3>Varias oposiciones a la vez</h3>
+      <p>Puedes tener todas las que quieras. La que estás preparando se marca en Inicio («La que estás preparando») y arriba de Practicar, Progreso y Escuchar («Estás preparando…»): todo lo que haces allí es de esa oposición.
+        Para cambiarla, pulsa <span class="boton">Cambiar de oposición</span> en esa barra o <span class="boton">Preparar esta</span> en la ficha de otra.</p>
+      <h3>Copias repetidas</h3>
+      <p>Si subes otra vez los mismos PDF, la app abre la que ya tienes en vez de crear otra. Si aun así tienes copias, Inicio te avisa y ofrece <span class="boton">Quitar las copias</span>: conserva la que preparas (o la que tiene más tests) y nunca borra una copia con tests sin preguntarte.</p>
+      <h3>Eliminar una oposición</h3>
+      <p>Abre la oposición y pulsa la <b>papelera</b> de arriba a la derecha. Te pide confirmación. Se borran su ficha con el temario, sus exámenes de otros años y sus audios. <b>No se puede deshacer</b>: tendrías que volver a subir las bases.</p>
+    </section>
+
+    <!-- 5 -->
+    <section id="temario">
+      <h2>5. El temario</h2>
+      <figure><img src="manual/temario.jpg" alt="Temario con un tema abierto: su ley, el PDF del BOE y Mis apuntes y archivos" loading="lazy" width="1075" height="751">
+        <figcaption>Un tema abierto: su norma, el PDF del BOE y tus apuntes y archivos. El círculo de la derecha es tu % de aciertos en ese tema.</figcaption></figure>
+      <p>En la ficha, apartado <b>Temario</b>, están todos los temas agrupados por bloques, con un buscador. Pulsa un tema para abrirlo.</p>
+      <h3>Las leyes de cada tema</h3>
+      <p>Cada norma es un enlace. Las marcadas <b>«BOE ↗»</b> abren su texto oficial vigente en el BOE; las que no están en el BOE (decretos autonómicos, guías técnicas…) abren una búsqueda en internet.</p>
+      <h3>El PDF del BOE, con subrayados</h3>
+      <ol>
+        <li>En <b>PDF del BOE</b>, pulsa <span class="boton">Descargar el PDF</span>: la app baja el texto consolidado (vigente) de cada norma del tema. Se baja una sola vez aunque la norma salga en varios temas.</li>
+        <li>Pulsa <span class="boton">Abrir</span> para leerlo dentro de la app.</li>
+        <li>Selecciona un texto y pulsa <span class="boton">Subrayar</span> (o <span class="boton">Subrayar y anotar</span> para añadir tu nota). Elige el color arriba: amarillo, verde, azul o rosa.</li>
+        <li>Toca un subrayado para cambiar su nota o color, o quitarlo. En <b>Subrayados</b> ves la lista y saltas a cada uno.</li>
+      </ol>
+      <p>El PDF original no se toca: tus subrayados se guardan aparte y se conservan aunque quites el PDF.</p>
+      <h3>Tus PDF y apuntes en cada tema</h3>
+      <p>Muy útil en temas que <b>no tienen una ley en el BOE</b>. En el tema, <b>Mis apuntes y archivos</b>:</p>
+      <ul>
+        <li><span class="boton">Añadir archivo</span>: PDF, Word (.docx), .txt, .md o .csv. Puedes elegir varios a la vez.</li>
+        <li><span class="boton">Pegar texto</span>: copia y pega tus apuntes.</li>
+      </ul>
+      <p><b>Los tests sacan preguntas también de ahí.</b> En los temas sin BOE, los apuntes y audios de todos los niveles salen de tus archivos.</p>
+      <div class="aviso"><b>PDF escaneado</b> (una foto del papel): no tiene texto. La app te ofrece leerlo con la IA, que gasta parte de su cupo gratuito. Hay un límite de 20 MB y avisa si tiene más de 30 páginas.</div>
+      <h3>Los apuntes y su nivel</h3>
+      <p>La primera vez que practicas un tema, la IA prepara sus apuntes (tarda un poco más). Tú eliges en <b>Ajustes</b> cómo los quieres:</p>
+      <table>
+        <tr><th>Nivel</th><th>Qué es</th></tr>
+        <tr><td>Texto del BOE</td><td>El texto literal de la ley, sin resumir.</td></tr>
+        <tr><td>Esquema</td><td>Lo esencial en puntos.</td></tr>
+        <tr><td>Resumen fiel</td><td>Resumido, sin perder plazos ni cifras.</td></tr>
+        <tr><td>Explicado</td><td>La explicación completa, con ejemplos.</td></tr>
+      </table>
+      <div class="aviso">Los apuntes hechos con la IA gratuita se redactan sin buscar en internet: <b>contrasta artículos y cifras con el BOE</b>.</div>
+    </section>
+
+    <!-- 6 -->
+    <section id="practicar">
+      <h2>6. Practicar</h2>
+      <figure><img src="manual/practicar.jpg" alt="Pantalla Practicar con los cuatro modos, la elección de temas, número de preguntas y dificultad" loading="lazy" width="1075" height="751">
+        <figcaption>Practicar: elige el modo, los temas, cuántas preguntas y la dificultad.</figcaption></figure>
+      <h3>Los cuatro modos</h3>
+      <table>
+        <tr><th>Modo</th><th>Para qué</th></tr>
+        <tr><td><b>Test por temas</b></td><td>Eliges temas y nº de preguntas (10, 20, 30 o 40). Ideal para estudiar.</td></tr>
+        <tr><td><b>Simulacro de examen</b></td><td>La parte tipo test completa, con su tiempo, como el día del examen.</td></tr>
+        <tr><td><b>Supuesto práctico</b></td><td>Un caso con sus preguntas.</td></tr>
+        <tr><td><b>Examen completo</b></td><td>Todas las partes seguidas, como el día real. La nota se ve al final, con si apruebas cada parte.</td></tr>
+      </table>
+      <p>Si no eliges temas, se usan todos. El punto verde junto a un tema indica que sus apuntes ya están preparados.</p>
+      <h3>Dificultad</h3>
+      <ul>
+        <li><b>Automática</b> (recomendada): cada tema empieza en Normal y sube o baja según aciertes. Ver <a href="#banco">Banco de preguntas y nivel</a>.</li>
+        <li><b>Normal</b>: mezcla preguntas fáciles, medias y difíciles.</li>
+        <li><b>Difícil</b>: plazos, cifras, excepciones y matices, con opciones muy parecidas.</li>
+        <li><b>Máxima</b>: combina varias normas y casos que obligan a razonar.</li>
+      </ul>
+      <h3>Durante el test</h3>
+      <figure><img src="manual/pregunta.jpg" alt="Una pregunta de test con cuatro opciones y la respuesta B marcada" loading="lazy" width="1075" height="751">
+        <figcaption>Una pregunta: marca la opción, déjala en blanco o muévete con Anterior y Siguiente. Abajo, el mapa de preguntas.</figcaption></figure>
+      <ul>
+        <li>Toca una opción para marcarla; tócala otra vez para desmarcarla. <span class="boton">Dejar en blanco</span> si no la sabes (en blanco no penaliza).</li>
+        <li>Los números de abajo te llevan a cualquier pregunta.</li>
+        <li>En el PC: teclas <kbd>A</kbd>/<kbd>B</kbd>/<kbd>C</kbd>/<kbd>D</kbd> (o <kbd>1</kbd>–<kbd>4</kbd>) para responder y <kbd>←</kbd> <kbd>→</kbd> para moverte.</li>
+        <li>Cuando termines, <span class="boton">Entregar</span>. Si se acaba el tiempo, se entrega solo.</li>
+      </ul>
+      <h3>Tests sin terminar</h3>
+      <p>Cada test se guarda hasta que lo entregas: si sales, cierras la app o se apaga el móvil, sigues después donde lo dejaste, con tus respuestas. El reloj se para mientras estás fuera.
+        Los ves en <b>Tests sin terminar</b> (Inicio y Practicar): <span class="boton">Continuar</span> o ✕ para descartarlo.</p>
+    </section>
+
+    <!-- 7 -->
+    <section id="correccion">
+      <h2>7. La corrección</h2>
+      <figure><img src="manual/resultado.jpg" alt="Resultado de un test: 7,33 sobre 10, aprobado, 8 aciertos y 2 fallos, con el cálculo de la penalización" loading="lazy" width="1075" height="751">
+        <figcaption>El resultado, con el cálculo a la vista: 8 − 2 × 1/3 = 7,33 netas → 7,33 sobre 10.</figcaption></figure>
+      <p>La nota se calcula <b>igual que en tu examen</b>, con la penalización por fallo de tus bases. Por ejemplo, con −1/3: cada 3 fallos restan un acierto; las preguntas en blanco ni suman ni restan. El cálculo sale escrito debajo de la nota.</p>
+      <ul>
+        <li><b>Por tema</b>: cómo te ha ido en cada tema del test.</li>
+        <li><b>Revisión</b>: todas las preguntas, o solo las falladas, en blanco o acertadas. Cada una marca tu respuesta, la correcta y su <b>explicación</b>.</li>
+        <li>El botón <span class="boton">Leer art. …</span> abre dentro de la app el texto vigente de ese artículo (del BOE), con el apartado de la pregunta resaltado. Si la norma no está en el BOE, la busca en internet.</li>
+      </ul>
+    </section>
+
+    <!-- 8 -->
+    <section id="banco">
+      <h2>8. Tu banco de preguntas y el nivel automático</h2>
+      <p>Cada pregunta que redacta la IA se guarda en tu <b>banco de preguntas</b>. Así se gasta mucha menos IA y repasas lo que de verdad te cuesta.</p>
+      <ul>
+        <li><b>Repaso + nuevas</b> (por defecto): el test sale primero del banco, con las que fallaste, las que aún no has visto y las que hace más tiempo que no ves. Las que aciertas 3 veces seguidas se dan por sabidas. La IA solo redacta las que falten.</li>
+        <li><b>Solo nuevas</b>: las pide todas a la IA.</li>
+        <li><b>Todo el temario</b>: en los tests de varios temas, las preguntas van primero a los temas que menos has practicado, y la IA pregunta por los artículos que aún no tienen pregunta.</li>
+      </ul>
+      <h3>Dificultad automática</h3>
+      <p>Cada tema empieza en <b>Normal</b>. Cuando aciertas el <b>75 % o más</b> de tus últimas respuestas (al menos 10), sube a <b>Difícil</b> y luego a <b>Máxima</b>. Si en el nivel subido bajas del 50 %, vuelve al anterior.
+        En <b>Practicar › Sugerencias</b> verás los temas que dominas, con un botón para practicarlos en el nivel siguiente.</p>
+    </section>
+
+    <!-- 9 -->
+    <section id="examenes">
+      <h2>9. Exámenes de otros años</h2>
+      <ol>
+        <li>En la ficha, <b>Exámenes de otros años</b>: los botones de búsqueda te llevan a donde suelen estar (cada organismo los cuelga en su web o sede electrónica; no salen en el BOE).</li>
+        <li>Descarga el PDF del examen y súbelo. Si la plantilla de respuestas va en otro PDF, súbela también.</li>
+        <li>La IA copia las preguntas tal cual, con la respuesta oficial y el tema de cada una.</li>
+        <li>Pulsa <span class="boton">Hacer</span> para practicarlo con la penalización de tus bases. Las preguntas anuladas no cuentan; sin plantilla, la respuesta la propone la IA y se avisa.</li>
+      </ol>
+      <p><b>Lo que más cae</b> te dice qué temas han salido más. Un examen real completo aprobado cuenta como simulacro para el veredicto de Progreso.</p>
+    </section>
+
+    <!-- 10 -->
+    <section id="progreso">
+      <h2>10. Progreso: ¿estoy preparado?</h2>
+      <figure><img src="manual/progreso.jpg" alt="Progreso: nota estimada 6,5, veredicto «Vas bien, pero aún no es seguro» y plan de repaso" loading="lazy" width="1075" height="751">
+        <figcaption>Progreso: el veredicto, tus cifras y el plan de repaso.</figcaption></figure>
+      <ul>
+        <li><b>Nota estimada</b>: con tus últimos 5 tests y la penalización de las bases.</li>
+        <li><b>Veredicto</b>: para «Sí, vas preparado» hace falta más de un 7, casi todo el temario practicado y un simulacro (o un examen real completo de otro año) aprobado con 6 o más.</li>
+        <li><b>Plan de repaso</b>: los temas en los que peor vas, con un botón para practicarlos.</li>
+        <li><b>Puntos débiles</b> y <b>Nivel por tema</b>: en qué nivel está cada tema, tu % de aciertos en ese nivel (últimas 20 respuestas) y cuántas te faltan para subir.</li>
+        <li><b>Tu constancia</b>: racha de días seguidos y tiempo estudiado (hoy, 7 y 30 días). Solo cuenta mientras usas la app: se para si la dejas más de 2 minutos sin tocar (5 durante un test). Si pasan 2 días sin estudiar, Inicio te lo recuerda.</li>
+      </ul>
+    </section>
+
+    <!-- 11 -->
+    <section id="escuchar">
+      <h2>11. Escuchar los temas</h2>
+      <figure><img src="manual/escuchar.jpg" alt="Pantalla Escuchar con el botón Hacer todos los audios y la lista de temas" loading="lazy" width="1075" height="751">
+        <figcaption>Escuchar: cada tema explicado como un pódcast con dos voces.</figcaption></figure>
+      <p>Cada tema, explicado como un pódcast con dos voces. Hay dos formas de hacer los audios (se elige en <b>Ajustes › Audios de los temas</b>):</p>
+      <h3>Automático (por defecto)</h3>
+      <ol>
+        <li>Pulsa <span class="boton">Hacer todos los audios</span>: la app los va haciendo sola, tema a tema, con la IA gratuita.</li>
+        <li>Mientras tanto, cada tema se lee primero con la <b>voz del aparato</b> (gratis, sin límite, listo en un par de minutos): ya lo puedes escuchar.</li>
+        <li>Cuando Gemini tiene cupo, lo cambia solo por sus voces, más naturales, con el mismo guion. Si se agota el cupo del día, se pausa y sigue sola cuando lo repone.</li>
+      </ol>
+      <p>Cada audio se hace una vez y queda guardado (unos 2 MB por minuto). Necesita la clave de Gemini.</p>
+      <h3>Con Gemini Notebook</h3>
+      <p>El audio lo haces tú con Gemini Notebook (antes NotebookLM, de Google, gratis con tu cuenta) a partir de tus apuntes, y lo añades a la app. Pulsa <span class="boton">Hacer el audio</span> en un tema y sigue los 5 pasos, cada uno con su botón:
+        copiar apuntes › abrir Gemini Notebook (Crear un notebook nuevo › Texto copiado › pegar › Insertar) › en <b>Studio</b>, lápiz de <b>Resumen de audio</b>, Español (España), pegar las instrucciones y Generar › menú ⋮ del audio › <b>Descargar</b> › <span class="boton">Añadir el audio descargado</span>.</p>
+      <div class="aviso">Hazlo en el <b>navegador</b> (Chrome), no en la app de NotebookLM del móvil: esa app no deja guardar el audio como archivo.</div>
+      <h3>El reproductor</h3>
+      <p>Tema anterior y siguiente, −15 s, +30 s, barra para saltar y velocidad (de 0,8× a 2×). Recuerda por dónde ibas. En Android suena también con la pantalla apagada.</p>
+      <h3>Cascos bluetooth</h3>
+      <p>En <b>Escuchar</b>, pulsa <span class="boton">Elegir salida de audio</span> (o el icono de auriculares del reproductor) y elige tus cascos. Si no aparecen, <span class="boton">Ajustes de Bluetooth</span> para conectarlos.</p>
+      <h3>En el coche (Android Auto)</h3>
+      <p>Los temas con audio de la oposición que preparas salen en la pantalla del coche, en la app <b>Oposiciones</b>. Como la app no viene de Google Play, la primera vez hay que permitirlo:
+        Android Auto › Ajustes › toca 10 veces en <b>Versión</b> › menú ⋮ › <b>Ajustes para desarrolladores</b> › activa <b>Fuentes desconocidas</b>. Usa solo los mandos del coche mientras conduces.</p>
+      <h3>Mejores voces en el móvil</h3>
+      <p>Ajustes de Android › Accesibilidad › Texto a voz › Motor de Google, idioma Español (España), y descarga las voces.</p>
+    </section>
+
+    <!-- 12 -->
+    <section id="notebook">
+      <h2>12. Gemini Notebook</h2>
+      <p><b>Gemini Notebook</b> (antes NotebookLM) es una herramienta gratuita de Google para estudiar con tus documentos: guías, resúmenes, tarjetas y audios. La app te ayuda a llevar allí tus apuntes y a traer lo que te haga.</p>
+      <ol>
+        <li>En el menú, <b>Gemini Notebook</b>. Pulsa <span class="boton">Usar Gemini Notebook</span> en un tema y luego <span class="boton">Enviar a Gemini Notebook</span>.</li>
+        <li>Se envían los apuntes del tema y los PDF del BOE que hayas descargado. En el móvil se abre el menú <b>Compartir</b> (toca NotebookLM); todos los PDF quedan también en <b>Descargas › Oposiciones</b>. En el PC se abre la carpeta <b>Para Gemini Notebook</b> para arrastrar los archivos.</li>
+        <li>Estudia allí. Si quieres, <span class="boton">Copiar petición de guía</span>, pégala en su chat y trae la respuesta a la app con <span class="boton">Guardar en el tema</span>.</li>
+      </ol>
+      <p>Los tests sacan preguntas también de lo que traigas. Otras formas de traerlo: informes y guías con ⋮ › <b>Exportar a Docs</b> y descargarlo como Word o texto; tablas con ⋮ › <b>Exportar a Sheets</b> › .csv.</p>
+      <div class="nota">La app no se conecta a tu cuenta de Google: tú copias y lo traes. Lo que pegas en Gemini Notebook queda en tu cuenta de Google según sus condiciones.</div>
+    </section>
+
+    <!-- 13 -->
+    <section id="participacion">
+      <h2>13. Mis oposiciones y tu participación</h2>
+      <p>En la ficha de cada convocatoria, <b>Mi participación</b>:</p>
+      <ul>
+        <li><b>Estado</b>: preparando, inscrito, examinado, aprobado, con plaza, suspendido, no presentado o descartada.</li>
+        <li><b>Fecha del examen</b>, con cuenta atrás («Faltan 74 días»).</li>
+        <li>Cuando salgan las listas: tu <b>nota oficial</b>, tu puesto, presentados, aprobados, plazas y nota de corte.</li>
+      </ul>
+      <p>En el menú, <b>Mis oposiciones</b> reúne todas tus convocatorias y tu historial comparado con el resto de participantes.</p>
+    </section>
+
+    <!-- 14 -->
+    <section id="buscar">
+      <h2>14. Buscar oposiciones nuevas</h2>
+      <p>En el menú, <b>Buscar oposiciones</b>: dile de qué quieres trabajar (mecánico, administrativo, enfermería…) y en qué islas. La app mira el <b>BOE</b>, el <b>Boletín Oficial de Canarias</b> y los <b>boletines de las provincias</b> de Santa Cruz de Tenerife y de Las Palmas (donde publican Cabildos y ayuntamientos), y te enseña solo lo que encaja contigo.</p>
+      <ul>
+        <li><b>Convocatorias</b>: plazas nuevas, bases y bolsas de empleo, con el plazo para apuntarse cuando lo trae (aproximado: confírmalo en las bases).</li>
+        <li><span class="boton">Preparar esta oposición</span>: en las convocatorias que traen las bases completas, la app descarga el PDF y lo analiza ella sola.</li>
+        <li><b>Otros anuncios</b>: listas de admitidos, tribunales, fechas de examen, cambios en las bases…</li>
+        <li>«<b>Nueva</b>» marca lo que no estaba la última vez que buscaste.</li>
+      </ul>
+      <p>La app solo descarga los boletines públicos: no envía nada tuyo.</p>
+    </section>
+
+    <!-- 15 -->
+    <section id="ia">
+      <h2>15. La IA y sus claves</h2>
+      <p>La app usa una IA para analizar las bases, preparar apuntes, redactar preguntas y hacer audios. Funciona con <b>claves gratuitas</b> que pones tú en <b>Ajustes › IA</b> (<span class="boton">Añadir</span> o <span class="boton">Cambiar</span>; ahí mismo explica cómo conseguir cada una).</p>
+      <table>
+        <tr><th>IA</th><th>Dónde se consigue</th><th>Notas</th></tr>
+        <tr><td><b>Gemini</b> (Google) — la principal</td><td><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></td><td>Gratis. Lee PDF (necesaria para analizar las bases) y hace los audios. Tiene un límite por minuto y por día.</td></tr>
+        <tr><td><b>Groq</b></td><td><a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (empieza por <code>gsk_</code>)</td><td>Gratis, sin tarjeta ni teléfono. Más limitada: tests en bloques de 12 preguntas y unas 300 preguntas al día. No lee PDF.</td></tr>
+        <tr><td><b>OpenRouter</b> — de reserva</td><td><a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> (empieza por <code>sk-or-</code>)</td><td>Unas 50 peticiones al día. Solo entra cuando la principal no da servicio.</td></tr>
+      </table>
+      <div class="bien"><b>Mejor con dos</b> (Gemini y Groq): si una gasta su uso gratuito del día o no responde, la app sigue sola con la otra. Arriba sale un aviso con qué IA no da servicio y hasta cuándo. Si no queda ninguna, los tests salen de tu banco de preguntas.</div>
+      <div class="aviso">Tu clave es personal: no la compartas ni la envíes por correo o mensaje. Se guarda solo en tu aparato.</div>
+    </section>
+
+    <!-- 16 -->
+    <section id="ajustes">
+      <h2>16. Ajustes</h2>
+      <p>Los apartados están plegados: pulsa uno para verlo.</p>
+      <ul>
+        <li><b>IA</b>: tus claves y cuál manda. <span class="boton">Comprobar conexión</span> dice qué servicio bloquea tu red, si alguno.</li>
+        <li><b>Aspecto</b>: <b>Clásico</b> o <b>Colorido</b> (cada oposición con su color, cada sección del menú con el suyo). Se cambia cuando quieras sin perder nada.</li>
+        <li><b>Audios de los temas</b>: automático o con Gemini Notebook, y el <b>nivel</b> de apuntes y audios (Texto del BOE, Esquema, Resumen fiel o Explicado).</li>
+        <li><b>Actualizaciones</b>: <span class="boton">Buscar actualizaciones</span> y, si hay, <span class="boton">Actualizar ahora</span>. No se pierde nada. En Android, la primera vez hay que permitir que Oposiciones instale apps.</li>
+        <li><b>Tu registro</b>: qué datos tiene el autor y botón para borrarlos.</li>
+      </ul>
+    </section>
+
+    <!-- 17 -->
+    <section id="movil">
+      <h2>17. PC y móvil</h2>
+      <p>La app de <b>Android</b> funciona entera en el móvil: no necesita el PC. La del <b>PC</b> es independiente: lo que hagas en una no aparece en la otra.</p>
+      <h3>Usar la app del PC desde el móvil, el iPhone o el iPad</h3>
+      <ol>
+        <li>Con la app abierta en el PC, pulsa <span class="boton">Usar en el móvil</span> (abajo a la izquierda): verás la dirección y la contraseña.</li>
+        <li>En casa, el móvil tiene que estar en la misma Wi-Fi. Abre esa dirección en el navegador.</li>
+        <li>Para tenerla como app: en iPhone, Safari › Compartir › <b>Añadir a pantalla de inicio</b>; en Android, Chrome › ⋮ › <b>Añadir a pantalla de inicio</b>.</li>
+      </ol>
+      <p><b>Fuera de casa</b>: instala <a href="https://tailscale.com/download" target="_blank" rel="noopener">Tailscale</a> (gratis) en el PC y en el móvil con la misma cuenta. En «Usar en el móvil» saldrá la dirección «Fuera de casa». Es una red privada entre tus aparatos; la app no queda abierta a internet. El PC tiene que seguir encendido.</p>
+    </section>
+
+    <!-- 18 -->
+    <section id="privacidad">
+      <h2>18. Tus datos y privacidad</h2>
+      <ul>
+        <li>Tus convocatorias, tests, notas, apuntes, audios y tu clave de la IA se guardan <b>solo en tu aparato</b>. En Android, si desinstalas la app, se borran.</li>
+        <li>Al autor solo le llegan: tu nombre y correo, la versión de la app, la fecha de último uso, <b>cuántas</b> oposiciones y tests tienes (solo las cifras, nunca cuáles), un código cifrado del aparato que impide copiar la licencia y los mensajes que le escribas.</li>
+        <li>Tu tiempo de estudio no sale de tu aparato.</li>
+        <li>La app comprueba tu acceso cada hora. Si pasa varios días sin internet (7, salvo que el autor diga otra cosa), se bloquea hasta que vuelva a conectarse, sin perder nada.</li>
+        <li>Puedes borrar tu registro en <b>Ajustes › Tu registro</b>.</li>
+        <li>La app no muestra publicidad.</li>
+      </ul>
+    </section>
+
+    <!-- 19 -->
+    <section id="problemas">
+      <h2>19. Problemas frecuentes</h2>
+      <details><summary>«Falta la clave de la IA»</summary><p>Ajustes › IA › pega la clave › <span class="boton">Guardar y comprobar</span>.</p></details>
+      <details><summary>La clave no se comprueba o dice «sin conexión» aunque hay internet</summary>
+        <p>Ajustes › <span class="boton">Comprobar conexión</span> dice qué servicio bloquea la red y qué hacer. Casi siempre es el DNS privado <code>dns.google</code> del aparato, o el control parental o filtro del router. Con los datos del móvil suele funcionar.</p></details>
+      <details><summary>«Límite de uso de Gemini»</summary><p>La versión gratuita limita por minuto y por día: espera unos minutos. Con una segunda clave (Groq) la app sigue sola mientras.</p></details>
+      <details><summary>El análisis de las bases falla o no saca el temario</summary>
+        <p>Comprueba que el PDF tiene texto (no es una foto escaneada). Si el temario va en un anexo aparte, añádelo con «¿El temario está en otro PDF? Añadirlo».</p></details>
+      <details><summary>Un test tarda en empezar</summary><p>La primera vez que se usa un tema, la IA prepara sus apuntes. Los siguientes tests de ese tema son más rápidos y muchos salen de tu banco de preguntas.</p></details>
+      <details><summary>Android: la app se queda en blanco o se cerró preparando un test</summary>
+        <p>Ciérrala del todo (desde las apps recientes) y vuelve a abrirla. Mientras la IA prepara un test, no pases mucho rato a otra app: Android puede pararla.</p></details>
+      <details><summary>PC: la app no abre</summary><p>Ábrela con el icono del escritorio; la ventana negra debe quedarse abierta mientras la usas.</p></details>
+      <details><summary>PC: el móvil no conecta</summary><p>Misma Wi-Fi en los dos, y permitir Python en el Firewall de Windows («Redes privadas»).</p></details>
+      <details><summary>No me deja instalarla</summary><p>Mira la <a href="instalar.html">guía de instalación</a>: tiene la solución para Play Protect, Samsung, Xiaomi, SmartScreen, antivirus y más.</p></details>
+    </section>
+
+    <!-- 20 -->
+    <section id="ayuda">
+      <h2>20. Ayuda dentro de la app y contacto</h2>
+      <figure><img src="manual/ayuda.jpg" alt="Pantalla Ayuda con el buscador «¿Qué quieres hacer?» y la guía por apartados" loading="lazy" width="1075" height="751">
+        <figcaption>Ayuda: escribe lo que quieres hacer y la app te lleva al sitio.</figcaption></figure>
+      <ul>
+        <li>En <b>Ayuda</b>, escribe lo que quieres hacer (por ejemplo «eliminar una oposición») y pulsa <span class="boton">Llévame</span>: la app va a la pantalla, abre lo plegado y señala el sitio.</li>
+        <li>Si no lo encuentra, <span class="boton">Preguntar a la IA</span>.</li>
+        <li>«Todo lo que puedes hacer» lista todas las tareas con su atajo.</li>
+        <li><b>Escribir al autor</b> (al final de Ayuda): cuéntale un fallo, una mejora u otra cosa. Te contesta a tu correo de registro. No incluyas contraseñas ni tu clave de la IA.</li>
+      </ul>
+    </section>
+
+    <p class="pie">Oposiciones · © VicH. · autor y propietario · <a href="./">Demostración</a> · <a href="instalar.html">Instalar</a></p>
+  </main>
+</div>
+<a class="arriba" href="#arriba" aria-label="Volver arriba">↑</a>
+</body>
+</html>
