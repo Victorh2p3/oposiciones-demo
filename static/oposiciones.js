@@ -148,6 +148,7 @@ const AYUDA_TAREAS = [
   { id: "nivel", t: "Elegir el nivel de los apuntes y audios", k: "nivel resumen esquema explicado texto boe literal corto largo apuntes audio", r: "En <b>Ajustes</b>, apartado de los audios: elige <b>Texto del BOE</b>, <b>Esquema</b>, <b>Resumen fiel</b> o <b>Explicado</b>.", ir: "#/ajustes", sel: ["#pl-audio"] },
   { id: "notebook", t: "Usar Gemini Notebook (NotebookLM)", k: "notebook notebooklm gemini guia importar resumenes tarjetas google", r: "En el menú, <b>Gemini Notebook</b>: envía los apuntes de un tema y trae aquí lo que te haga.", ir: "#/notebook", sel: ["#pl-deNotebook"] },
   { id: "examenes", t: "Exámenes de otros años", k: "examenes anteriores otros años reales oficiales pasados", r: "En la ficha de la oposición, apartado <b>Exámenes de otros años</b>.", ir: "conv", sel: ["#pl-examenesReales"] },
+  { id: "sin-ia", t: "Qué funciona sin IA", k: "sin ia inteligencia artificial clave sin clave funciona gratis límite cupo depende autor empresa", r: "Casi nada: sin IA no se pueden añadir oposiciones ni preparar tests nuevos. Lo tienes explicado en <b>Ayuda › Qué funciona sin IA</b>.", ir: "#/ayuda", sel: ["#ay-sinia"] },
   { id: "clave", t: "Poner o cambiar la clave de la IA", k: "clave ia gemini groq openrouter claude api key añadir cambiar quitar inteligencia artificial", r: "En <b>Ajustes</b>, apartado <b>IA</b>: pulsa <b>Añadir</b> o <b>Cambiar</b> en la IA que quieras; ahí sale cómo conseguir la clave gratis.", ir: "#/ajustes", sel: ["#pl-ia"] },
   { id: "aspecto", t: "Cambiar el aspecto (colores, modo oscuro)", k: "aspecto color colores oscuro claro tema vivo clasico colorido", r: "En <b>Ajustes</b>, apartado <b>Aspecto</b>.", ir: "#/ajustes", sel: ["#pl-aspecto"] },
   { id: "actualizar", t: "Actualizar la app", k: "actualizar actualizacion version nueva instalar", r: "En <b>Ajustes</b>, línea <b>Actualizaciones</b>: «Buscar actualizaciones» y, si hay, «Actualizar ahora».", ir: "#/ajustes", sel: ["#actualizaciones"] },
@@ -172,6 +173,18 @@ function buscarTareas(q) {
   }).filter((x) => x.p > 0).sort((a, b) => b.p - a.p)
     .filter((x, _, l) => x.p >= l[0].p * 0.6).slice(0, 3).map((x) => x.t);   // solo las que encajan casi tanto como la mejor
 }
+/* Qué funciona sin IA: lo usan Inicio (sin clave) y la Ayuda. La IA es de otras empresas, no del autor. */
+function textoSinIA() {
+  return `<p><b>SimulaOpo depende de la IA que tú tengas o actives, gratuita o de pago.</b> La app no trae IA propia: analizar las bases, sacar el temario, redactar los apuntes, preparar tests nuevos, pasar a la app los exámenes de otros años, hacer los audios y «Preguntar a la IA» lo hace una IA de <b>otra empresa</b> (Google Gemini, Groq, OpenRouter o Claude), con una clave que creas tú en esa empresa.</p>
+  <p><b>Lo que puedas hacer depende de esa IA:</b> con la modalidad gratuita hay límites por minuto y por día (si se agotan, la app espera o usa otra IA que tengas); con una de pago, la que contrates tú con esa empresa, tienes más margen y lo pagas tú a ella.</p>
+  <p><b>Sin ninguna IA solo puedes:</b></p>
+  <ul><li>buscar convocatorias en los boletines oficiales y seguirlas;</li>
+  <li>con las oposiciones que ya tengas en la app: practicar con tu banco de preguntas y con los exámenes de otros años ya añadidos, leer el texto y el PDF del BOE de cada tema, añadir tus propios apuntes, escuchar los audios ya hechos y ver tu progreso;</li>
+  <li>la Ayuda, Mis oposiciones y escribir al autor.</li></ul>
+  <p><b>Sin IA no se puede añadir ninguna oposición nueva.</b> Si empiezas ahora, la app no te servirá hasta que pongas una clave.</p>
+  <p><b>La IA no depende del autor.</b> Esas empresas pueden limitar, cambiar o retirar su uso gratuito cuando quieran y sin avisar. El autor no puede evitarlo ni responde de ello, y lo que contrates o pagues a esas empresas es un acuerdo tuyo con ellas (Condiciones de uso, punto 10).</p>`;
+}
+
 /* «Llévame»: va a la pantalla, abre lo plegado y hace parpadear el sitio */
 let _senalar = null;
 async function llevarA(id) {
@@ -267,7 +280,9 @@ async function vistaAyuda() {
       <ul><li>saca el temario, las pruebas, el tiempo y la penalización por fallo;</li>
       <li>prepara apuntes de cada tema y te hace <b>tests</b> con el mismo formato del examen real;</li>
       <li>corrige con la penalización de tus bases y te explica cada respuesta;</li>
-      <li>te dice en <b>Progreso</b> si estás preparado y qué repasar.</li></ul>`)}
+      <li>te dice en <b>Progreso</b> si estás preparado y qué repasar.</li></ul>
+      <p><b>Importante:</b> casi todo lo hace una IA de otra empresa, con tu propia clave. Sin IA, la app apenas funciona: mira «Qué funciona sin IA».</p>`)}
+    <details class="tarjeta ayuda" id="ay-sinia"><summary>${ico("alerta")}Qué funciona sin IA</summary><div>${textoSinIA()}</div></details>
     ${bloque("subir", "1. Empezar: subir las bases", `<p>En <b>Inicio</b>, arrastra el PDF de las bases (o pulsa «Elegir PDF»). En 1–3 minutos aparece la ficha de la convocatoria con el examen y el temario. Puedes tener varias oposiciones a la vez.</p><p>En el temario, cada norma es un enlace: las marcadas «BOE ↗» abren su texto oficial vigente en el BOE; las que no están en el BOE (decretos autonómicos, guías técnicas) abren una búsqueda en internet.</p>`)}
     ${bloque("papelera", "Eliminar una oposición", `<p>Abre la oposición (en <b>Inicio</b>, pulsa su tarjeta) y pulsa la <b>papelera</b> de arriba a la derecha. Te pide confirmación. Se borran su ficha con el temario, sus exámenes de otros años y sus audios; no se puede deshacer (tendrías que volver a subir las bases).</p>`)}
     ${bloque("reloj", "Analizar bases: sigue aunque cambies de pantalla", `<p>Al subir unas bases, el análisis sigue aunque vayas a otra pantalla: arriba sale una barra con el tiempo y el botón <b>Parar</b> (lo parado no se guarda). Al terminar te avisa con <b>Abrir</b>. Se analiza una a la vez, y si subes otra vez los mismos PDF te abre la que ya tienes, sin crear copias.</p>`)}

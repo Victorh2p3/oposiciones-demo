@@ -297,6 +297,12 @@ select { padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid 
 
 /* ----- Menú desplegable (☰): solo en móvil y tablet en vertical ----- */
 .btn-menu, .fondo-menu, .cerrar-menu, .logo-cab { display: none; }
+/* Aviso «sin IA» (Inicio y activar) */
+.aviso.sin-ia p { margin: 6px 0; }
+.aviso.sin-ia ul { margin: 4px 0 6px; padding-left: 20px; }
+.aviso.sin-ia details { margin-top: 8px; }
+.aviso.sin-ia summary { cursor: pointer; font-weight: 600; }
+.aviso.sin-ia .botones-fila { margin-top: 8px; }
 @media (max-width: 860px) {
   .btn-menu { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; margin-left: -6px; padding: 0;
     border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; }

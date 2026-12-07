@@ -1,8 +1,9 @@
 CONDICIONES DE USO Y LICENCIA DE SIMULAOPO
-Versión 3 · 7 de diciembre de 2026
+Versión 3.1 · 7 de diciembre de 2026
 
 En pocas palabras
 • SimulaOpo es una herramienta para estudiar oposiciones. No es una academia ni un servicio oficial, y no garantiza aprobar.
+• SimulaOpo no trae IA propia: depende de la IA que tú tengas o actives, gratuita o de pago, de otra empresa y con tu clave. Sin IA casi no funciona, y esa IA no depende del autor.
 • Lo que generan la IA y el buscador puede tener errores: lo que vale siempre es lo publicado en el boletín oficial y en las bases.
 • Tus oposiciones, tests y notas se guardan solo en tu aparato. Al autor solo le llega lo necesario para gestionar tu acceso.
 • La licencia es personal: no puedes venderla, copiarla ni compartirla.
@@ -69,6 +70,7 @@ La app no tiene publicidad ni rastreadores.
 
 10. Inteligencia artificial: servicios de otras empresas
 La app no tiene inteligencia artificial propia. Para generar apuntes, preguntas, guiones y audios usa servicios de IA de otras empresas (por ejemplo, Google Gemini, Groq, OpenRouter o Anthropic Claude), con la clave que tú creas en esa empresa y guardas en la app. Tú eliges la modalidad: gratuita o de pago (la que tú contrates con ellas). Lo mismo vale para Gemini Notebook (antes NotebookLM) cuando lo usas tú con tu cuenta de Google.
+Lo que la app puede hacer por ti depende de la IA que tengas o actives y de su modalidad. Sin ninguna IA configurada o disponible, SimulaOpo solo ofrece lo básico: buscar convocatorias y repasar lo que ya tengas guardado (tu banco de preguntas, los exámenes ya añadidos, el texto del BOE, los audios hechos y tu progreso). No puede añadir oposiciones nuevas, ni preparar apuntes, tests o audios nuevos. Antes de empezar, comprueba que puedes usar alguno de esos servicios.
 Esos servicios no dependen del autor. Sus modalidades gratuitas tienen límites de uso, y la empresa puede reducirlos, cambiar sus condiciones o sus modelos, o retirar el servicio en cualquier momento y sin aviso. Las modalidades de pago se rigen por el contrato que tú firmes con esa empresa, y sus costes corren de tu cuenta.
 Lo que la app envía a la IA va directamente a esa empresa, según sus condiciones; el autor no lo recibe. Eres responsable de cumplir las condiciones de cada servicio que uses y de no enviarle datos que no quieras compartir.
 El autor no garantiza que la IA esté disponible, y no responde de que no funcione, se interrumpa, agote su cupo, cambie o falle, ni de lo que contrates o pagues a esas empresas. Cuando una IA no responde, la app intenta usar otra que tengas configurada; si no queda ninguna, sigue funcionando con lo ya guardado.

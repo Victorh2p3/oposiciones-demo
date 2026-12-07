@@ -297,6 +297,7 @@ async function vistaInicio(activa) {
       <p>Sube las bases de una convocatoria y te preparo el temario, los tests y la corrección a la medida de tu examen.</p>
     </div>
 
+    <div class="seccion" id="avisoSinIA" hidden></div>
     <div class="seccion" id="animo"></div>
     <div class="seccion" id="avisoBuscador" hidden></div>
     <div class="seccion" id="pendientesInicio" data-abierto></div>
@@ -322,6 +323,22 @@ async function vistaInicio(activa) {
   pintarAnimo();
   pintarPendientes(miActiva, "#pendientesInicio", true);
   avisoBuscador();
+  avisoSinIA();
+}
+
+/* Inicio: sin ninguna clave de IA la app casi no funciona; se dice claro y que la IA no depende del autor */
+async function avisoSinIA() {
+  if (window.DEMO) return;   // la demostración simula la IA
+  let d;
+  try { d = await api("/api/ia"); } catch { return; }
+  const caja = $("#avisoSinIA");
+  if (!caja || NOMBRES_IA[d.proveedor]) return;
+  caja.innerHTML = `<div class="aviso aviso-ambar sin-ia">${ico("alerta")}<div>
+    <b>Aún no tienes ninguna IA: sin ella la app casi no funciona</b>
+    <p>SimulaOpo depende de <b>la IA que tú tengas o actives, gratuita o de pago</b>: para añadir una oposición y preparar el temario, los apuntes y los tests hace falta la clave de una IA de otra empresa (por ejemplo, Gemini de Google, que tiene modalidad gratuita). Esa IA, sus límites y su precio <b>no dependen del autor</b>.</p>
+    <div class="botones-fila"><a class="btn btn-primario btn-peq" href="#/ajustes">Poner la clave (gratis)</a></div>
+    <details><summary>Qué funciona sin IA</summary>${textoSinIA()}</details></div></div>`;
+  caja.hidden = false;
 }
 
 /* Inicio: lo que el buscador ha encontrado y aún no has visto (busca solo una vez al día) */
