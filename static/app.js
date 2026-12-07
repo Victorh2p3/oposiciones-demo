@@ -54,6 +54,7 @@ const ICONOS = {
   ayuda: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.9-.9 1.6v.6m0 3h.01",
   carta: "M4 6h16v12H4zm0 1 8 6 8-6",
   menu: "M4 6h16M4 12h16M4 18h16",
+  campana: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
 };
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONOS[n]}"/></svg>`;
 
@@ -231,14 +232,14 @@ function pintarVentana() {
     `<button type="button" class="btn-ventana cerrar" id="btnCerrarApp" title="Cerrar la app" aria-label="Cerrar la app">${ico("apagar")}</button>`;
   if (android) $("#btnMinimizar").onclick = () => OpoAudio.minimizar();
   $("#btnCerrarApp").onclick = async () => {
-    if (!confirm(android ? "¿Cerrar Oposiciones?\n\nSi estás escuchando un tema, el audio también se parará."
-                         : "¿Cerrar Oposiciones en este PC?\n\nTampoco podrás usarla desde el móvil por Wi-Fi hasta que la vuelvas a abrir.")) return;
+    if (!confirm(android ? "¿Cerrar SimulaOpo?\n\nSi estás escuchando un tema, el audio también se parará."
+                         : "¿Cerrar SimulaOpo en este PC?\n\nTampoco podrás usarla desde el móvil por Wi-Fi hasta que la vuelvas a abrir.")) return;
     limpiarExamen();   // guarda un test a medias
     await new Promise((r) => setTimeout(r, 800));
     if (android) return OpoAudio.cerrar();
     try { await api("/api/cerrar", { method: "POST" }); } catch (e) { return alert(e.message); }
-    document.body.innerHTML = `<div class="cerrada">${ico("apagar")}<h2>Oposiciones se ha cerrado</h2>
-      <p>Ya puedes cerrar esta pestaña. Para volver a usarla, abre el acceso directo «Oposiciones» del escritorio.</p></div>`;
+    document.body.innerHTML = `<div class="cerrada">${ico("apagar")}<h2>SimulaOpo se ha cerrado</h2>
+      <p>Ya puedes cerrar esta pestaña. Para volver a usarla, abre el acceso directo «SimulaOpo» del escritorio.</p></div>`;
     window.close();
   };
 }
@@ -297,6 +298,7 @@ async function vistaInicio(activa) {
     </div>
 
     <div class="seccion" id="animo"></div>
+    <div class="seccion" id="avisoBuscador" hidden></div>
     <div class="seccion" id="pendientesInicio" data-abierto></div>
     <div class="seccion" id="copiasConv"></div>
     <div class="seccion" id="subida">${tarjetaSubida()}</div>
@@ -319,6 +321,22 @@ async function vistaInicio(activa) {
   avisarCopias(lista, miActiva);
   pintarAnimo();
   pintarPendientes(miActiva, "#pendientesInicio", true);
+  avisoBuscador();
+}
+
+/* Inicio: lo que el buscador ha encontrado y aún no has visto (busca solo una vez al día) */
+async function avisoBuscador() {
+  let r;
+  try { r = await api("/api/buscador/resumen"); } catch { return; }
+  const caja = $("#avisoBuscador");
+  if (!caja || !r.configurado || !(r.nuevas || r.novedades)) return;
+  const partes = [];
+  if (r.nuevas) partes.push(`<b>${r.nuevas} ${r.nuevas === 1 ? "convocatoria nueva" : "convocatorias nuevas"}</b> para ti`);
+  if (r.novedades) partes.push(`<b>${r.novedades} ${r.novedades === 1 ? "novedad" : "novedades"}</b> en las que sigues`);
+  caja.innerHTML = `<a class="tarjeta bus-aviso-inicio" href="#/buscar">${ico("buscar")}
+    <div class="txt"><span>${partes.join(" y ")}</span><span class="muted small">Toca para verlas. Compruébalas siempre en las bases oficiales.</span></div>
+    <span class="btn btn-primario btn-peq">Ver</span></a>`;
+  caja.hidden = false;
 }
 
 function tarjetaConvocatoria(c, activa = false) {

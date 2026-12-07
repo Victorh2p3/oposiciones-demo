@@ -595,6 +595,24 @@ a.aviso { text-decoration: none; color: inherit; }
 .campo:focus { outline: 2px solid color-mix(in srgb, var(--primary) 40%, transparent); border-color: var(--primary); }
 .casilla { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; cursor: pointer; line-height: 1.4; }
 .casilla input { margin-top: 2px; width: 18px; height: 18px; flex: none; accent-color: var(--primary); }
+/* Inicio: aviso del buscador */
+.bus-aviso-inicio { display: flex; gap: 12px; align-items: center; padding: 14px 16px; text-decoration: none; color: inherit;
+  border: 2px solid var(--primary); }
+.bus-aviso-inicio > svg.i { color: var(--primary); flex: none; }
+.bus-aviso-inicio .txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+/* Buscador: aviso de que es una ayuda y no un servicio oficial; las que sigues */
+.bus-descargo { margin-top: 0; }
+.bus-descargo details { margin-top: 6px; }
+.bus-descargo summary { cursor: pointer; font-weight: 600; }
+.bus-descargo ul { margin: 6px 0 0; padding-left: 20px; }
+.seguida { border-left: 4px solid var(--primary); }
+.seguida .novedades { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.seguida .novedades li { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; font-size: .92rem; }
+.seguida .novedades li .t { flex: 1 1 240px; min-width: 0; }
+.seguida .novedades li .t:not(.abierto) { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; cursor: pointer; }
+.seguida .novedades li.nueva .t { font-weight: 600; }
+.chip.siguiendo { background: var(--primary-soft); color: var(--primary); }
 /* Buscador › ¿Dónde?: las zonas elegidas solo se quitan con su ✕ (tocar la etiqueta no hace nada) */
 .zonas-elegidas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .zona-chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 13px; border-radius: 999px;

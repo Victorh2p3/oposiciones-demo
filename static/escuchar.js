@@ -365,7 +365,7 @@ async function pintarEscuchar(convId) {
     <p id="escEstado" class="small"></p>
     ${AUDIO_MOVIL ? `<details class="ayuda-coche"><summary>${ico("info")}Escucharlo en el coche (Android Auto)</summary>
       <ol class="small">
-        <li>Conecta el móvil al coche y abre <b>Oposiciones</b> en la pantalla del coche, entre las apps de audio. Ahí salen los temas con audio de la oposición que estás preparando.</li>
+        <li>Conecta el móvil al coche y abre <b>SimulaOpo</b> en la pantalla del coche, entre las apps de audio. Ahí salen los temas con audio de la oposición que estás preparando.</li>
         <li>Si no aparece: esta app no se instala desde Google Play y Android Auto la esconde. En el móvil abre <b>Ajustes › Android Auto</b>, toca 10 veces <b>Versión</b> (abajo del todo) y acepta; luego en el menú ⋮ › <b>Ajustes para desarrolladores</b> activa <b>Fuentes desconocidas</b>. Solo hay que hacerlo una vez.</li>
         <li>Mientras conduces, usa solo los mandos del coche o del volante.</li>
       </ol></details>` : ""}`;

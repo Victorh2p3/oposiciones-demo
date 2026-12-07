@@ -4,7 +4,7 @@
    Usa utilidades de app.js ($, esc, ico, api, pintarNav, cabecera). */
 
 let bus = null;            // { intereses, opciones } de /api/buscador
-const SEIS_HORAS = 6 * 3600e3;
+const UN_DIA = 24 * 3600e3;    // las oposiciones no caducan en horas: se busca sola una vez al día
 const seguro = (u) => (/^https:\/\//.test(u || "") ? u : "");   // los enlaces vienen de los boletines
 const diaCorto = (iso) => new Date(iso + "T12:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" });
 
@@ -20,18 +20,43 @@ async function vistaBuscador() {
   pintarNav("buscador");
   cabecera(`<b>Buscar oposiciones</b>`);
   const d = await api("/api/buscador");
-  bus = { intereses: d.intereses, opciones: d.opciones };
+  bus = { intereses: d.intereses, opciones: d.opciones, seguidas: d.seguidas || [] };
   $("#vista").innerHTML = `
     <div class="saludo"><h1>Buscar oposiciones</h1>
       <p>Miro el BOE (toda España: Estado, comunidades, universidades, diputaciones y ayuntamientos) y, si te interesa Canarias,
         también su Boletín Oficial y los de sus dos provincias. Te enseño solo lo que encaja contigo.</p></div>
+    <section class="seccion">${descargoBuscador()}</section>
     <section class="seccion" id="busFiltros"></section>
+    <section class="seccion" id="busSeguidas" data-abierto hidden></section>
     <section class="seccion" id="busResultados" data-abierto></section>`;
   if (!d.intereses.configurado) return pintarFiltros(true);
   pintarFiltros(false);
   if (d.buscando) return seguirBusqueda();
   pintarResultados(d);
-  if (!d.ultima || d.ultima.desfasada || Date.now() - new Date(d.ultima.hora) > SEIS_HORAS) lanzarBusqueda();
+  if (!d.ultima || d.ultima.desfasada || Date.now() - new Date(d.ultima.hora) > UN_DIA) lanzarBusqueda();
+}
+
+/* Aviso (siempre a la vista): es una ayuda más, puede fallar y no sustituye a los boletines oficiales */
+function descargoBuscador() {
+  return `<div class="aviso aviso-ambar bus-descargo">${ico("alerta")}<div>
+    <b>Es una ayuda más, no un servicio oficial.</b> El buscador lee los boletines de forma automática y puede fallar:
+    dejarse alguna convocatoria o equivocarse con el plazo. No sustituye a consultar tú los boletines oficiales ni la sede
+    del organismo que convoca. Antes de presentarte, comprueba siempre las bases oficiales.
+    <details><summary>Qué puede fallar</summary><ul>
+      <li><b>Que no encuentre una convocatoria.</b> No todas salen en los boletines que mira la app (los de cada comunidad y
+        casi todos los provinciales aún no los lee), una web oficial puede estar caída o cambiar, o el anuncio puede usar
+        palabras que no reconoce.</li>
+      <li><b>Que la clasifique mal.</b> La profesión, la zona, los estudios que pide y si es de acceso libre se deducen del
+        texto del anuncio, y la app se puede equivocar.</li>
+      <li><b>Que el plazo no sea exacto.</b> Se calcula contando desde la fecha del boletín y sin festivos. El plazo que vale
+        es el que dicen las bases.</li>
+      <li><b>Que una novedad de las que sigues no aparezca</b>, o que sea de otra plaza parecida del mismo organismo.</li>
+      <li><b>Que el aviso diario se retrase o no llegue</b>: el móvil lo puede aplazar para ahorrar batería, o puede no
+        tener internet.</li>
+    </ul>
+    <p class="small" style="margin:8px 0 0">Ni la app ni su autor se hacen responsables de convocatorias que no encuentre, de
+      datos equivocados ni de plazos perdidos. Lo que vale siempre es lo publicado en el boletín oficial.</p></details>
+  </div></div>`;
 }
 
 /* ----- Intereses ----- */
@@ -54,6 +79,8 @@ function resumenIntereses(i) {
   const donde = [i.zonas.length ? i.zonas.map((z) => nz[z]).filter(Boolean).join(", ") : "Toda España"];
   if (i.regional) donde.push(i.zonas.length ? "gobierno de su comunidad, salud y universidades" : "comunidades, salud y universidades");
   if (i.estado) donde.push("Estado");
+  const est = i.estudios ? bus.opciones.estudios.find((e) => e.id === i.estudios)?.nombre : "";
+  if (est) donde.push(`estudios: ${est}`);
   return `<b>${que.length ? esc(que.join(", ")) : "Todas las profesiones"}</b>
     <span class="muted"> · ${esc(donde.join(" · "))} · últimos ${i.dias} días${i.solo_libre ? " · solo acceso libre" : ""}${i.excluir.length ? ` · sin «${esc(i.excluir.join("», «"))}»` : ""}</span>`;
 }
@@ -116,10 +143,16 @@ function pintarFiltros(abierto) {
         <p class="muted small" style="margin-top:8px">Una provincia o una isla: sus ayuntamientos, diputación o Cabildo. Una comunidad entera: todos los de sus provincias.</p>
         ${casilla("fReg", i.regional, "Gobierno de la comunidad, su servicio de salud y sus universidades <span class='muted'>(de las comunidades que elijas; plazas en cualquier sitio de la comunidad)</span>")}
         ${casilla("fEst", i.estado, "Oposiciones del Estado: ministerios, Justicia, Policía Nacional, UNED… <span class='muted'>(el destino puede estar en cualquier sitio de España)</span>")}</div>
+      <div><label class="etiqueta" for="fEstudios">¿Qué estudios tienes?</label>
+        <select class="campo" id="fEstudios" style="max-width:420px">${o.estudios.map((e) =>
+          `<option value="${esc(e.id)}" ${i.estudios === e.id ? "selected" : ""}>${esc(e.nombre)}</option>`).join("")}</select>
+        <p class="muted small" style="margin-top:6px">Quito las plazas que piden más (por su grupo: E, C2, C1, B, A2, A1).
+          Las que no dicen su grupo te las enseño siempre.</p></div>
       <div><div class="etiqueta">Más filtros</div>
         ${casilla("fLib", i.solo_libre, "Solo plazas abiertas a todos (acceso libre) <span class='muted'>— sin promoción interna ni traslados entre funcionarios</span>")}
         <label class="etiqueta" for="fExc" style="margin-top:16px">Descartar si contiene</label>
-        <input class="campo" id="fExc" maxlength="600" value="${esc(i.excluir.join(", "))}" placeholder="Por ejemplo: interino, profesorado asociado"></div>
+        <input class="campo" id="fExc" maxlength="600" value="${esc(i.excluir.join(", "))}" placeholder="Por ejemplo: interino, profesorado asociado">
+        <div style="margin-top:16px">${casilla("fAvisar", i.avisar, "Buscar sola una vez al día y avisarme de lo nuevo <span class='muted'>(en Inicio y, en Android, con una notificación)</span>")}</div></div>
       <div><div class="etiqueta">Buscar en los últimos</div>
         <div class="segmentado" id="fDias">${[15, 30, 60].map((n) => `<button type="button" data-n="${n}" class="${i.dias === n ? "sel" : ""}">${n} días</button>`).join("")}</div></div>
       <div class="empezar">
@@ -151,6 +184,7 @@ async function guardarIntereses(zonas) {
     categorias: elegidos("fCat"), zonas,
     palabras: $("#fPal").value, excluir: $("#fExc").value,
     regional: $("#fReg").checked, estado: $("#fEst").checked, solo_libre: $("#fLib").checked,
+    estudios: $("#fEstudios").value, avisar: $("#fAvisar").checked,
     dias: Number($("#fDias button.sel")?.dataset.n || 30),
   };
   $("#fGuardar").disabled = true;
@@ -164,6 +198,10 @@ async function guardarIntereses(zonas) {
     return;
   }
   pintarFiltros(false);
+  // Android: el aviso diario es una notificación (pide permiso si hace falta y programa la búsqueda diaria)
+  if (bus.intereses.avisar && typeof window.OpoAudio?.avisosBuscador === "function") {
+    try { OpoAudio.avisosBuscador(); } catch { /* APK antiguo */ }
+  }
   lanzarBusqueda();
 }
 
@@ -203,10 +241,13 @@ function tarjetaAnuncio(r) {
   // Convocatorias con las bases en el propio PDF (BOC; BOE si no remite a otro boletín): la app las analiza directamente
   const analizable = pdf && r.tipo === "convocatoria" && (r.fuente === "boc" || (r.fuente === "boe" && !r.bases));
   const bop = r.fuente.startsWith("bop");
+  const sigo = bus.seguidas.some((x) => x.id === r.id);
   return `<article class="tarjeta anuncio">
     <div class="chips">${r.nueva ? `<span class="chip azul">Nueva</span>` : ""}
       <span class="chip">${esc(r.fuente_nombre)} · ${diaCorto(r.fecha)}</span>
-      ${r.lugar || r.isla ? `<span class="chip">${esc(r.lugar || r.isla)}</span>` : ""}${plazo}</div>
+      ${r.lugar || r.isla ? `<span class="chip">${esc(r.lugar || r.isla)}</span>` : ""}
+      ${(r.grupos || []).length ? `<span class="chip" title="Grupo de titulación que pide">Grupo ${esc(r.grupos.join(", "))}</span>` : ""}
+      ${sigo ? `<span class="chip siguiendo">${ico("check")}La sigues</span>` : ""}${plazo}</div>
     <h3>${esc(r.plaza || r.titulo)}</h3>
     <div class="org">${esc(r.organismo)}</div>
     ${r.plaza ? `<p class="muted small completo" title="Toca para leerlo entero">${esc(r.titulo)}</p>` : ""}
@@ -217,6 +258,7 @@ function tarjetaAnuncio(r) {
       ${url ? `<a class="btn btn-sec" href="${esc(url)}" target="_blank" rel="noopener">${bop ? "Abrir el boletín (PDF)" : "Ver en el " + esc(r.fuente_nombre)}</a>` : ""}
       ${pdf && pdf !== url ? `<a class="btn btn-fantasma" href="${esc(pdf)}" target="_blank" rel="noopener">${ico("archivo")}PDF</a>` : ""}
       ${analizable ? `<button class="btn btn-primario" data-analizar="${esc(pdf)}">${ico("diana")}Preparar esta oposición</button>` : ""}
+      ${r.tipo === "convocatoria" && !sigo ? `<button class="btn btn-fantasma" data-seguir="${esc(r.id)}" title="Te aviso cuando salgan sus listas, tribunal, fechas…">${ico("campana")}Seguir</button>` : ""}
     </div>
     ${analizable ? `<p class="small estado-analizar" hidden></p>` : ""}
   </article>`;
@@ -233,6 +275,7 @@ function pintarResultados(d) {
     if ($("#busOtraVez")) $("#busOtraVez").onclick = lanzarBusqueda;
     return;
   }
+  if (d.seguidas) bus.seguidas = d.seguidas;
   const conv = u.resultados.filter((r) => r.tipo === "convocatoria");
   const otros = u.resultados.filter((r) => r.tipo !== "convocatoria");
   const nuevas = u.resultados.filter((r) => r.nueva).length;
@@ -251,6 +294,12 @@ function pintarResultados(d) {
     <p class="muted small" style="margin-top:16px">Fuentes: ${esc(u.fuentes.join(", "))} · últimos ${u.dias} días.
       El plazo es aproximado (cuenta los días hábiles sin festivos): confírmalo siempre en las bases.</p>`;
   $("#busOtraVez").onclick = lanzarBusqueda;
+  const cajaSeg = $("#busSeguidas");
+  cajaSeg.innerHTML = bloqueSeguidas();
+  cajaSeg.hidden = !bus.seguidas.length;
+  activarSeguir(caja, d);
+  activarSeguir(cajaSeg, d);
+  api("/api/buscador/visto", { method: "POST" }).catch(() => {});   // lo nuevo ya se ha visto (aviso de Inicio)
   caja.querySelectorAll(".completo").forEach((p) => p.onclick = () => p.classList.toggle("abierto"));
   caja.querySelectorAll("[data-analizar]").forEach((b) => (b.onclick = async () => {
     const est = b.closest(".anuncio").querySelector(".estado-analizar");
@@ -268,5 +317,55 @@ function pintarResultados(d) {
       est.style.color = "var(--danger)"; est.textContent = e.message;
       caja.querySelectorAll("[data-analizar]").forEach((x) => (x.disabled = false));
     }
+  }));
+}
+
+/* ----- Convocatorias que sigues: sus listas, tribunal, fechas… (se buscan en cada búsqueda) ----- */
+function bloqueSeguidas() {
+  if (!bus.seguidas.length) return "";
+  const linea = (n) => {
+    const url = seguro(n.url);
+    return `<li class="${n.vista ? "" : "nueva"}">${n.vista ? "" : `<span class="chip azul">Nueva</span>`}
+      <span class="chip">${esc(n.fuente_nombre)} · ${diaCorto(n.fecha)}</span>
+      <span class="t" title="Toca para leerlo entero">${esc(n.titulo)}</span>
+      ${url ? `<a class="btn btn-fantasma btn-peq" href="${esc(url)}" target="_blank" rel="noopener">Ver</a>` : ""}</li>`;
+  };
+  const sinVer = (x) => x.novedades.some((n) => !n.vista);
+  const orden = [...bus.seguidas].sort((a, b) => sinVer(b) - sinVer(a));   // primero las que tienen novedades
+  return `<div class="titulo"><h2>Las que sigues</h2><span class="muted">${bus.seguidas.length}</span></div>
+    <div class="bus-lista">${orden.map((x) => `<article class="tarjeta anuncio seguida">
+      <div class="chips"><span class="chip">${esc(x.fuente_nombre)} · ${diaCorto(x.fecha)}</span>
+        ${x.lugar ? `<span class="chip">${esc(x.lugar)}</span>` : ""}</div>
+      <h3>${esc(x.plaza || x.titulo)}</h3>
+      <div class="org">${esc(x.organismo)}</div>
+      ${x.novedades.length ? `<ul class="novedades">${x.novedades.slice(0, 8).map(linea).join("")}</ul>`
+        : `<p class="muted small">Todavía no ha salido nada nuevo (listas, tribunal, fechas…). Lo miro en cada búsqueda.</p>`}
+      <div class="acciones-anuncio">
+        ${seguro(x.url) ? `<a class="btn btn-sec" href="${esc(seguro(x.url))}" target="_blank" rel="noopener">Ver la convocatoria</a>` : ""}
+        <button class="btn btn-fantasma" data-dejar="${esc(x.id)}">Dejar de seguir</button>
+      </div></article>`).join("")}</div>`;
+}
+
+function activarSeguir(caja, d) {
+  caja.querySelectorAll(".novedades .t").forEach((t) => (t.onclick = () => t.classList.toggle("abierto")));
+  caja.querySelectorAll("[data-seguir]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const r = await api("/api/buscador/seguir", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: b.dataset.seguir }) });
+      bus.seguidas = r.seguidas;
+      pintarResultados({ ...d, seguidas: r.seguidas });
+    } catch (e) { b.disabled = false; alert(e.message); }
+  }));
+  // Dejar de seguir: pregunta antes (que no se quite sin querer)
+  caja.querySelectorAll("[data-dejar]").forEach((b) => (b.onclick = async () => {
+    const x = bus.seguidas.find((s) => s.id === b.dataset.dejar);
+    if (!confirm(`¿Dejar de seguir «${(x?.plaza || x?.titulo || "").slice(0, 80)}»? Se borran sus novedades guardadas.`)) return;
+    try {
+      const r = await api("/api/buscador/dejar", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: b.dataset.dejar }) });
+      bus.seguidas = r.seguidas;
+      pintarResultados({ ...d, seguidas: r.seguidas });
+    } catch (e) { alert(e.message); }
   }));
 }

@@ -86,7 +86,7 @@ async function pintarNotebook(convId) {
           <li data-paso="1"><span class="num">1</span><div><b>Manda el tema a Gemini Notebook.</b> Van sus apuntes y los PDF del BOE que hayas descargado del tema.
             <div class="fila-asis"><button class="btn btn-primario" data-enviar>${ico("subir")}Enviar a Gemini Notebook</button></div>
             <span class="muted small">${AUDIO_MOVIL
-              ? "Se abre el menú <b>Compartir</b>: toca <b>NotebookLM</b> (si no está, instala su app desde Play Store). Le llegan los apuntes del tema en un PDF y crea el notebook solo. Además, el PDF queda en <b>Descargas › Oposiciones</b>."
+              ? "Se abre el menú <b>Compartir</b>: toca <b>NotebookLM</b> (si no está, instala su app desde Play Store). Le llegan los apuntes del tema en un PDF y crea el notebook solo. Además, el PDF queda en <b>Descargas › SimulaOpo</b>."
               : "Se abre una carpeta con los archivos. Luego pulsa <b>Abrir Gemini Notebook</b>, <b>Crear</b>, y arrastra los archivos al recuadro <b>Subir archivos</b>."}</span>
             ${AUDIO_MOVIL ? "" : `<div class="fila-asis"><a class="btn btn-sec" href="${NOTEBOOKLM}" target="_blank" rel="noopener" data-abrir-nb>${ico("libro")}Abrir Gemini Notebook</a></div>`}
             <span class="muted small">¿Prefieres copiar y pegar? <a href="#" data-copiar-ap>Copiar apuntes</a> y en Gemini Notebook usa «Texto copiado».</span></div></li>
