@@ -595,6 +595,15 @@ a.aviso { text-decoration: none; color: inherit; }
 .campo:focus { outline: 2px solid color-mix(in srgb, var(--primary) 40%, transparent); border-color: var(--primary); }
 .casilla { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; cursor: pointer; line-height: 1.4; }
 .casilla input { margin-top: 2px; width: 18px; height: 18px; flex: none; accent-color: var(--primary); }
+/* Buscador › ¿Dónde?: las zonas elegidas solo se quitan con su ✕ (tocar la etiqueta no hace nada) */
+.zonas-elegidas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.zona-chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 13px; border-radius: 999px;
+  background: var(--primary); color: var(--on-primary); font-size: .9rem; font-weight: 600; user-select: none; }
+.zona-chip button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: inherit;
+  font: inherit; font-size: 1rem; cursor: pointer; }
+.zona-chip button:hover { background: color-mix(in srgb, var(--on-primary) 22%, transparent); }
+.zona-todas { padding: 6px 0; }
+#fZonaAdd { max-width: 420px; }
 .bus-resumen { display: flex; gap: 12px; align-items: center; padding: 14px 16px; }
 .bus-resumen > svg.i { color: var(--primary); flex: none; }
 .bus-resumen .txt { flex: 1; min-width: 0; line-height: 1.45; }
@@ -689,9 +698,11 @@ a.aviso { text-decoration: none; color: inherit; }
   display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--radius);
   background: var(--surface); border: 2px solid var(--primary); box-shadow: var(--shadow); }
 .reproductor[hidden] { display: none; }
-.rep-txt { display: flex; flex-direction: column; flex: 1 1 200px; min-width: 0; }
+.rep-txt { display: flex; flex-direction: column; flex: 1 1 200px; min-width: 0; padding-right: 36px; }
 .rep-txt b, .rep-txt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rep-botones { display: flex; gap: 4px; align-items: center; }
+.rep-botones { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; max-width: 100%; }
+.reproductor .rep-cerrar { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; padding: 0;
+  font-size: 1.1rem; line-height: 1; }
 .rep-botones select { width: auto; padding: 6px 8px; }
 body.con-reproductor .pagina { padding-bottom: 120px; }
 @media (max-width: 860px) {

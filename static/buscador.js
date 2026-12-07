@@ -1,6 +1,6 @@
 "use strict";
 /* © VicH. · autor y propietario. Todos los derechos reservados. */
-/* ===== Buscar oposiciones: los intereses de cada persona + anuncios del BOE, BOC y BOP (app/buscador.py) =====
+/* ===== Buscar oposiciones: los intereses de cada persona + anuncios del BOE (toda España) y, en Canarias, BOC y BOP (app/buscador.py) =====
    Usa utilidades de app.js ($, esc, ico, api, pintarNav, cabecera). */
 
 let bus = null;            // { intereses, opciones } de /api/buscador
@@ -23,7 +23,8 @@ async function vistaBuscador() {
   bus = { intereses: d.intereses, opciones: d.opciones };
   $("#vista").innerHTML = `
     <div class="saludo"><h1>Buscar oposiciones</h1>
-      <p>Miro el BOE, el Boletín Oficial de Canarias y los boletines de las dos provincias, y te enseño solo lo que encaja contigo.</p></div>
+      <p>Miro el BOE (toda España: Estado, comunidades, universidades, diputaciones y ayuntamientos) y, si te interesa Canarias,
+        también su Boletín Oficial y los de sus dos provincias. Te enseño solo lo que encaja contigo.</p></div>
     <section class="seccion" id="busFiltros"></section>
     <section class="seccion" id="busResultados" data-abierto></section>`;
   if (!d.intereses.configurado) return pintarFiltros(true);
@@ -36,12 +37,23 @@ async function vistaBuscador() {
 /* ----- Intereses ----- */
 function nombres(lista, ids) { return ids.map((id) => lista.find((x) => x.id === id)?.nombre).filter(Boolean); }
 
+/* Zonas: «c:canarias», «p:malaga», «i:la_palma» → nombre que ve la persona */
+function nombresZonas() {
+  const m = {};
+  for (const c of bus.opciones.comunidades) {
+    m[c.id] = c.provincias.length || c.islas.length ? `${c.nombre} (toda)` : c.nombre;
+    c.provincias.forEach((p) => (m[p.id] = c.islas.length ? `${p.nombre} (provincia)` : p.nombre));
+    c.islas.forEach((x) => (m[x.id] = x.nombre));
+  }
+  return m;
+}
+
 function resumenIntereses(i) {
   const que = [...nombres(bus.opciones.categorias, i.categorias), ...i.palabras];
-  const donde = [i.islas.length ? nombres(bus.opciones.islas, i.islas).join(", ") : "Todas las islas"];
-  if (i.regional) donde.push("organismos de todo Canarias");
+  const nz = nombresZonas();
+  const donde = [i.zonas.length ? i.zonas.map((z) => nz[z]).filter(Boolean).join(", ") : "Toda España"];
+  if (i.regional) donde.push(i.zonas.length ? "gobierno de su comunidad, salud y universidades" : "comunidades, salud y universidades");
   if (i.estado) donde.push("Estado");
-  if (i.espana) donde.push("resto de España");
   return `<b>${que.length ? esc(que.join(", ")) : "Todas las profesiones"}</b>
     <span class="muted"> · ${esc(donde.join(" · "))} · últimos ${i.dias} días${i.solo_libre ? " · solo acceso libre" : ""}${i.excluir.length ? ` · sin «${esc(i.excluir.join("», «"))}»` : ""}</span>`;
 }
@@ -53,6 +65,29 @@ function chips(id, lista, elegidos) {
 
 function casilla(id, marcada, texto) {
   return `<label class="casilla"><input type="checkbox" id="${id}" ${marcada ? "checked" : ""}><span>${texto}</span></label>`;
+}
+
+/* «¿Dónde?»: un desplegable para añadir y una etiqueta por zona elegida, que solo se quita con su ✕ */
+function opcionesZonas(elegidas) {
+  const op = (id, texto) => `<option value="${esc(id)}" ${elegidas.includes(id) ? "disabled" : ""}>${esc(texto)}</option>`;
+  return `<option value="">＋ Añadir comunidad, provincia o isla…</option>` + bus.opciones.comunidades.map((c) => {
+    if (!c.provincias.length && !c.islas.length) return `<optgroup label="${esc(c.nombre)}">${op(c.id, c.nombre)}</optgroup>`;
+    const provs = c.provincias.map((p) => op(p.id, c.islas.length ? `${p.nombre} (provincia)` : p.nombre)
+      + c.islas.filter((x) => x.provincia === p.id).map((x) => op(x.id, `   · ${x.nombre}`)).join("")).join("");
+    return `<optgroup label="${esc(c.nombre)}">${op(c.id, c.nombre === "País Vasco" ? "Todo el País Vasco" : c.nombre.startsWith("Comunitat") ? `Toda la ${c.nombre}` : `Toda ${c.nombre}`)}${provs}</optgroup>`;
+  }).join("");
+}
+
+function pintarZonas(zonas) {
+  const nz = nombresZonas();
+  $("#fZonas").innerHTML = zonas.length
+    ? zonas.map((z) => `<span class="zona-chip">${esc(nz[z] || z)}<button type="button" data-quitar="${esc(z)}" title="Quitar" aria-label="Quitar ${esc(nz[z] || z)}">✕</button></span>`).join("")
+    : `<span class="muted zona-todas">Toda España. Elige tu comunidad o tu provincia para ver solo lo de tu zona (y buscar más rápido).</span>`;
+  $("#fZonaAdd").innerHTML = opcionesZonas(zonas);
+  $("#fZonas").querySelectorAll("[data-quitar]").forEach((b) => (b.onclick = () => {
+    zonas.splice(zonas.indexOf(b.dataset.quitar), 1);
+    pintarZonas(zonas);
+  }));
 }
 
 function pintarFiltros(abierto) {
@@ -76,11 +111,11 @@ function pintarFiltros(abierto) {
         <input class="campo" id="fPal" maxlength="600" value="${esc(i.palabras.join(", "))}" placeholder="Por ejemplo: socorrista, guía, Tazacorte">
         <p class="muted small" style="margin-top:6px">Separadas por comas. Sale el anuncio que contenga alguna (además de las profesiones elegidas).</p></div>
       <div><div class="etiqueta">¿Dónde?</div>
-        ${chips("fIsla", o.islas, i.islas)}
-        <p class="muted small" style="margin-top:8px">Sin elegir ninguna isla: todas. Son los Cabildos y ayuntamientos de cada isla.</p>
-        ${casilla("fReg", i.regional, "Gobierno de Canarias, Servicio Canario de la Salud, universidades… <span class='muted'>(plazas en cualquier isla)</span>")}
-        ${casilla("fEst", i.estado, "Oposiciones del Estado: ministerios, Justicia, Correos… <span class='muted'>(el destino puede estar fuera de Canarias)</span>")}
-        ${casilla("fEsp", i.espana, "Ayuntamientos y comunidades del resto de España")}</div>
+        <div class="zonas-elegidas" id="fZonas"></div>
+        <select class="campo" id="fZonaAdd" aria-label="Añadir comunidad, provincia o isla"></select>
+        <p class="muted small" style="margin-top:8px">Una provincia o una isla: sus ayuntamientos, diputación o Cabildo. Una comunidad entera: todos los de sus provincias.</p>
+        ${casilla("fReg", i.regional, "Gobierno de la comunidad, su servicio de salud y sus universidades <span class='muted'>(de las comunidades que elijas; plazas en cualquier sitio de la comunidad)</span>")}
+        ${casilla("fEst", i.estado, "Oposiciones del Estado: ministerios, Justicia, Policía Nacional, UNED… <span class='muted'>(el destino puede estar en cualquier sitio de España)</span>")}</div>
       <div><div class="etiqueta">Más filtros</div>
         ${casilla("fLib", i.solo_libre, "Solo plazas abiertas a todos (acceso libre) <span class='muted'>— sin promoción interna ni traslados entre funcionarios</span>")}
         <label class="etiqueta" for="fExc" style="margin-top:16px">Descartar si contiene</label>
@@ -100,15 +135,22 @@ function pintarFiltros(abierto) {
   caja.querySelectorAll("#fDias button").forEach((b) => b.onclick = () =>
     caja.querySelectorAll("#fDias button").forEach((x) => x.classList.toggle("sel", x === b)));
   if ($("#fCancelar")) $("#fCancelar").onclick = () => pintarFiltros(false);
-  $("#fGuardar").onclick = guardarIntereses;
+  const zonas = [...i.zonas];
+  pintarZonas(zonas);
+  $("#fZonaAdd").onchange = (e) => {
+    const z = e.target.value;
+    if (z && !zonas.includes(z)) zonas.push(z);
+    pintarZonas(zonas);
+  };
+  $("#fGuardar").onclick = () => guardarIntereses(zonas);
 }
 
-async function guardarIntereses() {
+async function guardarIntereses(zonas) {
   const elegidos = (id) => [...document.querySelectorAll(`#${id} button.sel`)].map((b) => b.dataset.id);
   const datos = {
-    categorias: elegidos("fCat"), islas: elegidos("fIsla"),
+    categorias: elegidos("fCat"), zonas,
     palabras: $("#fPal").value, excluir: $("#fExc").value,
-    regional: $("#fReg").checked, estado: $("#fEst").checked, espana: $("#fEsp").checked, solo_libre: $("#fLib").checked,
+    regional: $("#fReg").checked, estado: $("#fEst").checked, solo_libre: $("#fLib").checked,
     dias: Number($("#fDias button.sel")?.dataset.n || 30),
   };
   $("#fGuardar").disabled = true;
@@ -164,7 +206,7 @@ function tarjetaAnuncio(r) {
   return `<article class="tarjeta anuncio">
     <div class="chips">${r.nueva ? `<span class="chip azul">Nueva</span>` : ""}
       <span class="chip">${esc(r.fuente_nombre)} · ${diaCorto(r.fecha)}</span>
-      ${r.isla ? `<span class="chip">${esc(r.isla)}</span>` : ""}${plazo}</div>
+      ${r.lugar || r.isla ? `<span class="chip">${esc(r.lugar || r.isla)}</span>` : ""}${plazo}</div>
     <h3>${esc(r.plaza || r.titulo)}</h3>
     <div class="org">${esc(r.organismo)}</div>
     ${r.plaza ? `<p class="muted small completo" title="Toca para leerlo entero">${esc(r.titulo)}</p>` : ""}
@@ -202,7 +244,7 @@ function pintarResultados(d) {
     ${u.avisos.map((a) => `<div class="aviso aviso-ambar">${ico("alerta")}<div>${esc(a)}</div></div>`).join("")}
     ${conv.length ? `<div class="bus-lista">${conv.map(tarjetaAnuncio).join("")}</div>` : `
       <div class="tarjeta vacio"><div class="ico">${ico("buscar")}</div><b>Ninguna convocatoria nueva que encaje contigo</b>
-        en los últimos ${u.dias} días. Prueba a elegir más profesiones, más islas o a buscar en 60 días.</div>`}
+        en los últimos ${u.dias} días. Prueba a elegir más profesiones, más zonas o a buscar en 60 días.</div>`}
     ${otros.length ? `<details class="bus-otros"><summary><b>Otros anuncios de tus oposiciones</b> (${otros.length})
         <span class="muted">· listas de admitidos, tribunales, fechas de examen, cambios en las bases…</span></summary>
       <div class="bus-lista">${otros.map(tarjetaAnuncio).join("")}</div></details>` : ""}

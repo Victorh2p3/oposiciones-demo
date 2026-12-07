@@ -85,6 +85,7 @@ async function cambiarActiva(id) {
   await api("/api/activa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
   localStorage.setItem("ultimaConvocatoria", id);
   ponerColorOp(id);
+  if (typeof cerrarAudioDeOtra === "function") cerrarAudioDeOtra(id);
 }
 
 /* Barra «Estás preparando…» de Practicar y Progreso (con selector si hay varias) */

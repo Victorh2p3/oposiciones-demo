@@ -121,10 +121,11 @@ function barraAudio() {
         <button class="btn btn-fantasma icono" data-a="siguiente" title="Tema siguiente" aria-label="Tema siguiente">${ico("siguiente")}</button>
         <select id="repVel" title="Velocidad" aria-label="Velocidad">${VELOCIDADES.map((v) => `<option value="${v}">${String(v).replace(".", ",")}×</option>`).join("")}</select>
         ${HAY_SALIDA ? `<button class="btn btn-fantasma icono" data-salida="" title="Cascos / salida de audio" aria-label="Elegir cascos o salida de audio">${ico("auriculares")}</button>` : ""}
-        <button class="btn btn-fantasma icono" data-a="parar" title="Parar" aria-label="Parar">✕</button>
-      </div>`;
+      </div>
+      <button class="btn btn-fantasma icono rep-cerrar" id="repCerrar" title="Cerrar el reproductor" aria-label="Parar y cerrar el reproductor">✕</button>`;
     document.body.appendChild(b);
     b.querySelectorAll("[data-a]").forEach((x) => (x.onclick = () => { oido[x.dataset.a](); refrescarAudio(); }));
+    $("#repCerrar").onclick = cerrarReproductor;
     $("#repVel").onchange = (e) => oido.velocidad(Number(e.target.value));
     $("#repBarra").onchange = (e) => { oido.ir(Number(e.target.value)); refrescarAudio(); };
   }
@@ -132,10 +133,29 @@ function barraAudio() {
   refrescarAudio();
 }
 
+let repCerrado = 0;   // cuándo se pulsó «Cerrar» (0 = no)
+
+function cerrarReproductor() {
+  try { oido.parar(); } catch { /* aunque falle, la barra se va */ }
+  repCerrado = Date.now();
+  refrescarAudio();
+}
+
+/* Al cambiar de oposición: si suena un tema de otra, se para y se cierra (su cola es de la anterior) */
+function cerrarAudioDeOtra(convId) {
+  const e = oido.estado();
+  const conv = (e.id || "").split("|")[1];
+  if (e.activo && conv && conv !== convId) cerrarReproductor();
+}
+
 function refrescarAudio() {
   const b = $("#reproductor");
   if (!b) return;
   const e = oido.estado();
+  // Tras «Cerrar», la barra se esconde en el acto aunque Android tarde en contestar; si después vuelve a sonar
+  // (coche, notificación), sale otra vez
+  if (!e.activo) repCerrado = 0;
+  if (repCerrado && (!e.sonando || Date.now() - repCerrado < 3000)) e.activo = false;
   b.hidden = !e.activo;
   document.body.classList.toggle("con-reproductor", e.activo);
   document.querySelectorAll("[data-oir]").forEach((x) => x.classList.toggle("sonando", e.sonando && e.id === `audio|${x.dataset.conv}|${x.dataset.oir}`));

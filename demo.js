@@ -16,7 +16,7 @@
   const NO_IA = "En la demostración no hay IA. En la app, la IA hace esto con tu clave gratuita de Gemini.";
   const MENSAJES = [
     [/^\/api\/bases$/, "En la demostración no se analizan bases. En la app subes el PDF de tu convocatoria y en 1–3 minutos tienes su temario, pruebas y penalización."],
-    [/^\/api\/buscador\/(buscar|analizar)$/, "En la demostración no se busca en los boletines. En la app busca en el BOE, el BOC y los boletines provinciales lo que encaja contigo."],
+    [/^\/api\/buscador\/(buscar|analizar)$/, "En la demostración no se busca en los boletines. En la app busca en el BOE (toda España) y, en Canarias, también en el BOC y sus boletines provinciales, lo que encaja contigo."],
     [/^\/api\/ajustes\/clave/, "En la demostración no se ponen claves. En la app pegas aquí tu clave gratuita de Gemini."],
     [/\/mis-apuntes$/, "En la demostración no se añaden archivos. En la app guardas aquí tus PDF y apuntes y los tests sacan preguntas de ellos."],
     [/\/temas\/\d+\/(apuntes|audio|notebooklm)$/, NO_IA],
