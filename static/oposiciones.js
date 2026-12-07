@@ -321,7 +321,7 @@ async function vistaAyuda() {
       <p class="muted small" style="margin-top:8px">No incluyas contraseñas ni tu clave de la IA.</p>
     </section>
 
-    <p class="pie-autor">SimulaOpo ${esc(version)} · © VicH. · autor y propietario · <a href="#/licencia">Licencia de uso</a></p>`;
+    <p class="pie-autor">SimulaOpo ${esc(version)} · © VicH. · autor y propietario · <a href="#/licencia">Condiciones de uso</a></p>`;
 
   activarBuscadorAyuda();
   if (!$("#escribir")) return;
@@ -343,9 +343,15 @@ async function vistaAyuda() {
 
 async function vistaLicencia() {
   pintarNav("ayuda");
-  cabecera(`<a href="#/ayuda">Ayuda</a>${ico("flecha")}<b>Licencia de uso</b>`);
+  cabecera(`<a href="#/ayuda">Ayuda</a>${ico("flecha")}<b>Condiciones de uso</b>`);
   const txt = await (await fetch("./static/LICENCIA.txt", { cache: "no-store" })).text();
-  $("#vista").innerHTML = `<div class="tarjeta pad licencia-texto">${esc(txt).replace(/\n/g, "<br>")}</div>`;
+  // Texto plano (static/LICENCIA.txt): 1.ª línea = título; «N. Apartado» y «En pocas palabras» = encabezados
+  const html = txt.replace(/\r/g, "").split("\n").map((l, i) => {
+    if (i === 0) return `<h2 style="margin-top:0">${esc(l)}</h2>`;
+    if (/^\d{1,2}\. \S/.test(l) || l === "En pocas palabras") return `<h3 style="margin:18px 0 6px">${esc(l)}</h3>`;
+    return l ? `<p style="margin:4px 0">${esc(l)}</p>` : "";
+  }).join("");
+  $("#vista").innerHTML = `<div class="tarjeta pad licencia-texto">${html}</div>`;
 }
 
 /* ---------- Ánimo, racha, recordatorio y tiempo de estudio ---------- */

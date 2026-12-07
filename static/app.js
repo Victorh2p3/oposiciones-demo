@@ -1060,7 +1060,7 @@ async function vistaAjustes() {
           <span><b>Guardar Gemini para lo que solo hace ella</b><br><span class="muted small">Voces, PDF y búsquedas. Los tests y resúmenes,
           primero con Groq u OpenRouter. Desmárcalo para que Gemini lo haga todo primero (tests más completos, pero gasta su cupo).</span></span></label>` : ""}
         <p class="muted small" style="margin-top:10px">Las claves se guardan solo en ${AQUI}. Las IA son servicios de otras empresas: el autor no responde
-          de sus cortes, límites o costes (<a href="#/licencia">Licencia, punto 6</a>).</p>`, !hayClave || !!aviso || !!abiertaIA)}
+          de sus cortes, límites o costes (<a href="#/licencia">Condiciones de uso, punto 10</a>).</p>`, !hayClave || !!aviso || !!abiertaIA)}
       ${plegable("pl-conexion", "rayo", "Comprobar conexión", "Si algo no conecta", `
         <p class="muted small">Mira a qué servicios llega ${AQUI} y qué hacer. No se envía ningún dato tuyo.</p>
         <div class="empezar" style="margin-top:10px">

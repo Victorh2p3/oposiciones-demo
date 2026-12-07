@@ -1,40 +1,121 @@
-LICENCIA DE USO DE OPOSICIONES
-Versión 2 · diciembre de 2026
+CONDICIONES DE USO Y LICENCIA DE SIMULAOPO
+Versión 3 · 7 de diciembre de 2026
+
+En pocas palabras
+• SimulaOpo es una herramienta para estudiar oposiciones. No es una academia ni un servicio oficial, y no garantiza aprobar.
+• Lo que generan la IA y el buscador puede tener errores: lo que vale siempre es lo publicado en el boletín oficial y en las bases.
+• Tus oposiciones, tests y notas se guardan solo en tu aparato. Al autor solo le llega lo necesario para gestionar tu acceso.
+• La licencia es personal: no puedes venderla, copiarla ni compartirla.
+• Ahora es gratuita. Si pasa a ser de pago, se avisará antes con el precio y podrás decidir.
+Al activar o seguir usando SimulaOpo aceptas estas condiciones. Léelas enteras: abajo está el detalle.
 
 1. Titular y contacto
-SimulaOpo (antes llamada «Oposiciones»; la aplicación, su diseño, sus textos y su código) es una obra de VicH., su autor y único propietario. Todos los derechos reservados.
+SimulaOpo, antes llamada «Oposiciones» (la aplicación, su diseño, sus textos, su código, su icono y su manual), es una obra de VicH., su autor y único propietario. Todos los derechos reservados.
 Contacto: aldea.vich.app@gmail.com (también desde la app, en Ayuda › «Escribir al autor»).
 
-2. Qué te permite esta licencia
-El autor te concede una licencia personal, no exclusiva e intransferible para instalar y usar SimulaOpo en el ordenador o el móvil en el que la has activado, para tu uso privado.
+2. Qué es SimulaOpo y qué no es
+SimulaOpo es un programa de ayuda al estudio: lee las bases que tú le das, prepara el temario, tests corregidos con las reglas de tu convocatoria, apuntes, audios y un seguimiento de tu progreso, y busca convocatorias en boletines oficiales.
+SimulaOpo NO es una academia, ni un servicio de asesoramiento jurídico, ni un organismo oficial, y no tiene relación con ninguna administración ni tribunal de oposiciones. No garantiza aprobar ninguna oposición, ni obtener plaza, ni ninguna nota concreta.
 
-3. Qué no está permitido
+3. Quién puede usarla
+Debes tener al menos 18 años, o al menos 16 con el permiso de tus padres o tutores. Para usar la IA, además, debes cumplir la edad que pida la empresa de IA que elijas.
+
+4. La licencia que se te concede
+El autor te concede una licencia personal, no exclusiva, intransferible y revocable para instalar y usar SimulaOpo en el ordenador o el móvil en el que la has activado, para tu propio estudio.
+La app no se vende: se te da permiso para usarla. La propiedad de la app sigue siendo del autor.
+
+5. Qué no está permitido
 Salvo autorización por escrito del autor, no puedes:
-• vender, alquilar, prestar ni distribuir la aplicación o su archivo de instalación a otras personas;
-• modificarla, extraer su código o crear obras derivadas a partir de ella;
-• eludir o alterar el registro, la licencia o cualquier otra protección de la aplicación;
-• usarla con fines comerciales (por ejemplo, en una academia).
+• vender, alquilar, prestar, ceder, compartir o distribuir la app, su archivo de instalación o tu licencia;
+• modificarla, descompilarla, extraer su código o crear obras derivadas, salvo en lo que la ley permita expresamente;
+• eludir, desactivar o alterar el registro, la licencia, la huella del equipo o cualquier otra protección;
+• quitar u ocultar los avisos de autoría o de propiedad;
+• usarla con fines comerciales o profesionales: por ejemplo, en una academia, para preparar a otras personas a cambio de dinero o para revender sus contenidos;
+• usarla para descargar boletines u otras webs de forma masiva o automatizada fuera del uso normal de la app;
+• usarla para cualquier fin ilegal o que perjudique al autor o a terceros.
+Si incumples este punto, el autor puede retirarte el acceso (punto 16) y reclamar los daños que cause el incumplimiento.
 
-4. Registro y acceso
-Cada instalación se activa con una solicitud desde la propia app (nombre y correo electrónico) que el autor aprueba. El autor puede rechazar una solicitud o retirar el acceso a una instalación que incumpla esta licencia.
+6. Propiedad intelectual
+• La app es del autor, que conserva todos sus derechos.
+• Lo que tú subes (bases, PDF, exámenes, apuntes propios) sigue siendo tuyo o de quien tenga sus derechos. Eres responsable de tener derecho a usarlo. El autor no lo recibe.
+• Lo que la app genera para ti (apuntes, preguntas, explicaciones, guiones y audios) es para tu estudio personal. No puedes venderlo ni publicarlo como un producto.
+• Los textos legales y los boletines oficiales (BOE y otros) se usan como información pública, citando su fuente; su contenido es el de la publicación oficial.
+• Google, Gemini, NotebookLM, Groq, OpenRouter, Anthropic, Claude y las demás marcas que se nombran son de sus dueños. SimulaOpo no está asociada ni patrocinada por ellos.
 
-5. Tus datos son tuyos
-Tus convocatorias, tests, respuestas, notas, apuntes, resultados y tu clave de la IA se guardan solo en tu ordenador (carpeta «datos») o, en la app de Android, solo en tu móvil. El autor no tiene acceso a ellos.
-Al autor solo le llegan, para gestionar tu acceso: tu nombre, tu correo, un número aleatorio que identifica la instalación, un código cifrado del equipo (impide copiar la licencia a otro equipo y no dice cuál es), la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones tienes y cuántos tests has hecho (solo esas cifras, nunca cuáles); y los mensajes que tú le escribas. Tu tiempo de estudio se queda en tu ordenador o tu móvil. Se guardan en un servidor de Cloudflare (proveedor del autor), que puede estar fuera de España. No se usan para publicidad ni se ceden a nadie.
-Puedes borrar tu registro cuando quieras (Ajustes › Tu registro › «Borrar mis datos») o pedirlo al contacto del punto 1.
+7. Gratuita ahora, de pago más adelante
+SimulaOpo es gratuita en esta fase. Está previsto que más adelante sea de pago (completa o por partes, con pago único o suscripción). Si eso ocurre:
+• se avisará antes en la app, con una versión nueva de estas condiciones que podrás aceptar o no;
+• antes de pagar verás el precio final con impuestos, qué incluye, cuánto dura y si se renueva;
+• el pago se hará con una plataforma de pago (por ejemplo, la tienda de aplicaciones o una pasarela de pago), y el autor no recibe tus datos de tarjeta;
+• si eres consumidor, tendrás los derechos que la ley te reconoce: entre ellos, el desistimiento en 14 días naturales y la garantía legal de conformidad del contenido digital. Si pides empezar a usar la versión de pago enseguida, se te pedirá antes tu consentimiento expreso y que reconozcas que, por eso, pierdes el derecho de desistimiento, como permite la ley;
+• lo que ya tengas guardado seguirá siendo tuyo aunque decidas no pagar.
 
-6. Inteligencia artificial: servicios de otras empresas
+8. Registro, activación y acceso
+Cada instalación se activa con una solicitud desde la propia app (nombre y correo electrónico) que el autor aprueba. Debes dar datos verdaderos. El autor puede rechazar una solicitud y retirar el acceso a una instalación que incumpla estas condiciones.
+La licencia queda ligada al equipo en el que se activó. Si cambias de equipo, escribe al autor.
+
+9. Tus datos
+Tus convocatorias, tests, respuestas, notas, apuntes, resultados, tiempo de estudio, búsquedas y tu clave de la IA se guardan solo en tu ordenador (carpeta «datos») o, en Android, solo dentro de la app en tu móvil. El autor no tiene acceso a ellos.
+Al autor solo le llegan, para gestionar tu acceso:
+• tu nombre y tu correo;
+• un número aleatorio que identifica la instalación;
+• un código cifrado del equipo, que impide copiar la licencia a otro equipo y no dice cuál es;
+• la versión de la app, la fecha del último uso y cuántas oposiciones tienes y cuántos tests has hecho (solo esas cifras, nunca cuáles);
+• los mensajes que tú le escribas.
+Responsable: el autor (contacto del punto 1). Finalidad: gestionar tu licencia y atender tus mensajes. Base: la ejecución de esta licencia que tú pides. Se guardan mientras tengas la app activada y, después, el tiempo que exija la ley.
+Se almacenan en Cloudflare, el proveedor del autor, que puede tratarlos fuera del Espacio Económico Europeo con las garantías que exige la ley. No se usan para publicidad ni se ceden a nadie, salvo obligación legal.
+Puedes ver, corregir o borrar tus datos, limitar u oponerte a su uso y llevártelos. Para borrar tu registro: Ajustes › Tu registro › «Borrar mis datos», o pídelo al contacto del punto 1. Si no te atienden bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).
+La app no tiene publicidad ni rastreadores.
+
+10. Inteligencia artificial: servicios de otras empresas
 La app no tiene inteligencia artificial propia. Para generar apuntes, preguntas, guiones y audios usa servicios de IA de otras empresas (por ejemplo, Google Gemini, Groq, OpenRouter o Anthropic Claude), con la clave que tú creas en esa empresa y guardas en la app. Tú eliges la modalidad: gratuita o de pago (la que tú contrates con ellas). Lo mismo vale para Gemini Notebook (antes NotebookLM) cuando lo usas tú con tu cuenta de Google.
-Esos servicios no dependen del autor. En especial, las modalidades gratuitas tienen límites de uso (por minuto y por día) y la empresa puede reducirlos, cambiar sus condiciones o sus modelos, o retirar el servicio en cualquier momento y sin aviso. Las modalidades de pago se rigen por el contrato que tú firmes con esa empresa, y sus costes corren de tu cuenta.
-Por eso el autor no garantiza que la IA esté disponible ni que funcione en todo momento, y no se responsabiliza de que no funcione, se interrumpa, agote su cupo, cambie o falle, ni de lo que tú contrates o pagues a esas empresas, en la medida en que la ley lo permita. Cuando una IA no responde, la app intenta usar otra que tengas configurada; si no queda ninguna, sigue funcionando con lo ya guardado (banco de preguntas, apuntes y audios).
-Lo que la app envía a la IA va directamente a esa empresa, según sus condiciones; el autor no lo recibe. Eres responsable de cumplir las condiciones de cada servicio que uses.
-La IA puede equivocarse: los apuntes, las preguntas, las explicaciones y los audios son una ayuda para estudiar. Contrasta siempre la normativa con el boletín oficial (BOE, BOC, BOP…). La app no garantiza aprobar ninguna oposición.
+Esos servicios no dependen del autor. Sus modalidades gratuitas tienen límites de uso, y la empresa puede reducirlos, cambiar sus condiciones o sus modelos, o retirar el servicio en cualquier momento y sin aviso. Las modalidades de pago se rigen por el contrato que tú firmes con esa empresa, y sus costes corren de tu cuenta.
+Lo que la app envía a la IA va directamente a esa empresa, según sus condiciones; el autor no lo recibe. Eres responsable de cumplir las condiciones de cada servicio que uses y de no enviarle datos que no quieras compartir.
+El autor no garantiza que la IA esté disponible, y no responde de que no funcione, se interrumpa, agote su cupo, cambie o falle, ni de lo que contrates o pagues a esas empresas. Cuando una IA no responde, la app intenta usar otra que tengas configurada; si no queda ninguna, sigue funcionando con lo ya guardado.
 
-7. Sin garantía
-SimulaOpo se ofrece tal como está, sin garantía de ningún tipo. El autor hará lo posible por corregir los fallos, pero no responde de pérdidas de datos ni de daños derivados de su uso, en la medida en que la ley lo permita.
+11. Buscador de convocatorias
+El buscador es una ayuda más, no un servicio oficial. Lee boletines públicos de forma automática y puede fallar, por ejemplo:
+• no encontrar una convocatoria: no lee todos los boletines, y una web oficial puede fallar o cambiar;
+• clasificarla mal: la profesión, la zona, los estudios que pide o si es de acceso libre;
+• calcular mal el plazo: se calcula sin festivos;
+• equivocarse con las novedades de las que sigues;
+• retrasar o no dar el aviso diario.
+No sustituye a consultar tú los boletines oficiales ni la sede electrónica del organismo que convoca. Antes de presentarte, comprueba siempre en las bases oficiales los requisitos, el plazo y cómo presentar la solicitud. El autor no responde de convocatorias no encontradas, de datos equivocados ni de plazos perdidos.
 
-8. Cambios y ley aplicable
-El autor puede actualizar esta licencia; las versiones nuevas se publicarán con la app. Esta licencia se rige por la ley española.
+12. Exactitud de los contenidos
+Los apuntes, preguntas, respuestas, explicaciones, correcciones, notas calculadas y audios se generan de forma automática y pueden tener errores u omisiones. La normativa cambia, y lo generado puede no estar al día. Son una ayuda para estudiar, no una fuente oficial ni un consejo profesional.
+Contrasta siempre la normativa con el boletín oficial y las reglas del examen con las bases de tu convocatoria.
 
-Al activar o seguir usando SimulaOpo, aceptas esta licencia.
+13. Funcionamiento, actualizaciones y copias de seguridad
+El autor intentará que la app funcione bien y corregirá los fallos que pueda, pero no garantiza que funcione sin interrupciones ni errores, ni en todos los aparatos.
+Las actualizaciones pueden añadir, cambiar o quitar funciones. Algunas son necesarias para seguir usando la app con seguridad.
+Haz tus copias de seguridad. Tus datos están solo en tu aparato: si lo pierdes, lo borras, desinstalas la app (en Android) o se estropea, el autor no puede recuperarlos.
+
+14. Responsabilidad
+Mientras sea gratuita, SimulaOpo se ofrece tal como está, sin más garantías que las que la ley exija. Cuando sea de pago, tendrá la garantía legal que corresponda.
+En la medida en que la ley lo permita, el autor no responde de:
+• no aprobar, no obtener plaza, no presentarse a tiempo ni perder un plazo;
+• errores de la IA, del buscador o de los contenidos generados (puntos 10 a 12);
+• fallos, cambios o costes de servicios de otras empresas;
+• pérdida de datos sin copia de seguridad;
+• daños indirectos, como lucro cesante o pérdida de oportunidades;
+• el mal uso de la app o el incumplimiento de estas condiciones.
+Nada de lo anterior limita la responsabilidad que la ley no permite limitar: por dolo o culpa grave, por daños a las personas, ni los derechos irrenunciables que tengas como consumidor.
+
+15. Si usas la app con datos de otras personas
+Si subes documentos con datos de otras personas (por ejemplo, listas de admitidos), eres responsable de tener derecho a usarlos. Se quedan solo en tu aparato.
+
+16. Fin del acceso
+Puedes dejar de usar SimulaOpo cuando quieras y borrar tu registro (punto 9).
+El autor puede retirar el acceso a una instalación que incumpla estas condiciones, avisándote cuando sea posible. También puede dejar de ofrecer la app; si entonces tuvieras un periodo pagado pendiente, se aplicará lo que diga la ley.
+Lo que tengas guardado en tu aparato sigue siendo tuyo.
+
+17. Cambios de estas condiciones
+El autor puede actualizar estas condiciones, por ejemplo por cambios en la app o en la ley. Las versiones nuevas se publican con la app y se indican en sus novedades. Si no las aceptas, puedes dejar de usar SimulaOpo y conservar tus datos. Los cambios no te quitarán lo que ya hayas pagado durante el periodo pagado.
+
+18. Ley aplicable y reclamaciones
+Estas condiciones se rigen por la ley española. Si tienes un problema, escribe primero al contacto del punto 1: se intentará resolver de forma amistosa.
+Si eres consumidor, puedes acudir a los servicios de consumo de tu comunidad o ayuntamiento (por ejemplo, la OMIC) y a los juzgados de tu domicilio.
+Si alguna cláusula fuera nula, el resto sigue siendo válido.
+
 © VicH. · autor y propietario de SimulaOpo
