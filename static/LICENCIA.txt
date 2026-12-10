@@ -1,5 +1,12 @@
 CONDICIONES DE USO Y LICENCIA DE SIMULAOPO
-Versión 3.1 · 7 de diciembre de 2026
+Versión 3.3 · 9 de diciembre de 2026
+
+IMPORTANTE: SIMULAOPO DEPENDE DE LA IA QUE TÚ TENGAS O ACTIVES (GRATUITA O DE PAGO)
+SimulaOpo no trae inteligencia artificial propia. Analizar las bases, sacar el temario, redactar los apuntes, preparar los tests, pasar a la app los exámenes de otros años y hacer los audios lo hace una IA de otra empresa (Google Gemini, Groq, OpenRouter o Anthropic Claude), gratuita o de pago, que tú tienes que tener o activar con tu propia clave.
+• Sin ninguna IA, la app casi no funciona: no puede añadir oposiciones nuevas ni preparar apuntes, tests o audios nuevos. Solo busca convocatorias y deja repasar lo que ya tengas guardado.
+• Con la modalidad gratuita de esas empresas hay límites de uso por minuto y por día. La de pago la contratas y la pagas tú a esa empresa, aparte de SimulaOpo.
+• Esa IA no depende del autor: la empresa puede limitarla, cambiar sus condiciones o su precio, o retirarla en cualquier momento y sin aviso. El autor no puede evitarlo ni responde de ello (punto 10).
+Antes de pedir acceso, y antes de pagar por SimulaOpo si algún día es de pago, comprueba que puedes usar alguno de esos servicios.
 
 En pocas palabras
 • SimulaOpo es una herramienta para estudiar oposiciones. No es una academia ni un servicio oficial, y no garantiza aprobar.
@@ -47,6 +54,7 @@ Si incumples este punto, el autor puede retirarte el acceso (punto 16) y reclama
 SimulaOpo es gratuita en esta fase. Está previsto que más adelante sea de pago (completa o por partes, con pago único o suscripción). Si eso ocurre:
 • se avisará antes en la app, con una versión nueva de estas condiciones que podrás aceptar o no;
 • antes de pagar verás el precio final con impuestos, qué incluye, cuánto dura y si se renueva;
+• el precio de SimulaOpo no incluye la IA: si usas una IA de pago, la contratas y la pagas aparte a su empresa (punto 10);
 • el pago se hará con una plataforma de pago (por ejemplo, la tienda de aplicaciones o una pasarela de pago), y el autor no recibe tus datos de tarjeta;
 • si eres consumidor, tendrás los derechos que la ley te reconoce: entre ellos, el desistimiento en 14 días naturales y la garantía legal de conformidad del contenido digital. Si pides empezar a usar la versión de pago enseguida, se te pedirá antes tu consentimiento expreso y que reconozcas que, por eso, pierdes el derecho de desistimiento, como permite la ley;
 • lo que ya tengas guardado seguirá siendo tuyo aunque decidas no pagar.
@@ -62,8 +70,8 @@ Al autor solo le llegan, para gestionar tu acceso:
 • un número aleatorio que identifica la instalación;
 • un código cifrado del equipo, que impide copiar la licencia a otro equipo y no dice cuál es;
 • la versión de la app, la fecha del último uso y cuántas oposiciones tienes y cuántos tests has hecho (solo esas cifras, nunca cuáles);
-• los mensajes que tú le escribas.
-Responsable: el autor (contacto del punto 1). Finalidad: gestionar tu licencia y atender tus mensajes. Base: la ejecución de esta licencia que tú pides. Se guardan mientras tengas la app activada y, después, el tiempo que exija la ley.
+• los mensajes que tú le escribas y, de los que él te escriba dentro de la app, si ya los has visto (pulsando «Entendido»).
+Responsable: el autor (contacto del punto 1). Finalidad: gestionar tu licencia, atender tus mensajes y hacerte llegar los suyos. Base: la ejecución de esta licencia que tú pides. Se guardan mientras tengas la app activada y, después, el tiempo que exija la ley.
 Se almacenan en Cloudflare, el proveedor del autor, que puede tratarlos fuera del Espacio Económico Europeo con las garantías que exige la ley. No se usan para publicidad ni se ceden a nadie, salvo obligación legal.
 Puedes ver, corregir o borrar tus datos, limitar u oponerte a su uso y llevártelos. Para borrar tu registro: Ajustes › Tu registro › «Borrar mis datos», o pídelo al contacto del punto 1. Si no te atienden bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).
 La app no tiene publicidad ni rastreadores.

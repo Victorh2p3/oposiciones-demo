@@ -31,7 +31,11 @@ async function pintarPdfsTema(convId, n, caja) {
   caja.innerHTML = `
     <div class="pdfs-cab"><b>${ico("archivo")} PDF del BOE</b>
       ${faltan.length && !bajando ? `<button class="btn btn-sec btn-peq descarga" data-bajar-pdfs>${ico("subir")}Descargar ${faltan.length === 1 ? "el PDF" : `los ${faltan.length} PDF`}</button>` : ""}</div>
-    ${bajando ? `<div class="small muted">Descargando ${t.hechos + 1} de ${t.total}: ${esc(t.actual || "")}${t.total_bytes ? ` · ${Math.round(100 * t.bytes / t.total_bytes)} %` : t.bytes ? ` · ${mb(t.bytes)}` : ""}</div>` : ""}
+    ${bajando ? `<div class="trabajo-ia" role="status"><div class="trabajo-txt small"><span class="girando" aria-hidden="true"></span>
+      <span><b>Descargando ${t.hechos + 1} de ${t.total}</b>: ${esc(t.actual || "")}${t.total_bytes ? ` · ${Math.round(100 * t.bytes / t.total_bytes)} %` : t.bytes ? ` · ${mb(t.bytes)}` : ""}</span></div>
+      ${(() => { const parte = t.total_bytes ? t.bytes / t.total_bytes : null;   // sin tamaño conocido: barra en movimiento
+        return parte === null ? `<div class="barra-trabajo indet"><i style="width:35%"></i></div>`
+          : `<div class="barra-trabajo"><i style="width:${Math.max(3, Math.round((100 * (t.hechos + parte)) / Math.max(1, t.total)))}%"></i></div>`; })()}</div>` : ""}
     ${(t.errores || []).length && !bajando ? `<div class="small" style="color:#dc2626">No se pudo descargar: ${t.errores.map(esc).join("; ")}</div>` : ""}
     <ul class="lista-pdfs">${d.normas.map((x) => `
       <li><span class="nombre">${esc(x.norma)}</span>

@@ -222,6 +222,7 @@ async function copiarTexto(texto) {
 /* Asistente «Hacer el audio» de un tema: un botón por paso, con los nombres de los botones de Gemini Notebook */
 function pintarAsistente(caja, convId, t, instrucciones, alAnadir) {
   const base = `/api/convocatorias/${encodeURIComponent(convId)}/temas/${t.numero}`;
+  localStorage.setItem(TEMA_ASIS, `${convId}|${t.numero}|${Date.now()}`);   // el audio que llegue después, para este tema
   caja.innerHTML = `
     <div class="asistente">
       <div class="asis-cab"><b>Hacer el audio del tema ${t.numero}</b><button class="btn btn-fantasma icono" data-cerrar aria-label="Cerrar">✕</button></div>
@@ -229,7 +230,9 @@ function pintarAsistente(caja, convId, t, instrucciones, alAnadir) {
       <ol class="pasos-asis">
         <li data-paso="1"><span class="num">1</span><div><b>Copia los apuntes del tema.</b>
           <div class="fila-asis"><button class="btn btn-sec" data-copiar-apuntes>${ico("check")}Copiar apuntes</button>
-          ${AUDIO_MOVIL ? "" : `<a class="btn btn-fantasma" href="${base}/notebooklm" download>o descárgalos (.txt)</a>`}</div></div></li>
+          ${AUDIO_MOVIL ? `<button class="btn btn-fantasma" data-enviar-nlm>${ico("subir")}o envíalos a la app NotebookLM</button>`
+            : `<a class="btn btn-fantasma" href="${base}/notebooklm" download>o descárgalos (.txt)</a>`}</div>
+          ${AUDIO_MOVIL ? `<span class="muted small">Si los envías a la app, el notebook se crea solo y aparece también en la web: sigue en el paso 3 desde Chrome.</span>` : ""}</div></li>
         <li data-paso="2"><span class="num">2</span><div><b>Abre Gemini Notebook</b> (antes NotebookLM) y entra con tu cuenta de Google.
           Pulsa <b>Crear un notebook nuevo</b> › <b>Texto copiado</b> › pega los apuntes › <b>Insertar</b>.
           <div class="fila-asis"><a class="btn btn-sec" href="${NOTEBOOKLM}" target="_blank" rel="noopener" data-abrir>Abrir Gemini Notebook</a></div></div></li>
@@ -238,9 +241,10 @@ function pintarAsistente(caja, convId, t, instrucciones, alAnadir) {
           <div class="fila-asis"><button class="btn btn-sec" data-copiar-instr>${ico("check")}Copiar instrucciones</button></div>
           <span class="muted small instr-nlm">${esc(instrucciones)}</span></div></li>
         <li data-paso="4"><span class="num">4</span><div><b>Descárgalo.</b> Tarda unos minutos. Cuando esté, pulsa el menú ⋮ del audio › <b>Descargar</b>.
-          Se guarda en <b>Descargas</b>.</div></li>
-        <li data-paso="5"><span class="num">5</span><div><b>Vuelve aquí y añádelo.</b>
-          <div class="fila-asis"><button class="btn btn-primario" data-anadir="${t.numero}">${ico("subir")}Añadir el audio descargado</button></div></div></li>
+          ${AUDIO_MOVIL ? `Al terminar, toca <b>Abrir</b> en el aviso de la descarga (o en Descargas, mantén pulsado el audio › <b>Compartir</b>) y elige <b>SimulaOpo</b>: el audio llega solo y se pone en este tema.`
+            : `Se guarda en <b>Descargas</b> y <b>la app lo ve sola</b>: vuelve aquí y aparecerá arriba «Audio nuevo en Descargas» para añadirlo con un toque.`}</div></li>
+        <li data-paso="5"><span class="num">5</span><div><b>¿No aparece?</b> Añádelo a mano:
+          <div class="fila-asis"><button class="btn btn-sec" data-anadir="${t.numero}">${ico("subir")}Elegir el audio descargado</button></div></div></li>
       </ol>
       <p class="small" data-estado-asis></p>
       <p class="small muted">Lo que pegas en Gemini Notebook queda en tu cuenta de Google y se rige por sus condiciones: la app no envía nada, lo haces tú.
@@ -258,6 +262,18 @@ function pintarAsistente(caja, convId, t, instrucciones, alAnadir) {
     } catch (e) { estado(e.message, true); }
   };
   caja.querySelector("[data-abrir]").addEventListener("click", () => hecho(2));
+  caja.querySelector("[data-enviar-nlm]")?.addEventListener("click", async (ev) => {   // móvil: Compartir › NotebookLM (como en Gemini Notebook)
+    const b = ev.currentTarget;
+    b.disabled = true;
+    try {
+      const r = await api(`${base}/enviar-notebook`, { method: "POST" });
+      if (!window.OpoAudio?.compartir) throw new Error("Actualiza la app para poder compartir archivos (Ajustes › Buscar actualizaciones).");
+      OpoAudio.compartir(JSON.stringify(r.archivos));
+      hecho(1); hecho(2);
+      estado("En el menú que aparece, toca NotebookLM. Luego abre Gemini Notebook en Chrome (paso 2) y sigue en el paso 3.");
+    } catch (e) { estado(e.message, true); }
+    b.disabled = false;
+  });
   caja.querySelector("[data-copiar-instr]").onclick = async () => {
     try { await copiarTexto(instrucciones); hecho(3); estado("Instrucciones copiadas: pégalas en el cuadro de la petición del resumen de audio."); }
     catch { estado("No se han podido copiar: mantén pulsado el texto y cópialo.", true); }
@@ -289,7 +305,9 @@ async function pintarEscuchar(convId) {
     movil: `Leyendo con ${VL || "la voz del aparato"}…`, voz: "Poniendo las voces de Gemini…" };
   const chipCola = (x) => x.fase === "error"
     ? `<span class="chip ambar">${d.temas.find((t) => t.numero === x.n)?.provisional ? "Gemini no pudo mejorarlo" : "No se pudo hacer"}</span>`
-    : `<span class="chip azul">${x.fase === "voz" && d.temas.find((t) => t.numero === x.n)?.provisional ? "Mejorando con Gemini…" : FASE[x.fase] || "En cola"}${x.fase === "voz" && x.total ? ` ${x.hechos}/${x.total}` : ""}</span>`;
+    : ai?.ahora && ai.ahora.conv === convId && ai.ahora.n === x.n
+    ? `<span class="chip azul trabajando"><span class="girando" aria-hidden="true"></span>${x.fase === "voz" && d.temas.find((t) => t.numero === x.n)?.provisional ? "Mejorando con Gemini…" : FASE[x.fase] || "Preparando…"}${x.fase === "voz" && x.total ? ` ${x.hechos}/${x.total}` : ""}</span>`
+    : `<span class="chip">${ico("reloj")}En cola${x.fase === "voz" && x.total ? ` · voces ${x.hechos}/${x.total}` : x.fase !== "espera" ? " · a medias" : ""}</span>`;
   const chipProv = `<span class="chip" title="Audio provisional: se sustituye por uno mejor">${ico("auriculares")}${VL ? VL[0].toUpperCase() + VL.slice(1) : "Voz del aparato"}</span>`;
   // El porqué, a la vista (en la tablet no hay «pasar el ratón por encima»)
   const motivoCola = (x) => !x || !x.error || x.fase === "hecho" || (!auto && /voces de Gemini/.test(x.error)) ? ""
@@ -302,9 +320,29 @@ async function pintarEscuchar(convId) {
   const chipNivel = (t) => t.nivel && t.nivel !== "explicado" ? `<span class="chip" title="Nivel de este audio">${esc(NIV[t.nivel] || t.nivel)}</span>` : "";
   const hora = (ms) => (ms ? new Date(ms).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "");
   const horaVuelta = hora(ai?.espera_hasta), horaVoz = hora(ai?.espera_voz_hasta);
+  // Qué está haciendo la cola EN ESTE MOMENTO (app/audio_ia.py: «ahora» y «proximo»), con barra
+  const trab = ai?.ahora, trabAqui = trab && trab.conv === convId ? enCola[trab.n] : null;
+  const hace = (ms) => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
+  const quedan = (ms) => Math.max(1, Math.round((ms - Date.now()) / 1000));
+  const barraTrabajo = !(auto ? ai?.pendientes : enMarcha) ? ""
+    : trab ? (() => {
+        const x = trabAqui || {}, pct = x.fase === "voz" && x.total ? Math.round((100 * x.hechos) / x.total) : null;
+        const tit = trabAqui ? `Trabajando ahora en el tema ${trab.n}` : "Trabajando ahora en un tema de otra oposición";
+        const que = trabAqui ? (x.fase === "voz" && d.temas.find((t) => t.numero === x.n)?.provisional ? "Mejorando con Gemini" : (FASE[x.fase] || "Preparando…").replace(/…$/, "")) : "";
+        return `<div class="trabajo-ia" role="status"><div class="trabajo-txt"><span class="girando" aria-hidden="true"></span>
+          <span><b>${tit}</b>${que ? ` · ${esc(que)}${x.fase === "voz" && x.total ? ` (trozo ${x.hechos + 1} de ${x.total})` : ""}` : ""}
+          <span class="muted"> · desde hace ${hace(trab.desde)}</span></span></div>
+          <div class="barra-trabajo${pct === null ? " indet" : ""}"><i style="width:${pct === null ? 35 : Math.max(4, pct)}%"></i></div></div>`;
+      })()
+    : (auto ? ai.esperando && (ai.esperando_voz || !(ai.cola || []).some((x) => x.fase === "voz")) : ai.esperando)
+      ? `<div class="trabajo-ia pausa" role="status"><div class="trabajo-txt">${ico("reloj")}<span><b>En pausa</b> hasta las ${hora(Math.min(...[ai.espera_hasta, ai.espera_voz_hasta].filter(Boolean)))}: ahora no está trabajando en ningún tema. Seguirá sola.</span></div>
+          <div class="barra-trabajo parada"><i style="width:100%"></i></div></div>`
+      : `<div class="trabajo-ia espera" role="status"><div class="trabajo-txt">${ico("reloj")}<span><b>Entre un paso y otro</b>${ai?.proximo ? ` · el siguiente empieza en unos ${quedan(ai.proximo)} s` : ""} <span class="muted">(la IA gratuita admite pocas peticiones por minuto)</span></span></div>
+          <div class="barra-trabajo indet lenta"><i style="width:20%"></i></div></div>`;
   caja.innerHTML = `
     <h2 class="tit-ex">${ico("auriculares")}Escuchar los temas</h2>
     ${lineaCascos()}
+    <div id="audiosListos"></div>
     ${auto ? `
     <p class="muted small">Cada tema, explicado como un pódcast con dos voces. <b>La app los hace sola con la IA gratuita</b>, tema a tema, y los guarda:
       cada audio se hace una sola vez y luego se escucha sin internet${AUDIO_MOVIL ? ", con la pantalla apagada y en el coche (Android Auto)" : ""}.
@@ -315,6 +353,7 @@ async function pintarEscuchar(convId) {
       ${!ai?.clave ? `<p class="small aviso-asis">${ico("alerta")}<span>Para las voces buenas falta tu clave de <b>Gemini</b> (gratis): ponla en <a href="#/ajustes">Ajustes</a>.${VL ? ` Mientras, se hacen con ${VL}.` : ""}</span></p>` : ""}
       ${ai?.pendientes ? `<p class="small"><b>${ai.esperando ? `En pausa hasta las ${horaVuelta}` : "Haciendo audios"}</b> · ${ai.pendientes} ${ai.pendientes === 1 ? "tema" : "temas"} en cola.
           ${ai.esperando ? esc(ai.motivo || "") + " Seguirá sola." : "Puedes seguir usando la app; la cola avanza mientras la app esté abierta o en segundo plano."}</p>` : ""}
+      ${barraTrabajo}
       ${ai?.esperando_voz ? `<p class="small"><b>Voces de Gemini en pausa hasta las ${horaVoz}.</b> ${esc(ai.motivo_voz || "")}
           ${VL ? `Mientras, los temas se escuchan con ${VL}; luego se mejoran solos.` : "Seguirá sola."}</p>` : ""}
       <div class="fila-asis">
@@ -331,6 +370,7 @@ async function pintarEscuchar(convId) {
       <p class="small">¿Lo quieres escuchar ya? La app puede leer cada tema con <b>${VL}</b> (gratis, en un par de minutos).
         Es provisional: cuando añadas el audio de Gemini Notebook, lo sustituye.</p>
       ${enMarcha ? `<p class="small"><b>${ai.esperando ? `En pausa hasta las ${horaVuelta}` : "Haciendo audios"}</b> · ${enMarcha} en cola. ${ai.esperando ? esc(ai.motivo || "") : ""}</p>` : ""}
+      ${barraTrabajo}
       <div class="fila-asis">
         ${sinNada.length ? `<button class="btn btn-sec" data-ia-todos>${ico("auriculares")}Leer ${sinNada.length === d.temas.length ? "todos" : `los ${sinNada.length} que faltan`} con ${VL}</button>` : ""}
         ${enMarcha ? `<button class="btn btn-fantasma" data-ia-parar>Parar</button>` : ""}
@@ -339,7 +379,7 @@ async function pintarEscuchar(convId) {
     <p class="muted small">¿Quieres también guías de estudio y resúmenes? <a href="#/notebook">Ve a Gemini Notebook</a> (también en el menú):
       un asistente te guía paso a paso y los tests sacarán preguntas también de ahí.</p>
     <div class="lista-esc">${d.temas.map((t) => `
-      <div class="item-esc" data-item="${t.numero}">
+      <div class="item-esc${trab && trab.conv === convId && trab.n === t.numero ? " trabajando" : ""}" data-item="${t.numero}">
         <div><b>Tema ${t.numero}</b> <span class="muted">${esc(sinTema(t.titulo, t.numero))}</span></div>
         <span class="acciones-esc">
         ${t.audio ? `<button class="btn btn-sec" data-oir="${t.numero}" data-conv="${cid}" data-tit="${esc(sinTema(t.titulo, t.numero))}">${ico("play")}Escuchar</button>
@@ -430,7 +470,7 @@ async function pintarEscuchar(convId) {
   });
   clearTimeout(window._relojAudioIA);
   if (enMarcha) {
-    window._relojAudioIA = setTimeout(() => { if (caja.isConnected && !caja.querySelector(".asistente")) pintarEscuchar(convId); }, 20000);
+    window._relojAudioIA = setTimeout(() => { if (caja.isConnected && !caja.querySelector(".asistente")) pintarEscuchar(convId); }, trab || ai?.proximo ? 4000 : 20000);
   }
   caja.querySelectorAll("[data-prep]").forEach((b) => (b.onclick = async () => {
     caja.querySelectorAll("[data-prep]").forEach((x) => (x.disabled = true));
@@ -443,5 +483,75 @@ async function pintarEscuchar(convId) {
       caja.querySelectorAll("[data-prep]").forEach((x) => (x.disabled = false));
     }
   }));
+  LISTOS_CTX = { convId, temas: d.temas };
+  pintarListos();
   barraAudio();
 }
+
+/* ===== Recoger el audio solo (7-dic-2026; app/audio.py: listos)
+   PC: el audio que acabas de descargar de Gemini Notebook en Descargas aparece aquí para añadirlo con un toque.
+   Móvil: «Abrir» en el aviso de descarga de Chrome (o Compartir) › SimulaOpo; MainActivity lo copia y llama a audioRecibido(). */
+let LISTOS_CTX = null;
+const TEMA_ASIS = "opoAudioTema";   // el tema del último asistente «Hacer el audio» abierto: «conv|n|hora»
+function temaAsistente(convId) {
+  const [c, n, h] = (localStorage.getItem(TEMA_ASIS) || "").split("|");
+  return c === convId && Date.now() - Number(h) < 6 * 3600 * 1000 ? Number(n) : 0;
+}
+async function pintarListos() {
+  const caja = $("#audiosListos");
+  clearTimeout(window._relojListos);
+  if (!caja || !LISTOS_CTX) return;
+  const { convId, temas } = LISTOS_CTX;
+  let r;
+  try { r = await api("/api/audio-listos"); } catch { return; }
+  if (!$("#audiosListos") || LISTOS_CTX.convId !== convId) return;
+  const lista = r.listos || [];
+  const firma = JSON.stringify(lista.map((x) => x.id));
+  if (caja.dataset.firma !== firma || !lista.length) {   // no se repinta si no cambia (no perder lo elegido)
+    caja.dataset.firma = firma;
+    const cuando = (m) => (m < 1 ? "ahora mismo" : m < 60 ? `hace ${m} min` : `hace ${Math.floor(m / 60)} h`);
+    caja.innerHTML = lista.map((x) => {
+      const sug = temas.some((t) => t.numero === x.tema) ? x.tema : temaAsistente(convId);
+      return `<div class="aviso info audio-listo" data-listo="${esc(x.id)}">${ico("auriculares")}<div>
+        <b>${x.id === "recibido" ? "Audio recibido" : "Audio nuevo en Descargas"}</b>: «${esc(x.nombre)}»
+        <span class="muted small">· ${x.mb} MB · ${cuando(x.hace_min)}</span>
+        <div class="fila-asis"><label class="small">Es del
+          <select data-tema-listo>${sug ? "" : `<option value="">elige el tema…</option>`}${temas.map((t) =>
+            `<option value="${t.numero}"${t.numero === sug ? " selected" : ""}>Tema ${t.numero}${t.audio && !t.provisional ? " (ya tiene audio)" : ""} · ${esc(sinTema(t.titulo, t.numero)).slice(0, 50)}</option>`).join("")}</select></label>
+          <button class="btn btn-primario" data-poner-listo>${ico("check")}Añadirlo</button>
+          <button class="btn btn-fantasma" data-quitar-listo>${x.id === "recibido" ? "Descartar" : "No es de la app"}</button></div>
+        <p class="small" data-estado-listo></p></div></div>`;
+    }).join("");
+    caja.querySelectorAll("[data-listo]").forEach((el) => {
+      const id = el.dataset.listo;
+      const aviso = (t, mal) => { const e = el.querySelector("[data-estado-listo]"); e.style.color = mal ? "var(--danger)" : ""; e.textContent = t; };
+      el.querySelector("[data-poner-listo]").onclick = async () => {
+        const n = Number(el.querySelector("[data-tema-listo]").value);
+        if (!n) { aviso("Elige primero de qué tema es.", true); return; }
+        const t = temas.find((x) => x.numero === n);
+        if (t?.audio && !t.provisional && !confirm(`El tema ${n} ya tiene audio. ¿Cambiarlo por este?`)) return;
+        el.querySelectorAll("button,select").forEach((b) => (b.disabled = true));
+        aviso("Guardando el audio… (los largos tardan unos segundos)");
+        try {
+          const res = await api(`/api/convocatorias/${encodeURIComponent(convId)}/temas/${n}/audio-listo?id=${encodeURIComponent(id)}`, { method: "POST" });
+          localStorage.removeItem(TEMA_ASIS);
+          await pintarEscuchar(convId);
+          const e = $("#escEstado");
+          if (e) { e.style.color = ""; e.textContent = `Audio del tema ${n} añadido (${res.mb} MB). Pulsa «Escuchar».`; }
+        } catch (e) { aviso(e.message, true); el.querySelectorAll("button,select").forEach((b) => (b.disabled = false)); }
+      };
+      el.querySelector("[data-quitar-listo]").onclick = async () => {
+        try { await api(`/api/audio-listos?id=${encodeURIComponent(id)}`, { method: "DELETE" }); caja.dataset.firma = ""; pintarListos(); }
+        catch (e) { aviso(e.message, true); }
+      };
+    });
+  }
+  // En el PC se mira Descargas cada 8 s mientras se ve esta pantalla (el audio llega solo al terminar la descarga)
+  if (!AUDIO_MOVIL) window._relojListos = setTimeout(() => { if (!document.hidden) pintarListos(); else pintarListosLuego(); }, 8000);
+}
+function pintarListosLuego() {
+  const volver = () => { document.removeEventListener("visibilitychange", volver); if (!document.hidden) pintarListos(); };
+  document.addEventListener("visibilitychange", volver);
+}
+window.audioRecibido = () => { if ($("#audiosListos")) { $("#audiosListos").dataset.firma = ""; pintarListos(); } else setTimeout(window.audioRecibido, 1500); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden && $("#audiosListos")) pintarListos(); });

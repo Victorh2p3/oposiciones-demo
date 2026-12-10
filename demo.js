@@ -111,6 +111,7 @@
     if (path === `/api/convocatorias/${CID}/resultados`) return ok(resultados());
     if (path === "/api/actividad" && metodo === "POST") return ok({ ok: true });
     if (path.startsWith("/api/analisis")) return ok({ estado: "libre" });
+    if (path === "/api/audio-listos") return ok(D[path] || { listos: [] });   // en la demo no hay Descargas que mirar
     if (path === "/api/ayuda/preguntar") return ok({ respuesta: "En la demostración no hay IA, pero el buscador de arriba sí funciona. En la app, la IA te contesta con tus palabras y te lleva al sitio.", tarea: "" });
     // cambios que se ven en pantalla mientras dura la visita (no se guardan)
     if (metodo === "PUT" && path === `/api/convocatorias/${CID}/seguimiento`) { Object.assign(D[path] ||= {}, j); return ok(D[path]); }
@@ -160,7 +161,8 @@
       <p class="demo-pie">No se guarda nada ni hay IA: en la app de verdad, todo esto se hace con <b>tu</b> oposición, a partir del PDF de sus bases.</p>
       <div class="demo-botones"><button class="btn btn-primario" id="demoEmpezar">Empezar a probar</button>
         <a class="btn btn-sec" href="instalar.html">Cómo instalarla</a>
-        <a class="btn btn-fantasma" href="manual.html">Manual</a></div></div>`;
+        <a class="btn btn-fantasma" href="manual.html">Manual</a></div>
+      <p class="demo-pie">Del mismo autor: <a href="https://victorh2p3.github.io/aldea-actualizaciones/">Kuidi</a> · <a href="https://victorh2p3.github.io/">🏠 Todas mis apps</a></p></div>`;
     document.body.appendChild(c);
     c.querySelector("#demoEmpezar").onclick = () => c.remove();
   });

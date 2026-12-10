@@ -318,7 +318,7 @@ async function vistaAyuda() {
     ${bloque("ojo", "Aspecto: Clásico o Colorido", `<p>En <b>Ajustes › Aspecto</b> eliges cómo se ve la app. <b>Clásico</b> es el de siempre. <b>Colorido</b> da a cada oposición su color (en su tarjeta, su ficha y la barra de arriba; lo cambias en la ficha, en <b>Su color</b>), un color a cada sección del menú, los botones de <b>descargar</b> en verde azulado y los de <b>subir</b> en morado, y cuando hay versión nueva lo verás con una barra naranja y un punto en <b>Ajustes</b>. Puedes cambiarlo cuando quieras: no se pierde nada.</p>`)}
     ${ANDROID ? bloque("rayo", "8. Actualizaciones", `<p>Cuando hay versión nueva sale un aviso arriba. Ve a <b>Ajustes › Actualizaciones › Actualizar ahora</b>: la app la descarga, comprueba que es del autor y Android te pide confirmar. La primera vez, Android te pedirá permitir que SimulaOpo instale apps («Permitir de esta fuente»). No se pierde nada.</p>`)
     : bloque("rayo", "8. Actualizaciones", `<p>Cuando hay versión nueva sale un aviso arriba. Ve a <b>Ajustes › Actualizaciones › Actualizar ahora</b> (desde el PC). No se pierde nada y se guarda copia de la versión anterior.</p>`)}
-    ${bloque("info", "9. Tus datos y privacidad", `<p>Tus convocatorias, tests, notas, apuntes y tu clave de la IA se guardan <b>solo en ${AQUI}</b> (${ANDROID ? "dentro de la app; si la desinstalas, se borran" : "carpeta <code>datos</code>"}). Al autor solo le llegan tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests tienes (solo las cifras, nunca cuáles), un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es) y los mensajes que le escribas. La app comprueba tu acceso cada hora; si pasa varios días sin internet (7, salvo que el autor te diga otra cosa), se bloquea hasta que vuelva a conectarse, sin perder nada. Tu tiempo de estudio no sale de ${AQUI}. Puedes borrar tu registro en Ajustes › Tu registro.</p>`)}
+    ${bloque("info", "9. Tus datos y privacidad", `<p>Tus convocatorias, tests, notas, apuntes y tu clave de la IA se guardan <b>solo en ${AQUI}</b> (${ANDROID ? "dentro de la app; si la desinstalas, se borran" : "carpeta <code>datos</code>"}). Al autor solo le llegan tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests tienes (solo las cifras, nunca cuáles), un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es), los mensajes que le escribas y si has visto los que él te escriba en la app (el autor puede escribirte: lo verás en Inicio). La app comprueba tu acceso cada hora; si pasa varios días sin internet (7, salvo que el autor te diga otra cosa), se bloquea hasta que vuelva a conectarse, sin perder nada. Tu tiempo de estudio no sale de ${AQUI}. Puedes borrar tu registro en Ajustes › Tu registro.</p>`)}
     ${bloque("alerta", "Problemas frecuentes", `<ul><li><b>«Falta la clave de la IA»</b>: Ajustes › pega la clave › Guardar y comprobar.</li><li><b>La clave no se comprueba o sale «sin conexión» aunque haya internet</b>: Ajustes › <b>Comprobar conexión</b> dice qué servicio bloquea la red y qué hacer (casi siempre: DNS privado <code>dns.google</code> en el aparato, o el control parental o filtro del router; con los datos del móvil suele funcionar).</li>
       <li><b>«Límite de uso de Gemini»</b>: espera unos minutos (la capa gratuita limita por minuto y por día).</li>
       ${ANDROID ? `<li><b>La IA no responde</b>: comprueba que tienes internet (datos o Wi-Fi).</li>
@@ -361,11 +361,15 @@ async function vistaLicencia() {
   cabecera(`<a href="#/ayuda">Ayuda</a>${ico("flecha")}<b>Condiciones de uso</b>`);
   const txt = await (await fetch("./static/LICENCIA.txt", { cache: "no-store" })).text();
   // Texto plano (static/LICENCIA.txt): 1.ª línea = título; «N. Apartado» y «En pocas palabras» = encabezados
+  // «IMPORTANTE: …» abre un recuadro destacado hasta la siguiente línea en blanco (la advertencia de la IA)
+  let destacado = false;
   const html = txt.replace(/\r/g, "").split("\n").map((l, i) => {
     if (i === 0) return `<h2 style="margin-top:0">${esc(l)}</h2>`;
+    if (l.startsWith("IMPORTANTE:")) { destacado = true; return `<div class="aviso aviso-ambar licencia-importante">${ico("alerta")}<div><h3>${esc(l)}</h3>`; }
+    if (destacado && !l) { destacado = false; return "</div></div>"; }
     if (/^\d{1,2}\. \S/.test(l) || l === "En pocas palabras") return `<h3 style="margin:18px 0 6px">${esc(l)}</h3>`;
     return l ? `<p style="margin:4px 0">${esc(l)}</p>` : "";
-  }).join("");
+  }).join("") + (destacado ? "</div></div>" : "");
   $("#vista").innerHTML = `<div class="tarjeta pad licencia-texto">${html}</div>`;
 }
 

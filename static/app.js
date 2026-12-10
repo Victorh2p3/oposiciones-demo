@@ -297,6 +297,7 @@ async function vistaInicio(activa) {
       <p>Sube las bases de una convocatoria y te preparo el temario, los tests y la corrección a la medida de tu examen.</p>
     </div>
 
+    <div class="seccion" id="mensajesAutor" hidden></div>
     <div class="seccion" id="avisoSinIA" hidden></div>
     <div class="seccion" id="animo"></div>
     <div class="seccion" id="avisoBuscador" hidden></div>
@@ -324,6 +325,30 @@ async function vistaInicio(activa) {
   pintarPendientes(miActiva, "#pendientesInicio", true);
   avisoBuscador();
   avisoSinIA();
+  mensajesAutor();
+}
+
+/* Inicio: mensajes que el autor te escribe desde su panel (llegan con la comprobación del acceso, al abrir la app o
+   cada hora). «Entendido» lo quita y el autor ve que lo has leído. No es un chat: para contestar, Ayuda › Escribir al autor. */
+async function mensajesAutor() {
+  if (window.DEMO) return;
+  let d;
+  try { d = await api("/api/licencia"); } catch { return; }
+  const caja = $("#mensajesAutor");
+  if (!caja) return;
+  const lista = d.mensajes || [];
+  caja.hidden = !lista.length;
+  caja.innerHTML = lista.map((x) => `<div class="aviso info msg-autor" data-msg="${x.id}">${ico("carta")}<div>
+      <b>Mensaje del autor</b>${x.creado ? ` <span class="muted small">· ${new Date(x.creado).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</span>` : ""}
+      <p class="msg-autor-tx">${esc(x.texto)}</p>
+      <div class="botones-fila"><button class="btn btn-primario btn-peq" data-entendido="${x.id}">${ico("check")}Entendido</button>
+        <a class="btn btn-fantasma btn-peq" href="#/ayuda" data-contestar>Contestar</a></div></div></div>`).join("");
+  caja.querySelectorAll("[data-entendido]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    try { await api(`/api/licencia/leido?id=${Number(b.dataset.entendido)}`, { method: "POST" }); } catch { /* se quita igual */ }
+    caja.querySelector(`[data-msg="${b.dataset.entendido}"]`)?.remove();
+    caja.hidden = !caja.querySelector("[data-msg]");
+  }));
 }
 
 /* Inicio: sin ninguna clave de IA la app casi no funciona; se dice claro y que la IA no depende del autor */
@@ -1232,7 +1257,7 @@ async function pintarRegistro() {
     <p class="muted small" style="margin:4px 0 0">${caduca ? `Se renueva sola cada hora mientras tengas acceso e internet. Sin conectarse, funciona hasta el ${caduca}.` : ""}${d.error ? ` Última comprobación: ${esc(d.error)}` : ""}</p>
     <details class="guia-ia" style="margin-top:10px"><summary>¿Qué datos tiene el autor de mí?</summary>
       <p class="small">Solo tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests
-        tienes (solo las cifras) y un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es).
+        tienes (solo las cifras), un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es) y si has visto los mensajes que te escriba en la app.
         Qué oposiciones, tus tests, notas, tiempo de estudio y tus claves de la IA no salen de ${AQUI}.</p></details>
     <details class="guia-ia"><summary>Borrar mis datos</summary>
       <p class="small">Se borran tu nombre y tu correo del servidor del autor y la app deja de funcionar en ${AQUI} hasta que vuelvas a pedir acceso.</p>
