@@ -10,13 +10,24 @@ const COLORES_OP = [
   { nombre: "Rojo", c: "#ef4444" }, { nombre: "Ámbar", c: "#eab308" },
 ];
 
-let ASPECTO = { aspecto: "clasico", colores: {} };
+// Tamaño de la letra: agranda toda la app (var CSS --letra en app.css; se multiplica con el «Muy visible»)
+const LETRAS = { normal: "Normal", grande: "Grande", muy_grande: "Muy grande" };
+const NOMBRES_ASPECTO = { clasico: "Clásico", colorido: "Colorido", vivo: "Muy visible" };
+
+let ASPECTO = { aspecto: "clasico", letra: "normal", colores: {} };
 try {
-  ASPECTO = { aspecto: localStorage.getItem("aspecto") || "clasico", colores: JSON.parse(localStorage.getItem("coloresOp") || "{}") };
+  ASPECTO = { aspecto: localStorage.getItem("aspecto") || "clasico", letra: localStorage.getItem("letra") || "normal",
+              colores: JSON.parse(localStorage.getItem("coloresOp") || "{}") };
 } catch { /* sin localStorage: se queda el clásico hasta leer la app */ }
 function clasesAspecto() {
-  document.documentElement.classList.toggle("colorido", ASPECTO.aspecto === "colorido" || ASPECTO.aspecto === "vivo");
-  document.documentElement.classList.toggle("vivo", ASPECTO.aspecto === "vivo");
+  const h = document.documentElement;
+  h.classList.toggle("colorido", ASPECTO.aspecto === "colorido" || ASPECTO.aspecto === "vivo");
+  h.classList.toggle("vivo", ASPECTO.aspecto === "vivo");
+  h.classList.toggle("letra-grande", ASPECTO.letra === "grande");
+  h.classList.toggle("letra-muy-grande", ASPECTO.letra === "muy_grande");
+}
+function resumenAspecto() {
+  return (NOMBRES_ASPECTO[ASPECTO.aspecto] || "Clásico") + (ASPECTO.letra !== "normal" ? " · letra " + LETRAS[ASPECTO.letra].toLowerCase() : "");
 }
 clasesAspecto();
 
@@ -33,8 +44,12 @@ function ponerColorOp(id) {
 }
 
 function aplicarAspecto(d) {
-  ASPECTO = { aspecto: ["colorido", "vivo"].includes(d.aspecto) ? d.aspecto : "clasico", colores: d.colores || {} };
-  try { localStorage.setItem("aspecto", ASPECTO.aspecto); localStorage.setItem("coloresOp", JSON.stringify(ASPECTO.colores)); } catch { /* da igual */ }
+  ASPECTO = { aspecto: ["colorido", "vivo"].includes(d.aspecto) ? d.aspecto : "clasico",
+              letra: LETRAS[d.letra] ? d.letra : "normal", colores: d.colores || {} };
+  try {
+    localStorage.setItem("aspecto", ASPECTO.aspecto); localStorage.setItem("letra", ASPECTO.letra);
+    localStorage.setItem("coloresOp", JSON.stringify(ASPECTO.colores));
+  } catch { /* da igual */ }
   clasesAspecto();
 }
 

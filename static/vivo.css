@@ -14,7 +14,7 @@
 
 html.vivo {
   --c-ia: #7c3aed; --c-quitar: #dc2626; --c-mejorar: #059669; --c-notebook: #2563eb;
-  font-size: 106.5%;
+  font-size: calc(106.5% * var(--letra, 1));   /* también con el tamaño de letra de Ajustes */
 }
 
 /* ---------- Texto y enlaces ---------- */

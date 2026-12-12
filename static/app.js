@@ -87,16 +87,67 @@ async function cambiarActiva(id) {
   localStorage.setItem("ultimaConvocatoria", id);
   ponerColorOp(id);
   if (typeof cerrarAudioDeOtra === "function") cerrarAudioDeOtra(id);
+  pintarOpMenu();
+}
+
+/* Menú: tarjeta «Preparando» con el color y el número (orden de Inicio) de la oposición elegida, y «Cambiar de oposición».
+   Estudiar y Practicar llevan una raya de ese color: trabajan solo con ella. En el móvil, el número sale también en la cabecera. */
+/* Orden de las oposiciones (y su número): primero la del examen más próximo; las que no tienen fecha (o ya pasó), detrás,
+   en el orden de siempre. Lo usan Inicio, el menú y el selector «Cambiar de oposición». */
+function ordenarOps(lista) {
+  const dias = (c) => { const d = c.seguimiento?.comparativa?.dias; return d != null && d >= 0 ? d : Infinity; };
+  return lista.map((c, i) => [c, i]).sort((a, b) => dias(a[0]) - dias(b[0]) || a[1] - b[1]).map(([c]) => c);
+}
+
+/* Cuenta atrás corta para el menú y las barras: «Faltan 20 días», «Es mañana», «Es hoy» (vacío si no hay fecha) */
+function diasExamen(c) {
+  const d = c?.seguimiento?.comparativa?.dias;
+  if (d == null || d < 0) return "";
+  return d === 0 ? "El examen es hoy" : d === 1 ? "El examen es mañana" : `Faltan ${d} días`;
+}
+
+async function pintarOpMenu() {
+  const caja = $("#opMenu"), cab = $("#opCab");
+  if (!caja) return;
+  let lista = [], id = null;
+  try { [lista, id] = await Promise.all([api("/api/convocatorias"), oposicionActiva()]); } catch { return; }
+  lista = ordenarOps(lista);
+  const i = lista.findIndex((c) => c.id === id), raiz = document.documentElement;
+  raiz.classList.toggle("hay-op", i >= 0);
+  if (i < 0) { caja.innerHTML = ""; if (cab) { cab.innerHTML = ""; cab.classList.remove("ver"); } return; }
+  const c = lista[i];
+  raiz.style.setProperty("--opa", colorOp(c.id));
+  caja.innerHTML = `
+    <a class="op-actual" href="#/c/${encodeURIComponent(c.id)}" title="Abrir su ficha">
+      <span class="op-num">${i + 1}</span>
+      <span class="op-txt"><span class="etq">Preparando${lista.length > 1 ? ` · ${i + 1} de ${lista.length}` : ""}</span>
+        <b>${esc(c.titulo)}</b>${c.organismo ? `<small>${esc(c.organismo)}</small>` : ""}
+        ${diasExamen(c) ? `<span class="op-dias">${ico("reloj")}${diasExamen(c)}</span>` : `<span class="op-dias sin">Sin fecha de examen</span>`}</span></a>
+    ${lista.length > 1 ? `<details class="op-cambiar"><summary>${ico("flecha")}Cambiar de oposición</summary>
+      ${lista.map((x, j) => x.id === c.id ? "" : `<button type="button" data-op="${esc(x.id)}" style="--opm:${colorOp(x.id)}"><span class="op-num">${j + 1}</span><span class="op-cual">${esc(x.titulo)}${diasExamen(x) ? `<small>${diasExamen(x)}</small>` : ""}</span></button>`).join("")}</details>` : ""}`;
+  caja.querySelectorAll("[data-op]").forEach((b) => (b.onclick = async () => {
+    try { await cambiarActiva(b.dataset.op); } catch (e) { alert(e.message); return; }
+    cerrarMenuSinHistoria();
+    if (location.hash.startsWith("#/c/")) location.hash = "#/temario"; else enrutar();
+  }));
+  if (cab) {
+    cab.textContent = i + 1; cab.classList.add("ver");
+    cab.title = cab.ariaLabel = `Preparando: ${c.titulo}${diasExamen(c) ? " · " + diasExamen(c) : ""}`;
+  }
 }
 
 /* Barra «Estás preparando…» de Practicar y Progreso (con selector si hay varias) */
 function barraActiva(c, lista) {
+  // c puede ser la ficha completa (sin seguimiento): se toma su entrada de la lista para el número, la cuenta atrás y el selector
+  c = lista.find((x) => x.id === c.id) || lista.find((x) => x.titulo === c.titulo && x.organismo === c.organismo) || c;
+  const n = ordenarOps(lista).findIndex((x) => x.id === c.id) + 1;
   return `
-    <div class="barra-activa tarjeta seccion">
-      <div class="ico">${ico("diana")}</div>
-      <div class="txt"><span class="etq">Estás preparando</span><b>${esc(c.titulo)}</b>${c.organismo ? `<span class="muted small">${esc(c.organismo)}</span>` : ""}</div>
+    <div class="barra-activa tarjeta seccion" style="--opa:${colorOp(c.id)}">
+      <div class="ico op-num-barra">${lista.length > 1 && n ? n : ico("diana")}</div>
+      <div class="txt"><span class="etq">Estás preparando</span><b>${esc(c.titulo)}</b>${c.organismo ? `<span class="muted small">${esc(c.organismo)}</span>` : ""}
+        ${diasExamen(c) ? `<span class="op-dias">${ico("reloj")}${diasExamen(c)}</span>` : ""}</div>
       ${lista.length > 1 ? `<label class="cambiar"><span class="muted small">Cambiar de oposición</span>
-        <select id="cambiarActiva">${lista.map((x) => `<option value="${esc(x.id)}" ${x.id === c.id ? "selected" : ""}>${esc(x.titulo)}</option>`).join("")}</select></label>` : ""}
+        <select id="cambiarActiva">${ordenarOps(lista).map((x, j) => `<option value="${esc(x.id)}" ${x.id === c.id ? "selected" : ""}>${j + 1} · ${esc(x.titulo)}</option>`).join("")}</select></label>` : ""}
     </div>`;
 }
 
@@ -146,29 +197,38 @@ async function pintarPendientes(convId, sel, compacto = false) {
 }
 
 /* ----- Navegación ----- */
+// Menú lateral por grupos (titulito al cambiar de grupo). La barra de abajo (móvil) usa TABBAR, con su propio orden.
+const MANUAL_WEB = "https://victorh2p3.github.io/oposiciones-demo/manual.html";
 const SECCIONES = [
   // Solo se ve (destellando) si hay versión nueva: la clase html.hay-act la pone comprobarActualizacion
-  { id: "actualizar", ruta: "#/actualizar", nombre: "Actualizar la app", icono: "rayo", soloMenu: true, clase: "nav-act" },
+  { id: "actualizar", ruta: "#/actualizar", nombre: "Actualizar la app", icono: "rayo", clase: "nav-act" },
   { id: "inicio", ruta: "#/", nombre: "Inicio", icono: "inicio" },
-  { id: "temario", ruta: "#/temario", nombre: "Temario", icono: "libro" },
-  { id: "practicar", ruta: "#/practicar", nombre: "Practicar", icono: "diana" },
-  { id: "progreso", ruta: "#/progreso", nombre: "Progreso", icono: "grafico" },
-  { id: "escuchar", ruta: "#/escuchar", nombre: "Escuchar", icono: "auriculares" },
-  { id: "notebook", ruta: "#/notebook", nombre: "Gemini Notebook", icono: "libro", soloMenu: true },
-  { id: "examenes", ruta: "#/examenes", nombre: "Exámenes de otros años", icono: "archivo", soloMenu: true },
-  { id: "historial", ruta: "#/historial", nombre: "Mis oposiciones", icono: "calendario", soloMenu: true },
-  { id: "buscador", ruta: "#/buscar", nombre: "Buscar oposiciones", icono: "buscar", soloMenu: true },
-  { id: "ia", ruta: "#/ia", nombre: "Inteligencia artificial", icono: "llave", soloMenu: true },
-  { id: "ajustes", ruta: "#/ajustes", nombre: "Ajustes", icono: "ajustes" },
-  { id: "ayuda", ruta: "#/ayuda", nombre: "Ayuda", icono: "ayuda", soloMenu: true },
-  { id: "autor", ruta: "#/escribir", nombre: "Escribir al autor", icono: "carta", soloMenu: true },
+  { id: "temario", ruta: "#/temario", nombre: "Temario", icono: "libro", grupo: "Estudiar" },
+  { id: "escuchar", ruta: "#/escuchar", nombre: "Escuchar", icono: "auriculares", grupo: "Estudiar" },
+  { id: "notebook", ruta: "#/notebook", nombre: "Gemini Notebook", icono: "libro", grupo: "Estudiar" },
+  { id: "practicar", ruta: "#/practicar", nombre: "Practicar", icono: "diana", grupo: "Practicar" },
+  { id: "examenes", ruta: "#/examenes", nombre: "Exámenes de otros años", icono: "archivo", grupo: "Practicar" },
+  { id: "progreso", ruta: "#/progreso", nombre: "Progreso", icono: "grafico", grupo: "Practicar" },
+  { id: "historial", ruta: "#/historial", nombre: "Mis oposiciones", icono: "calendario", grupo: "Mis oposiciones" },
+  { id: "buscador", ruta: "#/buscar", nombre: "Buscar oposiciones", icono: "buscar", grupo: "Mis oposiciones" },
+  { id: "ia", ruta: "#/ia", nombre: "Inteligencia artificial", icono: "llave", grupo: "La app" },
+  { id: "ajustes", ruta: "#/ajustes", nombre: "Ajustes", icono: "ajustes", grupo: "La app" },
+  { id: "ayuda", ruta: "#/ayuda", nombre: "Ayuda", icono: "ayuda", grupo: "La app" },
+  { id: "autor", ruta: "#/escribir", nombre: "Escribir al autor", icono: "carta", grupo: "La app" },
+  { id: "web", ruta: MANUAL_WEB, nombre: "Manual en la web", icono: "libro", grupo: "La app", externo: true },
 ];
+const TABBAR = ["inicio", "temario", "practicar", "progreso", "escuchar", "ajustes"];
 
 function pintarNav(activa) {
-  $("#nav").innerHTML = SECCIONES.map((s) => `
-    <a href="${s.ruta}" class="${s.id === activa ? "activo" : ""} ${s.clase || ""}">${ico(s.icono)}${s.nombre}
-      ${s.pronto ? '<span class="pronto">Pronto</span>' : ""}${s.clase === "nav-act" ? '<span class="nueva-act">Nueva</span>' : ""}</a>`).join("");
-  $("#tabbar").innerHTML = SECCIONES.filter((s) => !s.soloMenu).map((s) => `
+  let grupo = null;
+  $("#nav").innerHTML = SECCIONES.map((s) => {
+    const titulo = s.grupo && s.grupo !== grupo ? `<div class="nav-grupo${s.grupo === "Estudiar" || s.grupo === "Practicar" ? " de-op" : ""}">${s.grupo}</div>` : "";
+    grupo = s.grupo || grupo;
+    const deOp = s.grupo === "Estudiar" || s.grupo === "Practicar";
+    return `${titulo}<a href="${s.ruta}" class="${s.id === activa ? "activo" : ""} ${s.clase || ""}${deOp ? " de-op" : ""}"${s.externo ? ' target="_blank" rel="noopener"' : ""}>${ico(s.icono)}${s.nombre}
+      ${s.externo ? '<span class="nav-externo" aria-label="(se abre en el navegador)">↗</span>' : ""}${s.clase === "nav-act" ? '<span class="nueva-act">Nueva</span>' : ""}</a>`;
+  }).join("");
+  $("#tabbar").innerHTML = TABBAR.map((id) => SECCIONES.find((s) => s.id === id)).map((s) => `
     <a href="${s.ruta}" class="${s.id === activa ? "activo" : ""}">${ico(s.icono)}${s.nombre}</a>`).join("");
 }
 
@@ -259,6 +319,7 @@ async function enrutar() {
   window.scrollTo(0, 0);
   limpiarExamen();  // detiene relojes y atajos de un test anterior (practica.js)
   estadoIA();       // el aviso de «IA sin servicio» se actualiza al cambiar de pantalla
+  pintarOpMenu();   // la oposición elegida, arriba del menú
   try {
     if (h.startsWith("#/c/")) return await vistaConvocatoria(decodeURIComponent(h.slice(4)));
     oposicionActiva().then((id) => { if (!location.hash.startsWith("#/c/")) ponerColorOp(id); }).catch(() => {});
@@ -300,7 +361,11 @@ async function enrutar() {
 async function vistaInicio(activa) {
   pintarNav(activa);
   cabecera(`<b>Inicio</b>`);
-  const [lista, miActiva] = await Promise.all([api("/api/convocatorias"), oposicionActiva()]);
+  let [lista, miActiva] = await Promise.all([api("/api/convocatorias"), oposicionActiva()]);
+  lista = ordenarOps(lista);   // nº 1 = examen más próximo
+  // Sin convocatorias, subir las bases va arriba; con alguna, primero tus oposiciones y la subida al final.
+  // (Los atajos a Notebook, Escuchar, Buscar… están en el menú, agrupados.)
+  const subida = `<div class="seccion" id="subida">${tarjetaSubida()}</div>`;
   $("#vista").innerHTML = `
     <div class="saludo">
       <h1>Tus oposiciones</h1>
@@ -313,22 +378,18 @@ async function vistaInicio(activa) {
     <div class="seccion" id="avisoBuscador" hidden></div>
     <div class="seccion" id="pendientesInicio" data-abierto></div>
     <div class="seccion" id="copiasConv"></div>
-    <div class="seccion" id="subida">${tarjetaSubida()}</div>
+    ${lista.length ? "" : subida}
 
     <div class="seccion" data-abierto>
-      <div class="titulo"><h2>Convocatorias</h2><span class="muted">${lista.length || ""}</span>
-        <span class="acciones"><a href="#/notebook" class="btn btn-fantasma">${ico("libro")}Gemini Notebook</a>
-        <a href="#/escuchar" class="btn btn-fantasma">${ico("auriculares")}Escuchar los temas</a>
-        <a href="#/buscar" class="btn btn-fantasma">${ico("buscar")}Buscar oposiciones</a>
-        <a href="#/historial" class="btn btn-fantasma">${ico("calendario")}Mis oposiciones</a>
-        <a href="#/ayuda" class="btn btn-fantasma">${ico("ayuda")}Ayuda</a></span></div>
-      ${lista.length ? `<div class="rejilla">${lista.map((c) => tarjetaConvocatoria(c, c.id === miActiva)).join("")}</div>` : `
+      <div class="titulo"><h2>Convocatorias</h2><span class="muted">${lista.length || ""}</span></div>
+      ${lista.length ? `<div class="rejilla">${lista.map((c, i) => tarjetaConvocatoria(c, c.id === miActiva, i + 1)).join("")}</div>` : `
         <div class="tarjeta vacio">
           <div class="ico">${ico("archivo")}</div>
           <b>Aún no hay ninguna convocatoria</b>
           Sube el PDF de las bases para empezar.
         </div>`}
-    </div>`;
+    </div>
+    ${lista.length ? subida : ""}`;
   activarSubida();
   avisarCopias(lista, miActiva);
   pintarAnimo();
@@ -391,9 +452,10 @@ async function avisoBuscador() {
   caja.hidden = false;
 }
 
-function tarjetaConvocatoria(c, activa = false) {
+function tarjetaConvocatoria(c, activa = false, n = 0) {
   return `
-    <a class="tarjeta conv ${activa ? "activa" : ""}" href="#/c/${encodeURIComponent(c.id)}" style="--op:${colorOp(c.id)}">
+    <a class="tarjeta conv ${activa ? "activa" : ""}" href="#/c/${encodeURIComponent(c.id)}" style="--op:${colorOp(c.id)};--opm:${colorOp(c.id)}">
+      ${n ? `<span class="op-num" title="Oposición ${n}">${n}</span>` : ""}
       ${activa ? `<span class="chip verde marca-activa">${ico("diana")}La que estás preparando</span>` : ""}
       <div class="org">${esc(c.organismo || "Convocatoria")}</div>
       <h3>${esc(c.titulo)}</h3>
@@ -589,6 +651,7 @@ async function vistaConvocatoria(id) {
     oposicionActiva(),
     api("/api/convocatorias"),
   ]);
+  if (activa && activa !== id) pintarNav("inicio");   // «Temario» del menú es solo el de la oposición elegida
   const deActiva = lista.find((x) => x.id === activa);
   cabecera(
     `<a href="#/">Inicio</a>${ico("flecha")}<b>${esc(c.organismo || c.titulo)}</b>`,
@@ -639,22 +702,6 @@ async function vistaConvocatoria(id) {
       <div class="tarjeta kpi"><div class="v">${conPenal ? penalizacionCorta(conPenal).split(" ")[0] : "0"}</div><div class="l">Penalización por fallo</div></div>
     </div>
 
-    <section class="seccion">
-      <div class="titulo"><h2>Cómo es el examen</h2></div>
-      <div class="pruebas">${c.pruebas.map((p, i) => tarjetaPrueba(p, i)).join("")}</div>
-    </section>
-
-    ${c.observaciones.length ? `
-    <section class="seccion">
-      <div class="titulo"><h2>Claves de la convocatoria</h2></div>
-      <div class="tarjeta notas"><ul>${c.observaciones.map((o) => `<li>${ico("info")}<span>${esc(o)}</span></li>`).join("")}</ul></div>
-    </section>` : ""}
-
-    <section class="seccion tarjeta pad" id="participacion"></section>
-    <section class="seccion tarjeta pad" id="deNotebook"></section>
-    <section class="seccion tarjeta pad" id="escuchar"></section>
-    <section class="seccion tarjeta pad" id="examenesReales"></section>
-
     <section class="seccion" id="temario" data-abierto>
       <div class="titulo"><h2>Temario</h2><span class="muted">${c.temas.length} temas</span></div>
       <div class="herramientas">
@@ -671,7 +718,24 @@ async function vistaConvocatoria(id) {
         </div>
         <div id="resTemario"></div>
       </details>
-    </section>`;
+    </section>
+
+    <section class="seccion tarjeta pad" id="examenesReales"></section>
+    <section class="seccion tarjeta pad" id="escuchar"></section>
+    <section class="seccion tarjeta pad" id="deNotebook"></section>
+
+    <section class="seccion">
+      <div class="titulo"><h2>Cómo es el examen</h2></div>
+      <div class="pruebas">${c.pruebas.map((p, i) => tarjetaPrueba(p, i)).join("")}</div>
+    </section>
+
+    ${c.observaciones.length ? `
+    <section class="seccion">
+      <div class="titulo"><h2>Claves de la convocatoria</h2></div>
+      <div class="tarjeta notas"><ul>${c.observaciones.map((o) => `<li>${ico("info")}<span>${esc(o)}</span></li>`).join("")}</ul></div>
+    </section>` : ""}
+
+    <section class="seccion tarjeta pad" id="participacion"></section>`;
 
   const pintarTemas = () => {
     const q = ($("#filtro").value || "").toLowerCase().trim();
@@ -1176,7 +1240,7 @@ async function vistaAjustes(modo = "ajustes") {
       <a class="tarjeta seccion enlace-seccion" href="#/ia">${ico("llave")}<span><b>Inteligencia artificial</b>
         <span class="muted small">Tus claves y si funcionan</span></span>
         <span class="chip ${activa ? "verde" : "ambar"}">${activa ? "Activa: " + esc(activa) : "Sin configurar"}</span>${ico("flecha")}</a>
-      ${plegable("pl-aspecto", "ojo", "Aspecto", ASP[ASPECTO.aspecto] || "Clásico", `
+      ${plegable("pl-aspecto", "ojo", "Aspecto", resumenAspecto(), `
         <div class="opciones-aspecto">
           <button type="button" class="op-aspecto ${ASPECTO.aspecto === "clasico" ? "sel" : ""}" data-aspecto="clasico">
             <span class="muestra clasico"><i></i><i></i><i></i></span><b>Clásico</b><span class="small muted">Sobrio, el de siempre</span></button>
@@ -1184,7 +1248,12 @@ async function vistaAjustes(modo = "ajustes") {
             <span class="muestra colorido"><i></i><i></i><i></i></span><b>Colorido</b><span class="small muted">Cada oposición con su color</span></button>
           <button type="button" class="op-aspecto ${ASPECTO.aspecto === "vivo" ? "sel" : ""}" data-aspecto="vivo">
             <span class="muestra vivo"><i></i><i></i><i></i><i></i></span><b>Muy visible</b><span class="small muted">Botones grandes y de colores</span></button>
-        </div>`)}
+        </div>
+        <div class="tam-letra"><b>Tamaño de la letra</b>
+          <div class="seg-letra" role="radiogroup" aria-label="Tamaño de la letra">${Object.entries(LETRAS).map(([k, t], i) =>
+            `<button type="button" class="${ASPECTO.letra === k ? "sel" : ""}" data-letra="${k}" role="radio" aria-checked="${ASPECTO.letra === k}">
+              <span class="aa" style="font-size:${[1, 1.2, 1.4][i]}em">Aa</span>${t}</button>`).join("")}</div>
+          <span class="small muted">Agranda toda la app (textos y botones). Útil en tablets y móviles.</span></div>`)}
       <div id="modoAudio"></div>
       ${conexion}
       <section class="tarjeta seccion fila-act" id="actualizaciones"></section>
@@ -1201,8 +1270,15 @@ async function vistaAjustes(modo = "ajustes") {
       try {
         await guardarAspecto({ aspecto: b.dataset.aspecto });
         document.querySelectorAll("[data-aspecto]").forEach((x) => x.classList.toggle("sel", x === b));
-        $("#pl-aspecto summary .res").textContent = ASP[b.dataset.aspecto];
+        $("#pl-aspecto summary .res").textContent = resumenAspecto();
         oposicionActiva().then(ponerColorOp).catch(() => {});
+      } catch (e) { alert(e.message); }
+    }));
+    document.querySelectorAll("[data-letra]").forEach((b) => (b.onclick = async () => {
+      try {
+        await guardarAspecto({ letra: b.dataset.letra });
+        document.querySelectorAll("[data-letra]").forEach((x) => { x.classList.toggle("sel", x === b); x.setAttribute("aria-checked", x === b); });
+        $("#pl-aspecto summary .res").textContent = resumenAspecto();
       } catch (e) { alert(e.message); }
     }));
     $("#ahorroGemini") && ($("#ahorroGemini").onchange = async (e) => {

@@ -9,7 +9,7 @@ const COLORES_PDF = { amarillo: "#fde047", verde: "#86efac", azul: "#93c5fd", ro
 let _pdfjs = null;
 async function cargarPdfjs() {
   if (!_pdfjs) {
-    _pdfjs = await import("./static/pdfjs.min.js");
+    _pdfjs = await import("./pdfjs.min.js");
     _pdfjs.GlobalWorkerOptions.workerSrc = "./static/pdfjs.worker.min.js";
   }
   return _pdfjs;
