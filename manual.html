@@ -59,6 +59,27 @@
     header.cab .acciones { margin-left: 0; }
   }
   @media print { nav.indice, .arriba, header.cab .acciones { display: none; } .marco { display: block; } figure { break-inside: avoid; } }
+  details.ind { border: 0; padding: 0; margin: 0; background: none; }
+  details.ind > summary { list-style: none; cursor: default; display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+  nav.indice details.ind > summary b { display: inline; margin: 0; }
+  details.ind > summary::-webkit-details-marker { display: none; }
+  details.ind .n-ind { display: none; color: var(--m); font-weight: 400; }
+  @media (max-width: 860px) {
+    details.ind > summary { cursor: pointer; padding: 4px 0; }
+    details.ind > summary::before { content: "▸"; } details.ind[open] > summary::before { content: "▾"; }
+    details.ind .n-ind { display: inline; }
+  }
+  .buscador { margin-bottom: 12px; }
+  .buscador input { width: 100%; padding: 9px 11px; font: inherit; border: 1px solid var(--b); border-radius: 10px; background: var(--fondo); color: var(--t); }
+  .buscador input:focus { outline: 2px solid var(--p); outline-offset: 1px; }
+  #resultados { margin-top: 6px; }
+  #resultados a { display: block; padding: 6px 8px; border-radius: 8px; text-decoration: none; color: var(--t); border: 1px solid transparent; }
+  #resultados a:hover, #resultados a:focus { border-color: var(--p); }
+  #resultados a small { display: block; color: var(--m); font-size: .82rem; }
+  #resultados .vacio { color: var(--m); font-size: .88rem; padding: 4px 2px; }
+  mark { background: #fde68a; color: #14182a; border-radius: 3px; padding: 0 1px; }
+  .encontrado { outline: 3px solid #f59e0b; outline-offset: 4px; border-radius: 6px; transition: outline-color 1.5s; }
+  @media print { .buscador { display: none; } }
 </style>
 </head>
 <body id="arriba">
@@ -73,7 +94,11 @@
   </header>
 
   <nav class="indice" aria-label="Índice">
-    <b>Índice</b>
+    <div class="buscador" role="search">
+      <input id="buscar" type="search" placeholder="🔍 Buscar en el manual…" aria-label="Buscar en el manual" autocomplete="off">
+      <div id="resultados" aria-live="polite"></div>
+    </div>
+    <details class="ind" id="indice" open><summary><b>Índice</b> <span class="n-ind">(21 apartados)</span></summary>
     <ol>
       <li><a href="#que-es">Qué es y qué necesitas</a></li>
       <li><a href="#empezar">Instalar y primer uso</a></li>
@@ -91,11 +116,13 @@
       <li><a href="#buscar">Buscar oposiciones</a></li>
       <li><a href="#ia">La IA y sus claves</a></li>
       <li><a href="#ajustes">Ajustes</a></li>
+      <li><a href="#actualizar">Actualizar la app</a></li>
       <li><a href="#movil">PC y móvil</a></li>
       <li><a href="#privacidad">Tus datos</a></li>
       <li><a href="#problemas">Problemas frecuentes</a></li>
       <li><a href="#ayuda">Ayuda y contacto</a></li>
     </ol>
+    </details>
   </nav>
 
   <main>
@@ -128,7 +155,7 @@
         <li><b>Android</b>: descarga <code>Oposiciones.apk</code> desde el móvil, ábrelo, permite «instalar apps de esta fuente» y pulsa <span class="boton">Instalar</span>.</li>
         <li><b>PC</b>: descarga <code>Oposiciones.zip</code>, extráelo en una carpeta fija (por ejemplo <code>C:\SimulaOpo</code>) y haz doble clic en <code>instalar.bat</code>. Aparece el icono <b>Oposiciones</b> en el escritorio.</li>
         <li>Al abrirla por primera vez, escribe tu <b>nombre y correo</b> para pedir acceso. Cuando el autor lo aprueba, la app se abre sola.</li>
-        <li>Pon tu clave de la IA en <b>Ajustes › IA</b> (la app explica cómo conseguirla).</li>
+        <li>Pon tu clave de la IA en <b>Inteligencia artificial</b> (en el menú; la app explica cómo conseguirla, con dibujos paso a paso).</li>
         <li>Sube las bases de tu oposición en <b>Inicio</b>. ¡Listo!</li>
       </ol>
     </section>
@@ -151,11 +178,15 @@
         <tr><td>Progreso</td><td>¿Estoy preparado? Nota estimada, plan de repaso, nivel por tema y constancia.</td></tr>
         <tr><td>Escuchar</td><td>Los temas en audio, como un pódcast.</td></tr>
         <tr><td>Gemini Notebook</td><td>Llevar tus apuntes a Gemini Notebook (de Google) y traer de vuelta guías y resúmenes.</td></tr>
+        <tr><td>Exámenes de otros años</td><td>Atajo a los exámenes reales de tu oposición: importarlos y hacerlos.</td></tr>
         <tr><td>Mis oposiciones</td><td>Todas tus convocatorias e historial de resultados.</td></tr>
         <tr><td>Buscar oposiciones</td><td>Convocatorias nuevas en los boletines oficiales.</td></tr>
-        <tr><td>Ajustes</td><td>Clave de la IA, aspecto, nivel de los apuntes y audios, actualizaciones y tu registro.</td></tr>
-        <tr><td>Ayuda</td><td>Buscador «¿Qué quieres hacer?» que te lleva al sitio, la guía y escribir al autor.</td></tr>
+        <tr><td>Inteligencia artificial</td><td>Tus claves de la IA, si funcionan, y «Comprobar conexión».</td></tr>
+        <tr><td>Ajustes</td><td>Aspecto, nivel de los apuntes y audios, actualizaciones y tu registro.</td></tr>
+        <tr><td>Ayuda</td><td>Buscador «¿Qué quieres hacer?» que te lleva al sitio y la guía.</td></tr>
+        <tr><td>Escribir al autor</td><td>Mándale una duda, un fallo o una idea.</td></tr>
       </table>
+      <p>Cuando hay una <b>versión nueva</b>, arriba del menú aparece <b>«Actualizar la app»</b> en rojo y destellando: púlsalo para actualizar.</p>
       <p>Arriba a la derecha está el botón de <b>apagar</b> (cerrar la app) y, en Android, minimizarla.</p>
     </section>
 
@@ -390,7 +421,7 @@
       <h2>15. La IA y sus claves</h2>
       <div class="aviso"><b>Importante: SimulaOpo depende de la IA que tú tengas o actives, gratuita o de pago.</b> La app no trae IA propia: usa la de otras empresas (Google, Groq, OpenRouter o Anthropic) con tu clave. Con la modalidad gratuita hay límites por minuto y por día; con una de pago, la contratas y la pagas tú a esa empresa. Esa IA, sus límites y su precio <b>no dependen del autor</b>: la empresa puede cambiarlos o retirar el servicio cuando quiera.</div>
       <p><b>Qué funciona sin ninguna IA:</b> buscar convocatorias y seguirlas, y con las oposiciones que ya tengas, practicar con tu banco de preguntas y con los exámenes ya añadidos, leer el texto y el PDF del BOE de cada tema, añadir tus apuntes, escuchar los audios ya hechos y ver tu progreso. <b>Sin IA no se puede añadir ninguna oposición nueva</b> ni preparar apuntes, tests o audios nuevos.</p>
-      <p>La app usa una IA para analizar las bases, preparar apuntes, redactar preguntas y hacer audios. Funciona con <b>claves</b> (gratuitas o de pago) que pones tú en <b>Ajustes › IA</b> (<span class="boton">Añadir</span> o <span class="boton">Cambiar</span>; ahí mismo explica cómo conseguir cada una).</p>
+      <p>La app usa una IA para analizar las bases, preparar apuntes, redactar preguntas y hacer audios. Funciona con <b>claves</b> (gratuitas o de pago) que pones tú en <b>Inteligencia artificial</b>, en el menú (<span class="boton">Añadir</span> o <span class="boton">Cambiar</span>; ahí mismo explica cómo conseguir cada una, y la de Gemini con una guía con dibujos).</p>
       <table>
         <tr><th>IA</th><th>Dónde se consigue</th><th>Notas</th></tr>
         <tr><td><b>Gemini</b> (Google) — la principal</td><td><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></td><td>Gratis. Lee PDF (necesaria para analizar las bases) y hace los audios. Tiene un límite por minuto y por día.</td></tr>
@@ -404,9 +435,8 @@
     <!-- 16 -->
     <section id="ajustes">
       <h2>16. Ajustes</h2>
-      <p>Los apartados están plegados: pulsa uno para verlo.</p>
+      <p>Los apartados están plegados: pulsa uno para verlo. Las claves de la IA y <span class="boton">Comprobar conexión</span> tienen su propia pantalla: <b>Inteligencia artificial</b>, en el menú (también hay un enlace arriba de Ajustes).</p>
       <ul>
-        <li><b>IA</b>: tus claves y cuál manda. <span class="boton">Comprobar conexión</span> dice qué servicio bloquea tu red, si alguno.</li>
         <li><b>Aspecto</b>: <b>Clásico</b> o <b>Colorido</b> (cada oposición con su color, cada sección del menú con el suyo). Se cambia cuando quieras sin perder nada.</li>
         <li><b>Audios de los temas</b>: automático o con Gemini Notebook, y el <b>nivel</b> de apuntes y audios (Texto del BOE, Esquema, Resumen fiel o Explicado).</li>
         <li><b>Actualizaciones</b>: <span class="boton">Buscar actualizaciones</span> y, si hay, <span class="boton">Actualizar ahora</span>. No se pierde nada. En Android, la primera vez hay que permitir que Oposiciones instale apps.</li>
@@ -415,8 +445,30 @@
     </section>
 
     <!-- 17 -->
+    <section id="actualizar">
+      <h2>17. Actualizar la app</h2>
+      <p>El autor publica mejoras a menudo. Actualizar es gratis, tarda un minuto y <b>no se pierde nada</b>: tus oposiciones, tests, apuntes, audios y claves se quedan como estaban.</p>
+      <h3>Cómo sabes que hay una versión nueva</h3>
+      <ul>
+        <li>Arriba del menú de la izquierda aparece <b>«Actualizar la app»</b> en rojo y destellando (desde la versión 1.9.43 del PC / 1.6.34 de Android).</li>
+        <li>Arriba de la pantalla sale una barra: «Hay una versión nueva» con <span class="boton">Ver novedades</span>.</li>
+        <li>En <b>Ajustes › Actualizaciones</b> la línea se pone en rojo y dice qué versión tienes y cuál hay.</li>
+      </ul>
+      <p>La app lo mira al abrirse y, con la app abierta, cada hora. Para mirarlo en el momento: Ajustes › <span class="boton">Buscar actualizaciones</span>.</p>
+      <h3>Cómo se actualiza</h3>
+      <ol>
+        <li>Pulsa <b>«Actualizar la app»</b> en el menú (o ve a Ajustes › Actualizaciones).</li>
+        <li>Pulsa <span class="boton">Actualizar ahora</span>.</li>
+        <li><b>PC</b>: la app descarga la versión nueva, comprueba que es la auténtica del autor, guarda una copia de la anterior y se reinicia sola. Espera a que se vuelva a abrir.</li>
+        <li><b>Android</b>: se descarga la versión nueva y el móvil pregunta si quieres instalarla: pulsa <span class="boton">Instalar</span>. La primera vez Android pide permitir que <b>Oposiciones instale apps</b>: acéptalo y vuelve atrás.</li>
+      </ol>
+      <div class="nota">Para ver qué versión tienes: Ajustes › Actualizaciones.</div>
+      <div class="aviso"><b>Versiones muy antiguas</b> (por ejemplo, Android 1.0): puede que no sepan actualizarse solas. Instala encima la última desde la <a href="instalar.html">página de instalación</a>; tus datos se conservan.</div>
+    </section>
+
+    <!-- 18 -->
     <section id="movil">
-      <h2>17. PC y móvil</h2>
+      <h2>18. PC y móvil</h2>
       <p>La app de <b>Android</b> funciona entera en el móvil: no necesita el PC. La del <b>PC</b> es independiente: lo que hagas en una no aparece en la otra.</p>
       <h3>Usar la app del PC desde el móvil, el iPhone o el iPad</h3>
       <ol>
@@ -427,9 +479,9 @@
       <p><b>Fuera de casa</b>: instala <a href="https://tailscale.com/download" target="_blank" rel="noopener">Tailscale</a> (gratis) en el PC y en el móvil con la misma cuenta. En «Usar en el móvil» saldrá la dirección «Fuera de casa». Es una red privada entre tus aparatos; la app no queda abierta a internet. El PC tiene que seguir encendido.</p>
     </section>
 
-    <!-- 18 -->
+    <!-- 19 -->
     <section id="privacidad">
-      <h2>18. Tus datos y privacidad</h2>
+      <h2>19. Tus datos y privacidad</h2>
       <ul>
         <li>Tus convocatorias, tests, notas, apuntes, audios y tu clave de la IA se guardan <b>solo en tu aparato</b>. En Android, si desinstalas la app, se borran.</li>
         <li>Al autor solo le llegan: tu nombre y correo, la versión de la app, la fecha de último uso, <b>cuántas</b> oposiciones y tests tienes (solo las cifras, nunca cuáles), un código cifrado del aparato que impide copiar la licencia y los mensajes que le escribas.</li>
@@ -441,12 +493,12 @@
       </ul>
     </section>
 
-    <!-- 19 -->
+    <!-- 20 -->
     <section id="problemas">
-      <h2>19. Problemas frecuentes</h2>
-      <details><summary>«Falta la clave de la IA»</summary><p>Ajustes › IA › pega la clave › <span class="boton">Guardar y comprobar</span>.</p></details>
+      <h2>20. Problemas frecuentes</h2>
+      <details><summary>«Falta la clave de la IA»</summary><p>Menú › Inteligencia artificial › Gemini › <span class="boton">Añadir</span> › pega la clave › <span class="boton">Guardar y comprobar</span>. Si no sabes sacarla, ahí está la guía con dibujos.</p></details>
       <details><summary>La clave no se comprueba o dice «sin conexión» aunque hay internet</summary>
-        <p>Ajustes › <span class="boton">Comprobar conexión</span> dice qué servicio bloquea la red y qué hacer. Casi siempre es el DNS privado <code>dns.google</code> del aparato, o el control parental o filtro del router. Con los datos del móvil suele funcionar.</p></details>
+        <p>Inteligencia artificial › <span class="boton">Comprobar conexión</span> dice qué servicio bloquea la red y qué hacer. Lo más frecuente es el router: un <b>IPv6 mal configurado</b> (la app ya lo esquiva desde la versión 1.9.42 / 1.6.33: actualiza), el control parental o un filtro, o el DNS privado del aparato. Con los datos del móvil suele funcionar, y basta con guardar la clave una vez.</p></details>
       <details><summary>«Límite de uso de Gemini»</summary><p>La versión gratuita limita por minuto y por día: espera unos minutos. Con una segunda clave (Groq) la app sigue sola mientras.</p></details>
       <details><summary>El análisis de las bases falla o no saca el temario</summary>
         <p>Comprueba que el PDF tiene texto (no es una foto escaneada). Si el temario va en un anexo aparte, añádelo con «¿El temario está en otro PDF? Añadirlo».</p></details>
@@ -458,9 +510,9 @@
       <details><summary>No me deja instalarla</summary><p>Mira la <a href="instalar.html">guía de instalación</a>: tiene la solución para Play Protect, Samsung, Xiaomi, SmartScreen, antivirus y más.</p></details>
     </section>
 
-    <!-- 20 -->
+    <!-- 21 -->
     <section id="ayuda">
-      <h2>20. Ayuda dentro de la app y contacto</h2>
+      <h2>21. Ayuda dentro de la app y contacto</h2>
       <figure><img src="manual/ayuda.jpg" alt="Pantalla Ayuda con el buscador «¿Qué quieres hacer?» y la guía por apartados" loading="lazy" width="1075" height="751">
         <figcaption>Ayuda: escribe lo que quieres hacer y la app te lleva al sitio.</figcaption></figure>
       <ul>
@@ -475,5 +527,61 @@
   </main>
 </div>
 <a class="arriba" href="#arriba" aria-label="Volver arriba">↑</a>
+<script>
+/* Buscador del manual: busca sin tildes ni mayúsculas en párrafos, listas, tablas y «Problemas frecuentes»;
+   al pulsar un resultado, abre lo plegado, baja hasta él y lo resalta. Todo en el navegador: no se envía nada. */
+(() => {
+  const caja = document.getElementById("buscar"), res = document.getElementById("resultados");
+  const norma = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-\u2010\u2011]/g, "");   // «wifi» = «Wi-Fi»
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const bloques = [...document.querySelectorAll("main p, main li, main tr, main details, main h3, main .nota, main .aviso, main .bien, main figcaption")]
+    .filter((el) => !el.closest(".pie") && !(el.tagName !== "DETAILS" && el.closest("details")));
+  const datos = bloques.map((el) => {
+    const sec = el.closest("section");
+    const sum = el.tagName === "DETAILS" ? el.querySelector("summary") : null;   // «Título. Texto», no «TítuloTexto»
+    const crudo = sum ? sum.textContent + ". " + el.textContent.slice(sum.textContent.length) : el.textContent;
+    return { el, texto: crudo.replace(/\s+/g, " ").trim(), sec: sec ? sec.querySelector("h2").textContent : "" };
+  }).filter((d) => d.texto);
+  datos.forEach((d) => d.n = norma(d.texto));
+  const trozo = (d, palabras) => {
+    const i = Math.max(0, d.n.indexOf(palabras[0]) - 40);
+    let t = (i ? "…" : "") + d.texto.slice(i, i + 140) + (d.texto.length > i + 140 ? "…" : "");
+    let h = esc(t);
+    // Resaltar sin tildes ni guiones: «wifi» marca «Wi-Fi», «informacion» marca «información»
+    const TILDES = { a: "aáàä", e: "eéèë", i: "iíìï", o: "oóòö", u: "uúùü", n: "nñ" };
+    const patron = (w) => [...w].map((c) => (TILDES[c] ? "[" + TILDES[c] + "]" : c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("[-\u2010\u2011]?");
+    palabras.forEach((w) => { if (w.length > 1) h = h.replace(new RegExp("(" + patron(w) + ")", "gi"), "<mark>$1</mark>"); });
+    return h;
+  };
+  let lista = [];
+  const buscar = () => {
+    const q = norma(caja.value.trim());
+    if (q.length < 2) { res.innerHTML = ""; lista = []; return; }
+    const palabras = q.split(/\s+/).filter(Boolean);
+    lista = datos.filter((d) => palabras.every((w) => d.n.includes(w))).slice(0, 12);
+    res.innerHTML = lista.length
+      ? lista.map((d, i) => `<a href="#" data-i="${i}">${trozo(d, palabras)}<small>${esc(d.sec)}</small></a>`).join("")
+      : `<div class="vacio">No aparece «${esc(caja.value.trim())}». Prueba con otra palabra (por ejemplo «clave», «wifi», «borrar»).</div>`;
+  };
+  // En el móvil y la tablet en vertical el índice (21 apartados) va plegado: el buscador queda siempre a la vista
+  if (matchMedia("(max-width: 860px)").matches) document.getElementById("indice").open = false;
+  document.querySelectorAll("#indice a").forEach((a) => a.addEventListener("click", () => {
+    if (matchMedia("(max-width: 860px)").matches) document.getElementById("indice").open = false; }));
+  caja.addEventListener("input", buscar);
+  caja.addEventListener("keydown", (e) => { if (e.key === "Enter" && lista[0]) { e.preventDefault(); ir(lista[0]); } });
+  res.addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-i]"); if (!a) return;
+    e.preventDefault(); ir(lista[+a.dataset.i]);
+  });
+  function ir(d) {
+    let p = d.el.parentElement;
+    while (p) { if (p.tagName === "DETAILS") p.open = true; p = p.parentElement; }
+    if (d.el.tagName === "DETAILS") d.el.open = true;
+    d.el.scrollIntoView({ behavior: "smooth", block: "center" });
+    d.el.classList.add("encontrado");
+    setTimeout(() => d.el.classList.remove("encontrado"), 2500);
+  }
+})();
+</script>
 </body>
 </html>

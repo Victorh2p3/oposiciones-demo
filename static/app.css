@@ -974,3 +974,79 @@ details.plegable > summary .tit { flex: 1 1 auto; }   /* la flecha y el estado, 
 .aviso.msg-autor + .aviso.msg-autor { margin-top:10px; }
 .msg-autor-tx { white-space:pre-wrap; margin:6px 0 8px; color:var(--text, inherit); }
 .aviso.msg-autor .botones-fila { display:flex; gap:8px; flex-wrap:wrap; }
+
+/* Ajustes: enlace a la pantalla propia «Inteligencia artificial» (misma línea que los apartados plegados) */
+a.enlace-seccion { display: flex; align-items: center; gap: 10px; padding: 14px 16px; min-height: 52px; color: inherit; text-decoration: none; }
+a.enlace-seccion > span:first-of-type { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+a.enlace-seccion > .i:first-child { color: var(--primary); flex: none; width: 20px; height: 20px; }
+a.enlace-seccion > .i:last-child { flex: none; color: var(--muted); width: 16px; height: 16px; }
+a.enlace-seccion:hover { background: var(--surface-2); }
+@media (max-width: 520px) { a.enlace-seccion .chip { display: none; } }
+
+/* ===== Guía con dibujos de la clave de Gemini (guiaDibujosGemini en app.js) ===== */
+details.guia-dibujos { margin: 10px 0; border: 1px solid var(--border, #ddd); border-radius: 10px; background: var(--surface-2, #f6f7f9); }
+details.guia-dibujos > summary { cursor: pointer; padding: 10px 12px; font-weight: 600; display: flex; align-items: center; gap: 8px; color: var(--primary); }
+ol.pasos-guia { margin: 0; padding: 4px 12px 8px 30px; display: grid; gap: 14px; }
+ol.pasos-guia li p { margin: 6px 0 0; }
+svg.dibujo-guia { width: 100%; max-width: 420px; display: block; height: auto; }
+.dg-marco { fill: var(--surface, #fff); stroke: var(--border, #ccd); stroke-width: 1.5; }
+.dg-barra { fill: var(--surface-2, #eef0f4); }
+.dg-punto { fill: var(--muted, #99a); opacity: .5; }
+.dg-url { fill: var(--surface, #fff); stroke: var(--border, #ccd); }
+.dg-texto-url { font: 10.5px system-ui, sans-serif; fill: var(--muted, #667); }
+.dg-linea { fill: var(--muted, #99a); opacity: .28; }
+.dg-caja { fill: var(--surface-2, #f3f4f7); stroke: var(--border, #ccd); }
+.dg-campo { fill: var(--surface, #fff); stroke: var(--border, #bbc); }
+.dg-texto-campo { font: 10.5px system-ui, sans-serif; fill: var(--muted, #667); }
+.dg-boton { fill: #1a73e8; }
+.dg-texto-boton { font: bold 11px system-ui, sans-serif; fill: #fff; text-anchor: middle; }
+.dg-casilla { fill: #1a73e8; }
+.dg-check { fill: none; stroke: #fff; stroke-width: 2; }
+.dg-copiar { fill: none; stroke: #fff; stroke-width: 1.3; }
+.dg-texto-clave { font: 12px ui-monospace, monospace; fill: var(--text, #222); }
+.dg-texto-ok { font: bold 12px system-ui, sans-serif; fill: #1e8e3e; }
+.dg-marca { fill: #f29900; stroke: #fff; stroke-width: 2; }
+.dg-num { font: bold 12.5px system-ui, sans-serif; fill: #fff; text-anchor: middle; }
+.nota-guia { padding: 4px 12px 12px; font-size: .92em; }
+.nota-guia ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* ===== Menú: «Actualizar la app» solo si hay versión nueva, destellando (SECCIONES › nav-act) ===== */
+.nav a.nav-act { display: none; }
+html.hay-act .nav a.nav-act { display: flex; color: #fff; background: #dc2626; font-weight: 700; animation: destello-act 1.4s ease-in-out infinite; }
+html.hay-act .nav a.nav-act .i { stroke: #fff; }
+.nav a.nav-act .nueva-act { margin-left: auto; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  background: #fff; color: #dc2626; border-radius: 999px; padding: 1px 7px; }
+@keyframes destello-act { 0%, 100% { background: #dc2626; box-shadow: 0 0 0 0 rgba(220, 38, 38, .55); }
+  50% { background: #f87171; box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); } }
+@media (prefers-reduced-motion: reduce) { html.hay-act .nav a.nav-act { animation-duration: 3s; } }
+
+/* ===== Móvil y tablet (≤860 px, el menú lateral va plegado): aviso de versión nueva también en el botón ☰
+   y en «Ajustes» de la barra de abajo (el Colorido ya pone su propio punto en Ajustes) ===== */
+.btn-menu { position: relative; }
+html.hay-act .btn-menu::after, html.hay-act:not(.colorido) .tabbar a[href="#/ajustes"]::after {
+  content: ""; position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #dc2626;
+  box-shadow: 0 0 0 2px var(--surface, #fff); animation: punto-act 1.4s ease-in-out infinite; }
+html.hay-act .btn-menu::after { top: 4px; right: 4px; }
+html.hay-act:not(.colorido) .tabbar a[href="#/ajustes"] { position: relative; }
+html.hay-act:not(.colorido) .tabbar a[href="#/ajustes"]::after { top: 4px; left: calc(50% + 6px); }
+@keyframes punto-act { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { html.hay-act .btn-menu::after, html.hay-act .tabbar a::after { animation-duration: 3s; } }
+
+/* Guía con dibujos en el móvil: menos márgenes para que los dibujos se vean más grandes */
+@media (max-width: 520px) {
+  details.guia-dibujos { margin-left: -26px; margin-right: -26px; border-radius: 0; border-left: 0; border-right: 0; }
+  ol.pasos-guia { padding: 4px 10px 8px 26px; gap: 12px; }
+  ol.pasos-guia li svg.dibujo-guia { margin-left: -16px; width: calc(100% + 16px); }
+  svg.dibujo-guia { max-width: none; }
+}
+
+/* ===== Auditoría móvil (12-dic-2026), solo pantallas estrechas ===== */
+@media (max-width: 520px) {
+  /* Botón de la cabecera («Nuevo test»): en una línea y compacto, sin aplastar la ruta */
+  .cabecera .acciones .btn { white-space: nowrap; padding: 8px 12px; font-size: .9rem; }
+  /* Filas plegables: el título no se parte por culpa del resumen gris; el resumen cede sitio y se hace pequeño */
+  details.plegable > summary .tit:has(+ .res:not(:empty)) { flex: 1 0 auto; max-width: 62%; }
+  details.plegable > summary .res { flex: 0 1 auto; min-width: 0; font-size: .8rem; }
+  /* Inicio: con 3 cifras en 2 columnas, la tercera ocupa todo el ancho (no queda una sola a la izquierda) */
+  .cifras-animo > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

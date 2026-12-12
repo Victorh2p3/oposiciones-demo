@@ -147,22 +147,27 @@ async function pintarPendientes(convId, sel, compacto = false) {
 
 /* ----- Navegación ----- */
 const SECCIONES = [
+  // Solo se ve (destellando) si hay versión nueva: la clase html.hay-act la pone comprobarActualizacion
+  { id: "actualizar", ruta: "#/actualizar", nombre: "Actualizar la app", icono: "rayo", soloMenu: true, clase: "nav-act" },
   { id: "inicio", ruta: "#/", nombre: "Inicio", icono: "inicio" },
   { id: "temario", ruta: "#/temario", nombre: "Temario", icono: "libro" },
   { id: "practicar", ruta: "#/practicar", nombre: "Practicar", icono: "diana" },
   { id: "progreso", ruta: "#/progreso", nombre: "Progreso", icono: "grafico" },
   { id: "escuchar", ruta: "#/escuchar", nombre: "Escuchar", icono: "auriculares" },
   { id: "notebook", ruta: "#/notebook", nombre: "Gemini Notebook", icono: "libro", soloMenu: true },
+  { id: "examenes", ruta: "#/examenes", nombre: "Exámenes de otros años", icono: "archivo", soloMenu: true },
   { id: "historial", ruta: "#/historial", nombre: "Mis oposiciones", icono: "calendario", soloMenu: true },
   { id: "buscador", ruta: "#/buscar", nombre: "Buscar oposiciones", icono: "buscar", soloMenu: true },
+  { id: "ia", ruta: "#/ia", nombre: "Inteligencia artificial", icono: "llave", soloMenu: true },
   { id: "ajustes", ruta: "#/ajustes", nombre: "Ajustes", icono: "ajustes" },
   { id: "ayuda", ruta: "#/ayuda", nombre: "Ayuda", icono: "ayuda", soloMenu: true },
+  { id: "autor", ruta: "#/escribir", nombre: "Escribir al autor", icono: "carta", soloMenu: true },
 ];
 
 function pintarNav(activa) {
   $("#nav").innerHTML = SECCIONES.map((s) => `
-    <a href="${s.ruta}" class="${s.id === activa ? "activo" : ""}">${ico(s.icono)}${s.nombre}
-      ${s.pronto ? '<span class="pronto">Pronto</span>' : ""}</a>`).join("");
+    <a href="${s.ruta}" class="${s.id === activa ? "activo" : ""} ${s.clase || ""}">${ico(s.icono)}${s.nombre}
+      ${s.pronto ? '<span class="pronto">Pronto</span>' : ""}${s.clase === "nav-act" ? '<span class="nueva-act">Nueva</span>' : ""}</a>`).join("");
   $("#tabbar").innerHTML = SECCIONES.filter((s) => !s.soloMenu).map((s) => `
     <a href="${s.ruta}" class="${s.id === activa ? "activo" : ""}">${ico(s.icono)}${s.nombre}</a>`).join("");
 }
@@ -276,6 +281,11 @@ async function enrutar() {
       return;
     }
     if (h === "#/ajustes") return await vistaAjustes();
+    if (h === "#/ia") return await vistaAjustes("ia");
+    // Atajos del menú a un apartado de otra pantalla (lo abren y lo señalan; «atrás» no vuelve a saltar)
+    if (h === "#/examenes") return await llevarA("examenes", true);
+    if (h === "#/escribir") return await llevarA("autor", true);
+    if (h === "#/actualizar") return await llevarA("actualizar", true);
     if (h === "#/historial") return await vistaHistorial();
     if (h === "#/buscar") return await vistaBuscador();
     if (h === "#/ayuda") return await vistaAyuda();
@@ -361,7 +371,7 @@ async function avisoSinIA() {
   caja.innerHTML = `<div class="aviso aviso-ambar sin-ia">${ico("alerta")}<div>
     <b>Aún no tienes ninguna IA: sin ella la app casi no funciona</b>
     <p>SimulaOpo depende de <b>la IA que tú tengas o actives, gratuita o de pago</b>: para añadir una oposición y preparar el temario, los apuntes y los tests hace falta la clave de una IA de otra empresa (por ejemplo, Gemini de Google, que tiene modalidad gratuita). Esa IA, sus límites y su precio <b>no dependen del autor</b>.</p>
-    <div class="botones-fila"><a class="btn btn-primario btn-peq" href="#/ajustes">Poner la clave (gratis)</a></div>
+    <div class="botones-fila"><a class="btn btn-primario btn-peq" href="#/ia">Poner la clave (gratis)</a></div>
     <details><summary>Qué funciona sin IA</summary>${textoSinIA()}</details></div></div>`;
   caja.hidden = false;
 }
@@ -1018,12 +1028,66 @@ async function pintarModoAudio() {
   }));
 }
 
+/* Guía con dibujos para sacar la clave de Gemini (dibujos propios y esquemáticos: no son capturas de Google,
+   cuyas pantallas cambian a menudo; los nombres de los botones se dan en inglés y en español) */
+function guiaDibujosGemini() {
+  const marco = (url, dentro) => `<svg class="dibujo-guia" viewBox="0 0 320 170" role="img" aria-hidden="true">
+    <rect x="1" y="1" width="318" height="168" rx="10" class="dg-marco"/>
+    <rect x="1" y="1" width="318" height="26" rx="10" class="dg-barra"/><rect x="1" y="17" width="318" height="10" class="dg-barra"/>
+    <circle cx="14" cy="14" r="3.5" class="dg-punto"/><circle cx="25" cy="14" r="3.5" class="dg-punto"/>
+    <rect x="38" y="6" width="270" height="16" rx="8" class="dg-url"/><text x="48" y="18.5" class="dg-texto-url">${url}</text>
+    ${dentro}</svg>`;
+  const marca = (x, y, n) => `<circle cx="${x}" cy="${y}" r="11" class="dg-marca"/><text x="${x}" y="${y + 4}" class="dg-num">${n}</text>`;
+  const linea = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="7" rx="3.5" class="dg-linea"/>`;
+  const pasos = [
+    [marco("aistudio.google.com/apikey", `${linea(20, 44, 120)}${linea(20, 58, 200)}
+       <rect x="95" y="80" width="130" height="64" rx="8" class="dg-caja"/><circle cx="160" cy="98" r="9" class="dg-linea"/>
+       ${linea(118, 114, 84)}<rect x="118" y="124" width="84" height="16" rx="8" class="dg-boton"/>
+       <text x="160" y="136" class="dg-texto-boton">Siguiente</text>${marca(240, 112, 1)}`),
+     `Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> en el navegador y entra con tu <b>cuenta de Google</b> (la de Gmail). Mejor en el ordenador; en el móvil también vale.`],
+    [marco("aistudio.google.com", `<rect x="40" y="38" width="240" height="120" rx="8" class="dg-caja"/>${linea(60, 52, 150)}
+       ${linea(60, 68, 190)}${linea(60, 80, 170)}<rect x="60" y="100" width="12" height="12" rx="2" class="dg-casilla"/>
+       <path d="M62 106 l3 3 l6 -7" class="dg-check"/>${linea(80, 103, 150)}
+       <rect x="184" y="126" width="84" height="20" rx="10" class="dg-boton"/><text x="226" y="140" class="dg-texto-boton">Aceptar</text>
+       ${marca(46, 106, 2)}`),
+     `Solo la primera vez: sale un aviso con las <b>condiciones</b>. Marca la casilla y pulsa <b>«Continue» / «Acepto»</b>. Si pregunta el país, elige España.`],
+    [marco("aistudio.google.com/apikey", `${linea(20, 42, 90)}
+       <rect x="190" y="35" width="114" height="22" rx="11" class="dg-boton"/><text x="247" y="49.5" class="dg-texto-boton">Create API key</text>
+       <rect x="20" y="70" width="284" height="84" rx="8" class="dg-caja"/>${linea(36, 84, 110)}
+       <rect x="36" y="99" width="252" height="18" rx="4" class="dg-campo"/><text x="44" y="111.5" class="dg-texto-campo">Default Gemini Project ▾</text>
+       <rect x="202" y="127" width="86" height="20" rx="10" class="dg-boton"/><text x="245" y="141" class="dg-texto-boton">Create key</text>
+       ${marca(176, 46, 3)}`),
+     `Pulsa el botón <b>«Create API key» / «Crear clave de API»</b>. Si te pide un <b>proyecto</b>, deja el que salga (por ejemplo «Default Gemini Project») o pulsa «Create project»; ponle cualquier nombre y pulsa <b>«Create key»</b>.`],
+    [marco("aistudio.google.com/apikey", `${linea(20, 42, 90)}<rect x="20" y="60" width="284" height="40" rx="8" class="dg-caja"/>
+       <text x="34" y="85" class="dg-texto-clave">AIzaSy••••••••••••••••••Xk4</text>
+       <rect x="262" y="70" width="28" height="20" rx="5" class="dg-boton"/>
+       <rect x="270" y="75" width="9" height="11" rx="1.5" class="dg-copiar"/><rect x="273" y="78" width="9" height="11" rx="1.5" class="dg-copiar"/>
+       ${linea(20, 116, 220)}${linea(20, 130, 170)}${marca(246, 80, 4)}`),
+     `Aparece tu clave. Pulsa el botón de <b>copiar</b> que hay a su lado (si solo ves una lista, pulsa sobre la clave para abrirla). Empieza por <code>AIza</code> o <code>AQ.</code>`],
+    [marco("SimulaOpo · Inteligencia artificial", `<rect x="20" y="38" width="284" height="34" rx="8" class="dg-caja"/>${linea(32, 47, 90)}
+       <text x="32" y="65" class="dg-texto-ok">✓ Operativa</text>
+       <rect x="20" y="82" width="284" height="72" rx="8" class="dg-caja"/>
+       <rect x="32" y="91" width="260" height="20" rx="4" class="dg-campo"/><text x="40" y="105" class="dg-texto-campo">Pega aquí la clave</text>
+       <rect x="150" y="121" width="142" height="22" rx="11" class="dg-boton"/><text x="221" y="135.5" class="dg-texto-boton">Guardar y comprobar</text>
+       ${marca(136, 132, 5)}`),
+     `Vuelve aquí: <b>Gemini › Añadir</b>, pega la clave y pulsa <b>Guardar y comprobar</b>. Si sale <b>«Operativa»</b> en verde, ya está.`],
+  ];
+  return `<details class="guia-dibujos"><summary>${ico("ayuda")} Ver la guía con dibujos (5 pasos)</summary>
+    <ol class="pasos-guia">${pasos.map(([d, t]) => `<li>${d}<p>${t}</p></li>`).join("")}</ol>
+    <div class="nota-guia"><b>Si algo falla:</b><ul>
+      <li><b>No me deja crear la clave</b> o no se abre la página: usa una cuenta de Gmail <b>personal</b> y de <b>mayor de edad</b>. Las cuentas del colegio, instituto o empresa suelen tenerlo bloqueado.</li>
+      <li><b>«La clave no vale»</b>: cópiala otra vez entera con el botón de copiar (no a mano).</li>
+      <li><b>Se queda comprobando o falla por Wi-Fi y con datos sí</b>: pulsa <b>Comprobar conexión</b> (abajo en esta pantalla). Suele ser el router; mientras tanto, guarda la clave con los datos del móvil. Solo hace falta una vez.</li>
+    </ul></div></details>`;
+}
+
 /* Guía de cada IA: solo se ve al pulsar «Añadir» en esa IA (y plegada si ya tiene clave) */
 const GUIAS_IA = {
   gemini: { nombre: "Gemini (Google)", sub: "Gratis · la principal: voces, PDF y búsquedas", ej: "AIza… o AQ.…", guia: `
     <ol><li>Entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.</li>
       <li>Pulsa <b>«Create API key»</b> y cópiala. Empieza por <code>AIza</code> o <code>AQ.</code></li>
       <li>Pégala aquí abajo y pulsa <b>Guardar y comprobar</b>.</li></ol>
+    ${guiaDibujosGemini()}
     <p class="muted small">Gratis, con límite de usos por minuto y por día. No compartas tu clave con nadie.</p>` },
   groq: { nombre: "Groq", sub: "Gratis · tests y resúmenes", ej: "gsk_…", guia: `
     <ol><li>Entra en <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> con tu cuenta de Google (o tu correo).</li>
@@ -1044,9 +1108,11 @@ const GUIAS_IA = {
     <p class="muted small">Cada test o apunte gasta un poco de tu saldo. Claude no hace audios.</p>` },
 };
 
-async function vistaAjustes() {
-  pintarNav("ajustes");
-  cabecera(`<b>Ajustes</b>`);
+/* Ajustes y, con modo «ia», la pantalla propia «Inteligencia artificial» (menú): las claves y su estado, aparte */
+async function vistaAjustes(modo = "ajustes") {
+  const esIA = modo === "ia";
+  pintarNav(esIA ? "ia" : "ajustes");
+  cabecera(esIA ? `<b>Inteligencia artificial</b>` : `<b>Ajustes</b>`);
   let abiertaIA = null;   // la IA cuyo panel (guía + campo de la clave) está abierto
   const pintar = (d, aviso = "") => {
     const fila = (tipo) => {
@@ -1082,8 +1148,34 @@ async function vistaAjustes() {
     const hayClave = ["gemini", "groq", "openrouter", "anthropic"].some((t) => d[t]);
     const variasTexto = d.gemini && (d.groq || d.openrouter);
     const ASP = { clasico: "Clásico", colorido: "Colorido", vivo: "Muy visible" };
+    const conexion = plegable("pl-conexion", "rayo", "Comprobar conexión", "Si algo no conecta", `
+        <p class="muted small">Mira a qué servicios llega ${AQUI} y qué hacer. No se envía ningún dato tuyo.</p>
+        <div class="empezar" style="margin-top:10px">
+          <button class="btn btn-sec" id="btnConexion">${ico("buscar")}Comprobar conexión</button>
+          <span class="muted small" id="estadoConexion"></span>
+        </div>
+        <div id="resConexion"></div>`);
+    if (esIA) {
+      $("#vista").innerHTML = `
+      <div class="saludo"><h1>Inteligencia artificial</h1>
+        <p>SimulaOpo usa la IA que tú pongas (gratis o de pago) para preparar el temario, los apuntes y los tests.
+          <span class="chip ${activa ? "verde" : "ambar"}">${activa ? "Activa: " + esc(activa) : "Sin configurar"}</span></p></div>
+      <section class="tarjeta pad seccion" id="pl-ia">
+        ${aviso}
+        <div class="claves">${["gemini", "groq", "openrouter", "anthropic"].map(fila).join("")}</div>
+        ${variasTexto ? `<label class="ahorro-ia"><input type="checkbox" id="ahorroGemini" ${d.ahorrar_gemini !== false ? "checked" : ""}>
+          <span><b>Guardar Gemini para lo que solo hace ella</b><br><span class="muted small">Voces, PDF y búsquedas. Los tests y resúmenes,
+          primero con Groq u OpenRouter. Desmárcalo para que Gemini lo haga todo primero (tests más completos, pero gasta su cupo).</span></span></label>` : ""}
+        <p class="muted small" style="margin-top:10px">Las claves se guardan solo en ${AQUI}. Las IA son servicios de otras empresas: el autor no responde
+          de sus cortes, límites o costes (<a href="#/licencia">Condiciones de uso, punto 10</a>).</p>
+      </section>
+      ${conexion}`;
+    } else {
     $("#vista").innerHTML = `
       <div class="saludo"><h1>Ajustes</h1><p>Pulsa un apartado para verlo.</p></div>
+      <a class="tarjeta seccion enlace-seccion" href="#/ia">${ico("llave")}<span><b>Inteligencia artificial</b>
+        <span class="muted small">Tus claves y si funcionan</span></span>
+        <span class="chip ${activa ? "verde" : "ambar"}">${activa ? "Activa: " + esc(activa) : "Sin configurar"}</span>${ico("flecha")}</a>
       ${plegable("pl-aspecto", "ojo", "Aspecto", ASP[ASPECTO.aspecto] || "Clásico", `
         <div class="opciones-aspecto">
           <button type="button" class="op-aspecto ${ASPECTO.aspecto === "clasico" ? "sel" : ""}" data-aspecto="clasico">
@@ -1094,28 +1186,16 @@ async function vistaAjustes() {
             <span class="muestra vivo"><i></i><i></i><i></i><i></i></span><b>Muy visible</b><span class="small muted">Botones grandes y de colores</span></button>
         </div>`)}
       <div id="modoAudio"></div>
-      ${plegable("pl-ia", "llave", "Inteligencia artificial",
-        `<span class="chip ${activa ? "verde" : "ambar"}">${activa ? "Activa: " + activa : "Sin configurar"}</span>`, `
-        ${aviso}
-        <div class="claves">${["gemini", "groq", "openrouter", "anthropic"].map(fila).join("")}</div>
-        ${variasTexto ? `<label class="ahorro-ia"><input type="checkbox" id="ahorroGemini" ${d.ahorrar_gemini !== false ? "checked" : ""}>
-          <span><b>Guardar Gemini para lo que solo hace ella</b><br><span class="muted small">Voces, PDF y búsquedas. Los tests y resúmenes,
-          primero con Groq u OpenRouter. Desmárcalo para que Gemini lo haga todo primero (tests más completos, pero gasta su cupo).</span></span></label>` : ""}
-        <p class="muted small" style="margin-top:10px">Las claves se guardan solo en ${AQUI}. Las IA son servicios de otras empresas: el autor no responde
-          de sus cortes, límites o costes (<a href="#/licencia">Condiciones de uso, punto 10</a>).</p>`, !hayClave || !!aviso || !!abiertaIA)}
-      ${plegable("pl-conexion", "rayo", "Comprobar conexión", "Si algo no conecta", `
-        <p class="muted small">Mira a qué servicios llega ${AQUI} y qué hacer. No se envía ningún dato tuyo.</p>
-        <div class="empezar" style="margin-top:10px">
-          <button class="btn btn-sec" id="btnConexion">${ico("buscar")}Comprobar conexión</button>
-          <span class="muted small" id="estadoConexion"></span>
-        </div>
-        <div id="resConexion"></div>`)}
+      ${conexion}
       <section class="tarjeta seccion fila-act" id="actualizaciones"></section>
       <div id="registro"></div>`;
+    }
     vigilarPlegables();
-    pintarActualizacion();
-    pintarRegistro();
-    pintarModoAudio();
+    if (!esIA) {
+      pintarActualizacion();
+      pintarRegistro();
+      pintarModoAudio();
+    }
     $("#btnConexion").onclick = comprobarConexion;
     document.querySelectorAll("[data-aspecto]").forEach((b) => (b.onclick = async () => {
       try {
@@ -1200,7 +1280,7 @@ async function avisoAcceso() {
     b.innerHTML = `${ico("alerta")}<span>Tu acceso vence el <b>${dia}</b> (${quedan <= 1 ? "mañana o hoy" : `en ${quedan} días`}). Para renovarlo, habla con el autor.</span><b class="ver">Ver</b>`;
     b.onclick = null;
   } else if (d.privacidad_aceptada !== d.privacidad) {
-    b.innerHTML = `${ico("info")}<span>Aviso de privacidad actualizado: ahora la app envía también un código cifrado de ${AQUI} para que la licencia no se pueda copiar a otro equipo (no dice cuál es).</span><b class="ver">Entendido</b>`;
+    b.innerHTML = `${ico("info")}<span>Aviso de privacidad actualizado: ahora la app envía también qué IA tienes puesta y si funciona (nunca tu clave ni lo que le pides), para que el autor pueda ayudarte si la app no te va.</span><b class="ver">Entendido</b>`;
     b.onclick = () => { api("/api/licencia/privacidad", { method: "POST" }).catch(() => {}); b.classList.add("hidden"); };
   } else return;
   b.classList.remove("hidden");
@@ -1257,7 +1337,7 @@ async function pintarRegistro() {
     <p class="muted small" style="margin:4px 0 0">${caduca ? `Se renueva sola cada hora mientras tengas acceso e internet. Sin conectarse, funciona hasta el ${caduca}.` : ""}${d.error ? ` Última comprobación: ${esc(d.error)}` : ""}</p>
     <details class="guia-ia" style="margin-top:10px"><summary>¿Qué datos tiene el autor de mí?</summary>
       <p class="small">Solo tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests
-        tienes (solo las cifras), un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es) y si has visto los mensajes que te escriba en la app.
+        tienes (solo las cifras), qué IA tienes puesta y si funciona (nunca tu clave), un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es) y si has visto los mensajes que te escriba en la app.
         Qué oposiciones, tus tests, notas, tiempo de estudio y tus claves de la IA no salen de ${AQUI}.</p></details>
     <details class="guia-ia"><summary>Borrar mis datos</summary>
       <p class="small">Se borran tu nombre y tu correo del servidor del autor y la app deja de funcionar en ${AQUI} hasta que vuelvas a pedir acceso.</p>
@@ -1325,6 +1405,12 @@ pintarVentana();
 cargarAspecto().finally(enrutar);
 if (AUDIO_MOVIL) barraAudio();   // si suena un tema (p. ej. puesto desde el coche), la barra sale al abrir la app
 comprobarActualizacion();
+// Con la app abierta, vuelve a mirar cada hora y al volver a ella (en el móvil los temporizadores se paran en segundo
+// plano). Es una llamada local: el servidor consulta GitHub como mucho cada 3 h (app/actualizar.py › CADA).
+let _ultimaAct = Date.now();
+const mirarAct = () => { if (Date.now() - _ultimaAct >= 3600000) { _ultimaAct = Date.now(); comprobarActualizacion(); } };
+setInterval(mirarAct, 600000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") mirarAct(); });
 avisoAcceso();
 if (!ANDROID) prepararMovil();   // en el APK no hay Wi-Fi/Tailscale
 vigilarAnalisis();   // si se estaban analizando unas bases (o acabaron mientras no mirabas), la barra sale arriba

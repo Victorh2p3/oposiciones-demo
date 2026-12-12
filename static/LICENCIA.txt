@@ -1,5 +1,5 @@
 CONDICIONES DE USO Y LICENCIA DE SIMULAOPO
-Versión 3.3 · 9 de diciembre de 2026
+Versión 3.4 · 10 de diciembre de 2026
 
 IMPORTANTE: SIMULAOPO DEPENDE DE LA IA QUE TÚ TENGAS O ACTIVES (GRATUITA O DE PAGO)
 SimulaOpo no trae inteligencia artificial propia. Analizar las bases, sacar el temario, redactar los apuntes, preparar los tests, pasar a la app los exámenes de otros años y hacer los audios lo hace una IA de otra empresa (Google Gemini, Groq, OpenRouter o Anthropic Claude), gratuita o de pago, que tú tienes que tener o activar con tu propia clave.
@@ -70,8 +70,9 @@ Al autor solo le llegan, para gestionar tu acceso:
 • un número aleatorio que identifica la instalación;
 • un código cifrado del equipo, que impide copiar la licencia a otro equipo y no dice cuál es;
 • la versión de la app, la fecha del último uso y cuántas oposiciones tienes y cuántos tests has hecho (solo esas cifras, nunca cuáles);
+• qué IA tienes puesta (Gemini, Groq, OpenRouter o Claude) y si funciona, con el día en que contestó bien por última vez (nunca tu clave ni lo que le pides), para poder ayudarte si la app no te va;
 • los mensajes que tú le escribas y, de los que él te escriba dentro de la app, si ya los has visto (pulsando «Entendido»).
-Responsable: el autor (contacto del punto 1). Finalidad: gestionar tu licencia, atender tus mensajes y hacerte llegar los suyos. Base: la ejecución de esta licencia que tú pides. Se guardan mientras tengas la app activada y, después, el tiempo que exija la ley.
+Responsable: el autor (contacto del punto 1). Finalidad: gestionar tu licencia, atender tus mensajes, hacerte llegar los suyos y ayudarte si la IA no te funciona. Base: la ejecución de esta licencia que tú pides. Se guardan mientras tengas la app activada y, después, el tiempo que exija la ley.
 Se almacenan en Cloudflare, el proveedor del autor, que puede tratarlos fuera del Espacio Económico Europeo con las garantías que exige la ley. No se usan para publicidad ni se ceden a nadie, salvo obligación legal.
 Puedes ver, corregir o borrar tus datos, limitar u oponerte a su uso y llevártelos. Para borrar tu registro: Ajustes › Tu registro › «Borrar mis datos», o pídelo al contacto del punto 1. Si no te atienden bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).
 La app no tiene publicidad ni rastreadores.
