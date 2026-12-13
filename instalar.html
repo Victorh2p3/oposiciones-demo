@@ -76,25 +76,31 @@
     <p>Pásalo al móvil por cable, WhatsApp («Documento») o Google Drive, y ábrelo desde el móvil. Lo más fácil: abre esta página directamente en el móvil.</p></details>
 
   <h2 id="pc">💻 PC con Windows 10 u 11</h2>
-  <a class="btn" href="https://github.com/Victorh2p3/oposiciones-actualizaciones/releases/latest/download/Oposiciones.zip">Descargar la app para Windows</a>
+  <a class="btn" href="https://github.com/Victorh2p3/oposiciones-actualizaciones/releases/latest/download/SimulaOpo-Instalar.exe">Descargar el instalador para Windows</a>
+  <p class="nota">Un solo archivo, <b>SimulaOpo-Instalar.exe</b> (unos 20 MB). Lleva todo dentro: no hay que instalar Python ni nada más, y no pide permisos de administrador.</p>
   <ol>
     <li>Si el navegador dice que el archivo <i>«no se descarga habitualmente»</i>, pulsa <span class="boton">⋯</span> › <span class="boton">Conservar</span>.</li>
-    <li>Clic derecho en <b>Oposiciones.zip</b> › <span class="boton">Extraer todo…</span> y elige una carpeta fija, por ejemplo <b>C:\SimulaOpo</b>
-      (no la dejes en Descargas ni la abras sin extraer).</li>
-    <li>Dentro, doble clic en <b>instalar.bat</b>.</li>
-    <li>Si sale <i>«Windows protegió su PC»</i>: pulsa <span class="boton">Más información</span> y después <span class="boton">Ejecutar de todas formas</span>.</li>
-    <li>Si no tienes Python, lo instala solo (tarda unos minutos). Cuando pida la clave de la IA, puedes pulsar <kbd>Enter</kbd> sin escribir y ponerla luego en la app.</li>
-    <li>Al terminar aparece el icono <b>SimulaOpo</b> en el escritorio. Al abrirlo, la primera vez Windows pregunta por el Firewall: marca <b>Redes privadas</b> y pulsa <span class="boton">Permitir</span>.</li>
+    <li>Ábrelo. Si sale <i>«Windows protegió su PC»</i>: pulsa <span class="boton">Más información</span> y después <span class="boton">Ejecutar de todas formas</span>
+      (sale con los programas que no son de una gran empresa).</li>
+    <li>Sigue el asistente: <span class="boton">Siguiente</span> › acepta las condiciones de uso › <span class="boton">Instalar</span>. Tarda menos de un minuto.</li>
+    <li>Al terminar, deja marcado <b>«Abrir SimulaOpo ahora»</b>. La app se abre en el navegador, sin ventanas negras, y queda el icono <b>SimulaOpo</b> en el
+      escritorio y en el menú Inicio. La primera vez Windows pregunta por el Firewall: marca <b>Redes privadas</b> y pulsa <span class="boton">Permitir</span>.</li>
+    <li>Escribe tu nombre y correo para pedir acceso, y luego pon tu clave de la IA en <b>Inteligencia artificial</b> (menú; con dibujos paso a paso).</li>
   </ol>
+  <p>Las <b>actualizaciones</b> se instalan desde la propia app (sale «Actualizar la app» destellando en el menú). Para <b>desinstalar</b>: Configuración ›
+    Aplicaciones › <b>SimulaOpo</b> › Desinstalar; te pregunta si borrar también tus datos (por defecto se conservan, por si reinstalas).</p>
   <details><summary>El antivirus lo borra o lo bloquea</summary>
     <p>Algunos antivirus desconfían de los programas nuevos que no son de una gran empresa. Restáuralo desde la «cuarentena» del antivirus y márcalo como
       permitido, o desactiva el antivirus un momento solo mientras instalas.</p></details>
-  <details><summary>La ventana negra se cierra enseguida o da un error</summary>
+  <details><summary>La app no se abre</summary>
     <ul>
-      <li>Comprueba que extrajiste el ZIP (si lo abres sin extraer, no funciona).</li>
-      <li>Vuelve a ejecutar <b>instalar.bat</b>: se puede repetir sin problema.</li>
-      <li>Si el error habla de Python, instala Python 3.12 o superior desde python.org (marcando «Add python.exe to PATH») y repite.</li>
+      <li>Vuelve a abrirla con el icono <b>SimulaOpo</b>; si ya estaba abierta, solo abre otra pestaña del navegador.</li>
+      <li>Si no sale nada, abre la carpeta <code>%LOCALAPPDATA%\Programs\SimulaOpo</code> y haz doble clic en <b>iniciar.bat</b>: se abre con una ventana que
+        enseña el error. También puedes volver a ejecutar el instalador encima: no se pierde nada.</li>
     </ul></details>
+  <details><summary>Instalar con el ZIP (forma antigua)</summary>
+    <p>Sigue disponible: descarga <a href="https://github.com/Victorh2p3/oposiciones-actualizaciones/releases/latest/download/Oposiciones.zip">Oposiciones.zip</a>,
+      extráelo en una carpeta fija (por ejemplo <b>C:\SimulaOpo</b>) y haz doble clic en <b>instalar.bat</b>. Si no tienes Python, lo instala solo.</p></details>
 
   <h2 id="iphone"> iPhone o iPad</h2>
   <p>En iPhone no hay app que instalar: se usa la del PC. Con la app abierta en el PC, pulsa <b>«Usar en el móvil»</b> (abajo a la izquierda), abre en

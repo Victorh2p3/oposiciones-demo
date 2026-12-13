@@ -80,6 +80,32 @@
   mark { background: #fde68a; color: #14182a; border-radius: 3px; padding: 0 1px; }
   .encontrado { outline: 3px solid #f59e0b; outline-offset: 4px; border-radius: 6px; transition: outline-color 1.5s; }
   @media print { .buscador { display: none; } }
+  /* ---- Colorido (como el aspecto «Colorido» de la app): cada apartado con su color ---- */
+  :root { --c1: #2f6fed; --c2: #8b5cf6; --c3: #059669; --c4: #ea580c; --c5: #db2777; --c6: #0891b2; --c7: #dc2626; --c8: #b45309; }
+  @media (prefers-color-scheme: dark) {
+    :root { --c1: #7aa2ff; --c2: #b39dfa; --c3: #34d399; --c4: #fb923c; --c5: #f472b6; --c6: #22d3ee; --c7: #f87171; --c8: #fbbf24; }
+  }
+  main section:nth-of-type(8n+1) { --c: var(--c1); } main section:nth-of-type(8n+2) { --c: var(--c2); }
+  main section:nth-of-type(8n+3) { --c: var(--c3); } main section:nth-of-type(8n+4) { --c: var(--c4); }
+  main section:nth-of-type(8n+5) { --c: var(--c5); } main section:nth-of-type(8n+6) { --c: var(--c6); }
+  main section:nth-of-type(8n+7) { --c: var(--c7); } main section:nth-of-type(8n+8) { --c: var(--c8); }
+  main h2 { color: var(--c, var(--p)); display: flex; align-items: center; gap: 12px; border-bottom: 3px solid color-mix(in srgb, var(--c, var(--p)) 40%, transparent); }
+  main h2::before { content: ""; flex: none; width: 8px; height: 1.3em; border-radius: 4px; background: var(--c, var(--p)); }
+  main h3 { color: color-mix(in srgb, var(--c, var(--p)) 80%, var(--t)); }
+  main section th { background: color-mix(in srgb, var(--c, var(--p)) 14%, var(--f)); }
+  main section details > summary { color: color-mix(in srgb, var(--c, var(--p)) 75%, var(--t)); }
+  main section details { border-left: 4px solid color-mix(in srgb, var(--c, var(--p)) 55%, transparent); }
+  main section .nota { border-left-color: var(--c, var(--p)); background: color-mix(in srgb, var(--c, var(--p)) 9%, transparent); }
+  main section li::marker { color: var(--c, var(--p)); font-weight: 700; }
+  header.cab { padding: 18px 20px; border-radius: 18px; border: 1px solid var(--b);
+    background: linear-gradient(120deg, color-mix(in srgb, var(--c1) 18%, var(--fondo)), color-mix(in srgb, var(--c2) 16%, var(--fondo)) 60%, color-mix(in srgb, var(--c6) 14%, var(--fondo))); }
+  header.cab h1 { background: linear-gradient(90deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  nav.indice li:nth-child(8n+1)::marker { color: var(--c1); } nav.indice li:nth-child(8n+2)::marker { color: var(--c2); }
+  nav.indice li:nth-child(8n+3)::marker { color: var(--c3); } nav.indice li:nth-child(8n+4)::marker { color: var(--c4); }
+  nav.indice li:nth-child(8n+5)::marker { color: var(--c5); } nav.indice li:nth-child(8n+6)::marker { color: var(--c6); }
+  nav.indice li:nth-child(8n+7)::marker { color: var(--c7); } nav.indice li:nth-child(8n+8)::marker { color: var(--c8); }
+  nav.indice li::marker { font-weight: 800; }
+  @media print { main h2 { color: #14182a; } header.cab h1 { color: #14182a; background: none; } }
 </style>
 </head>
 <body id="arriba">
@@ -153,7 +179,7 @@
       <p>La instalación, paso a paso y con soluciones si el móvil o el PC la bloquean, está en la <a href="instalar.html">guía de instalación</a>. En resumen:</p>
       <ol>
         <li><b>Android</b>: descarga <code>Oposiciones.apk</code> desde el móvil, ábrelo, permite «instalar apps de esta fuente» y pulsa <span class="boton">Instalar</span>.</li>
-        <li><b>PC</b>: descarga <code>Oposiciones.zip</code>, extráelo en una carpeta fija (por ejemplo <code>C:\SimulaOpo</code>) y haz doble clic en <code>instalar.bat</code>. Aparece el icono <b>Oposiciones</b> en el escritorio.</li>
+        <li><b>PC</b>: descarga <code>SimulaOpo-Instalar.exe</code>, ábrelo y pulsa <span class="boton">Siguiente</span> › <span class="boton">Instalar</span>. Lleva todo dentro (no hay que instalar nada más) y crea el icono <b>SimulaOpo</b> en el escritorio, que abre la app en el navegador. Se desinstala en Configuración › Aplicaciones.</li>
         <li>Al abrirla por primera vez, escribe tu <b>nombre y correo</b> para pedir acceso. Cuando el autor lo aprueba, la app se abre sola.</li>
         <li>Pon tu clave de la IA en <b>Inteligencia artificial</b> (en el menú; la app explica cómo conseguirla, con dibujos paso a paso).</li>
         <li>Sube las bases de tu oposición en <b>Inicio</b>. ¡Listo!</li>
@@ -512,7 +538,7 @@
       <details><summary>Un test tarda en empezar</summary><p>La primera vez que se usa un tema, la IA prepara sus apuntes. Los siguientes tests de ese tema son más rápidos y muchos salen de tu banco de preguntas.</p></details>
       <details><summary>Android: la app se queda en blanco o se cerró preparando un test</summary>
         <p>Ciérrala del todo (desde las apps recientes) y vuelve a abrirla. Mientras la IA prepara un test, no pases mucho rato a otra app: Android puede pararla.</p></details>
-      <details><summary>PC: la app no abre</summary><p>Ábrela con el icono del escritorio; la ventana negra debe quedarse abierta mientras la usas.</p></details>
+      <details><summary>PC: la app no abre</summary><p>Ábrela con el icono del escritorio: se abre en el navegador, sin ventana negra (si ya estaba abierta, solo abre otra pestaña). Si no sale nada, haz doble clic en <b>iniciar.bat</b> de la carpeta de la app: se abre con ventana y enseña el error. Para cerrarla del todo, usa el botón de apagar de arriba a la derecha.</p></details>
       <details><summary>PC: el móvil no conecta</summary><p>Misma Wi-Fi en los dos, y permitir Python en el Firewall de Windows («Redes privadas»).</p></details>
       <details><summary>No me deja instalarla</summary><p>Mira la <a href="instalar.html">guía de instalación</a>: tiene la solución para Play Protect, Samsung, Xiaomi, SmartScreen, antivirus y más.</p></details>
     </section>

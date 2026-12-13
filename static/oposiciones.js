@@ -330,7 +330,7 @@ async function vistaAyuda() {
       ${ANDROID ? `<li><b>La IA no responde</b>: comprueba que tienes internet (datos o Wi-Fi).</li>
       <li><b>La app se queda en blanco</b>: ciérrala del todo (desde las apps recientes) y vuelve a abrirla.</li>`
       : `<li><b>El móvil no conecta</b>: misma Wi-Fi y permitir Python en el Firewall de Windows.</li>
-      <li><b>La app no abre</b>: ciérrala y ábrela con el icono del escritorio; la ventana negra debe quedarse abierta mientras la usas.</li>`}</ul>`)}
+      <li><b>La app no abre</b>: ábrela con el icono del escritorio (se abre en el navegador, sin ventana negra). Si no sale nada, haz doble clic en <b>iniciar.bat</b> de la carpeta de la app: se abre con ventana y enseña el error. Para cerrarla del todo, usa el botón de apagar de arriba a la derecha.</li>`}</ul>`)}
     </div>
 
     <section class="seccion tarjeta pad" id="escribir">
