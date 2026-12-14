@@ -1373,3 +1373,29 @@ details.plegable > summary svg.i.ico-h, .seccion h2.h-ico svg.i { width: 30px; h
 .br-item b { line-height: 1.35; overflow-wrap: anywhere; }
 .br-mas { margin: 10px 0 0; }
 @media (max-width: 700px) { .br-items { grid-template-columns: 1fr; } }
+/* Buscador: «Añadir a mis oposiciones» y subir las bases de otro boletín desde la tarjeta */
+.anuncio .btn-anadir { background: linear-gradient(135deg, #2f9e6e, #3b7dd8); border: 0; color: #fff; font-weight: 700; }
+.anuncio .btn-anadir:hover { filter: brightness(1.08); color: #fff; }
+.subir-bases { margin-top: 10px; padding: 12px 14px; border-radius: var(--radius-sm); border: 1.5px dashed #3b7dd8;
+  background: color-mix(in srgb, #3b7dd8 8%, var(--surface)); }
+.anuncio .subir-bases p.small { display: block; margin: 0 0 8px; }
+.pasos-subir { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.pasos-subir li .btn { margin-right: 6px; }
+.anuncio .estado-analizar { margin: 6px 0 0; }
+.anuncio .estado-analizar svg.i { width: 15px; height: 15px; vertical-align: -2px; color: var(--ok); }
+/* Buscador: estado de cada convocatoria (preparándose = ámbar con reloj de arena; ya tuya = verde; la sigues = azul) */
+.anuncio.trabajando { border: 2px solid var(--warn); background: color-mix(in srgb, var(--warn) 9%, var(--surface));
+  animation: latido-bus 2s ease-in-out infinite; }
+@keyframes latido-bus { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 28%, transparent); } }
+.anuncio.es-mia { border: 2px solid var(--ok); background: color-mix(in srgb, var(--ok) 8%, var(--surface)); }
+.anuncio.la-sigo { border-left: 5px solid #3b7dd8; }
+.marca-anuncio { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+  font-weight: 700; font-size: .9rem; }
+.marca-anuncio.trabajo { background: var(--warn); color: #1a1200; }
+.marca-anuncio.mia { background: var(--ok); color: #fff; }
+.marca-anuncio svg.i { width: 16px; height: 16px; }
+.reloj-arena { display: inline-block; font-size: 1.1em; animation: girar-arena 2s ease-in-out infinite; }
+@keyframes girar-arena { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+.anuncio .btn-trabajo { opacity: 1; cursor: progress; }
+.anuncio .btn-mia { background: var(--ok); border-color: var(--ok); }
+@media (prefers-reduced-motion: reduce) { .anuncio.trabajando, .reloj-arena { animation: none; } }

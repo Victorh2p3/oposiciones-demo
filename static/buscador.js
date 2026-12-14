@@ -20,7 +20,8 @@ async function vistaBuscador() {
   pintarNav("buscador");
   cabecera(`<b>Buscar oposiciones</b>`);
   const d = await api("/api/buscador");
-  bus = { intereses: d.intereses, opciones: d.opciones, seguidas: d.seguidas || [] };
+  bus = { intereses: d.intereses, opciones: d.opciones, seguidas: d.seguidas || [], mias: d.mias || {} };
+  await comprobarTrabajando();
   $("#vista").innerHTML = `
     <div class="saludo"><h1>Buscar oposiciones</h1>
       <p>Miro el BOE (toda España: Estado, comunidades, universidades, diputaciones y ayuntamientos) y, si te interesa Canarias,
@@ -255,17 +256,50 @@ async function seguirBusqueda() {
 }
 
 /* ----- Resultados ----- */
+/* La que se está preparando ahora (empezada desde esta tarjeta): ámbar con reloj de arena hasta que acaba.
+   localStorage porque el análisis sigue aunque cambies de pantalla; se comprueba con /api/analisis. */
+const TRABAJO_BUS = "busTrabajando";
+async function comprobarTrabajando() {
+  const id = localStorage.getItem(TRABAJO_BUS);
+  if (!id) { bus.trabajando = ""; return; }
+  const e = await api("/api/analisis").catch(() => null);
+  bus.trabajando = e?.estado === "analizando" ? id : "";
+  if (!bus.trabajando) localStorage.removeItem(TRABAJO_BUS);
+  else vigilarTrabajo();
+}
+let _relojBus = 0;
+function vigilarTrabajo() {
+  clearTimeout(_relojBus);
+  _relojBus = setTimeout(async () => {
+    if (!$("#busResultados")) return;   // ya no estás en el buscador
+    const e = await api("/api/analisis").catch(() => null);
+    if (e?.estado === "analizando") return vigilarTrabajo();
+    localStorage.removeItem(TRABAJO_BUS);
+    bus.trabajando = "";
+    const d = await api("/api/buscador").catch(() => null);   // ya terminó: su tarjeta pasa a «En Mis oposiciones»
+    if (d && $("#busResultados")) { bus.mias = d.mias || {}; pintarResultados(d); }
+    if (e?.estado === "error") $("#busResultados")?.insertAdjacentHTML("afterbegin",
+      `<div class="aviso error">${ico("alerta")}<div>No se pudieron leer las bases: ${esc(e.error || "")}</div></div>`);
+  }, 4000);
+}
+
 function tarjetaAnuncio(r) {
   const url = seguro(r.url), pdf = seguro(r.pdf);
   const plazo = r.plazo_boe ? `<span class="chip ambar" title="Estas bases se publican antes; el plazo empieza cuando salga su anuncio en el BOE">${ico("reloj")}Plazo: empieza con el anuncio en el BOE</span>`
     : !r.plazo_fin ? "" : r.abierta
     ? `<span class="chip verde">${ico("reloj")}Plazo hasta ~${diaCorto(r.plazo_fin)}</span>`
     : `<span class="chip">Plazo terminado (~${diaCorto(r.plazo_fin)})</span>`;
-  // Convocatorias con las bases en el propio PDF (BOC; BOE si no remite a otro boletín): la app las analiza directamente
-  const analizable = pdf && r.tipo === "convocatoria" && (r.fuente === "boc" || (r.fuente === "boe" && !r.bases));
   const bop = r.fuente.startsWith("bop");
+  // «Añadir a mis oposiciones» con un toque: BOC, BOE con las bases dentro y BOP canario (boletín entero: la IA saca solo
+  // este anuncio). Si el BOE remite a otro boletín, se sube ese PDF desde la propia tarjeta (subible).
+  const analizable = pdf && r.tipo === "convocatoria" && (r.fuente === "boc" || bop || (r.fuente === "boe" && !r.bases));
+  const subible = !analizable && r.tipo === "convocatoria";
+  const mia = r.tipo === "convocatoria" && (bus.mias[`${pdf}#${r.id}`] || (!bop && pdf && bus.mias[pdf]) || (subible && bus.mias[r.url]));
+  const trabajando = !mia && bus.trabajando === r.id;
   const sigo = bus.seguidas.some((x) => x.id === r.id);
-  return `<article class="tarjeta anuncio">
+  return `<article class="tarjeta anuncio${mia ? " es-mia" : trabajando ? " trabajando" : sigo ? " la-sigo" : ""}">
+    ${mia ? `<div class="marca-anuncio mia">${ico("check")}En Mis oposiciones</div>`
+      : trabajando ? `<div class="marca-anuncio trabajo"><span class="reloj-arena" aria-hidden="true">⏳</span>Preparándola… la IA está leyendo las bases</div>` : ""}
     <div class="chips">${r.nueva ? `<span class="chip azul">Nueva</span>` : ""}
       <span class="chip">${esc(r.fuente_nombre)} · ${diaCorto(r.fecha)}</span>
       ${r.lugar || r.isla ? `<span class="chip">${esc(r.lugar || r.isla)}</span>` : ""}
@@ -276,20 +310,35 @@ function tarjetaAnuncio(r) {
     ${r.plaza ? `<p class="muted small completo" title="Toca para leerlo entero">${esc(r.titulo)}</p>` : ""}
     ${r.bases ? `<p class="small">${ico("archivo")}<span>Bases completas en: ${esc(r.bases)}</span></p>` : ""}
     ${r.motivos.length ? `<p class="small motivo">${ico("check")}<span>Por: ${esc(r.motivos.join(", "))}</span></p>` : ""}
-    ${bop ? `<p class="muted small">El enlace abre el boletín entero de ese día: busca dentro «${esc(r.organismo)}».</p>` : ""}
+    ${bop ? `<p class="muted small">El enlace abre el boletín entero de ese día: busca dentro «${esc(r.organismo)}». Con «Añadir a mis oposiciones» no hace falta: la app saca solo este anuncio.</p>` : ""}
     <div class="acciones-anuncio">
+      ${mia ? `<a class="btn btn-primario btn-mia" href="#/c/${encodeURIComponent(mia)}">${ico("libro")}Abrir</a>`
+        : trabajando ? `<button class="btn btn-sec btn-trabajo" disabled><span class="reloj-arena" aria-hidden="true">⏳</span>Preparando…</button>`
+        : analizable ? `<button class="btn btn-primario btn-anadir" data-analizar="${esc(pdf)}" data-anuncio="${esc(r.id)}">${ico("diana")}Añadir a mis oposiciones</button>`
+        : subible ? `<button class="btn btn-primario btn-anadir" data-subir="${esc(r.id)}">${ico("diana")}Añadir a mis oposiciones</button>` : ""}
       ${url ? `<a class="btn btn-sec" href="${esc(url)}" target="_blank" rel="noopener">${bop ? "Abrir el boletín (PDF)" : "Ver en el " + esc(r.fuente_nombre)}</a>` : ""}
       ${pdf && pdf !== url ? `<a class="btn btn-fantasma" href="${esc(pdf)}" target="_blank" rel="noopener">${ico("archivo")}PDF</a>` : ""}
-      ${analizable ? `<button class="btn btn-primario" data-analizar="${esc(pdf)}">${ico("diana")}Preparar esta oposición</button>` : ""}
       ${r.tipo === "convocatoria" && !sigo ? `<button class="btn btn-fantasma" data-seguir="${esc(r.id)}" title="Te aviso cuando salgan sus listas, tribunal, fechas…">${ico("campana")}Seguir</button>` : ""}
     </div>
-    ${analizable ? `<p class="small estado-analizar" hidden></p>` : ""}
+    ${subible && !mia && !trabajando ? `<div class="subir-bases" hidden>
+      <p class="small"><b>Falta el PDF con las bases.</b> ${r.bases ? `Este anuncio dice que están en: <b>${esc(r.bases)}</b>.` : "Este anuncio no trae las bases completas."}</p>
+      <ol class="small pasos-subir">
+        <li><a class="btn btn-sec btn-peq" href="https://www.google.com/search?q=${encodeURIComponent(`${r.bases || ""} ${r.organismo} ${r.plaza || r.titulo}`.slice(0, 300))}" target="_blank" rel="noopener">${ico("buscar")}Buscar ese boletín ↗</a>
+          y descarga su PDF.</li>
+        <li><button class="btn btn-primario btn-peq" data-elegir-bases>${ico("subir")}Elegir el PDF de las bases</button>
+          <span class="muted">Si es el boletín entero, no pasa nada: la app saca solo esta convocatoria.</span></li>
+      </ol>
+      <input type="file" accept="application/pdf,.pdf" multiple hidden data-pdf-bases></div>` : ""}
+    ${analizable || subible ? `<p class="small estado-analizar" hidden></p>` : ""}
   </article>`;
 }
 
+let ultimaPintada = {};   // lo último pintado: para repintar al cambiar el estado de una tarjeta
 function pintarResultados(d) {
   const caja = $("#busResultados");
   if (!caja) return;
+  ultimaPintada = d;
+  if (d.mias) bus.mias = d.mias;
   const u = d.ultima;
   const error = d.error ? `<div class="aviso error">${ico("alerta")}<div>${esc(d.error)}</div></div>` : "";
   if (!u) {
@@ -324,22 +373,55 @@ function pintarResultados(d) {
   activarSeguir(cajaSeg, d);
   api("/api/buscador/visto", { method: "POST" }).catch(() => {});   // lo nuevo ya se ha visto (aviso de Inicio)
   caja.querySelectorAll(".completo").forEach((p) => p.onclick = () => p.classList.toggle("abierto"));
+  // «Añadir a mis oposiciones»: la analiza (y la sigue) sin descargar ni subir nada; si ya estaba, abre su ficha
+  const botones = () => caja.querySelectorAll("[data-analizar], [data-subir], [data-elegir-bases]");
+  const empezada = (d, est) => {
+    if (d.seguidas) bus.seguidas = d.seguidas;
+    if (d.ya) { location.hash = "#/c/" + encodeURIComponent(d.id); return; }   // ya estaba en Mis oposiciones
+    const tarjetaId = est.closest(".anuncio")?.querySelector("[data-anuncio], [data-subir]");
+    const anuncioId = tarjetaId?.dataset.anuncio || tarjetaId?.dataset.subir || "";
+    if (anuncioId && d.estado === "analizando") {
+      localStorage.setItem(TRABAJO_BUS, anuncioId);
+      bus.trabajando = anuncioId;
+      vigilarAnalisis();
+      vigilarTrabajo();
+      pintarResultados({ ...ultimaPintada, seguidas: bus.seguidas });
+      return;
+    }
+    est.style.color = "";
+    est.innerHTML = `${ico("check")} <b>Añadiéndola a Mis oposiciones.</b> La IA está leyendo las bases (1–2 minutos); puedes seguir usando la app,
+      te aviso arriba cuando acabe. ${d.seguidas ? "También la sigues: te aviso de listas, tribunal y fechas." : ""}`;
+    botones().forEach((x) => (x.disabled = false));
+    vigilarAnalisis();
+  };
+  const fallo = (e, est) => { est.style.color = "var(--danger)"; est.textContent = e.message; botones().forEach((x) => (x.disabled = false)); };
   caja.querySelectorAll("[data-analizar]").forEach((b) => (b.onclick = async () => {
     const est = b.closest(".anuncio").querySelector(".estado-analizar");
-    caja.querySelectorAll("[data-analizar]").forEach((x) => (x.disabled = true));   // una a la vez
+    botones().forEach((x) => (x.disabled = true));   // una a la vez
     est.hidden = false; est.style.color = "";
-    est.textContent = "Descargando las bases del boletín y analizándolas con la IA… Puede tardar 1–2 minutos.";
+    est.textContent = "Descargando las bases del boletín… Enseguida empieza a leerlas la IA.";
     try {
-      const d = await api("/api/buscador/analizar", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: b.dataset.analizar }) });
-      if (d.ya) { location.hash = "#/c/" + encodeURIComponent(d.id); return; }   // ya estaba analizada
-      est.textContent = "Analizándolas en segundo plano: puedes seguir usando la app. Te aviso arriba cuando acabe.";
-      caja.querySelectorAll("[data-analizar]").forEach((x) => (x.disabled = false));
-      vigilarAnalisis();
-    } catch (e) {
-      est.style.color = "var(--danger)"; est.textContent = e.message;
-      caja.querySelectorAll("[data-analizar]").forEach((x) => (x.disabled = false));
-    }
+      empezada(await api("/api/buscador/analizar", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: b.dataset.analizar, id: b.dataset.anuncio }) }), est);
+    } catch (e) { fallo(e, est); }
+  }));
+  // El BOE remite a otro boletín: se sube ese PDF aquí mismo
+  caja.querySelectorAll("[data-subir]").forEach((b) => (b.onclick = () => {
+    const tarjeta = b.closest(".anuncio"), panel = tarjeta.querySelector(".subir-bases");
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const input = panel.querySelector("[data-pdf-bases]"), est = tarjeta.querySelector(".estado-analizar");
+    panel.querySelector("[data-elegir-bases]").onclick = () => { input.value = ""; input.click(); };
+    input.onchange = async () => {
+      if (!input.files.length) return;
+      const fd = new FormData();
+      [...input.files].slice(0, 5).forEach((f) => fd.append("archivo", f));
+      fd.append("id", b.dataset.subir);
+      botones().forEach((x) => (x.disabled = true));
+      est.hidden = false; est.style.color = ""; est.textContent = "Subiendo el PDF…";
+      try { empezada(await api("/api/buscador/subir-bases", { method: "POST", body: fd }), est); panel.hidden = true; }
+      catch (e) { fallo(e, est); }
+    };
   }));
 }
 
