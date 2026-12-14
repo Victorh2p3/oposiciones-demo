@@ -71,8 +71,9 @@ Al autor solo le llegan, para gestionar tu acceso:
 • un código cifrado del equipo, que impide copiar la licencia a otro equipo y no dice cuál es;
 • la versión de la app, la fecha del último uso y cuántas oposiciones tienes y cuántos tests has hecho (solo esas cifras, nunca cuáles);
 • qué IA tienes puesta (Gemini, Groq, OpenRouter o Claude) y si funciona, con el día en que contestó bien por última vez (nunca tu clave ni lo que le pides), para poder ayudarte si la app no te va;
-• los mensajes que tú le escribas y, de los que él te escriba dentro de la app, si ya los has visto (pulsando «Entendido»).
-Responsable: el autor (contacto del punto 1). Finalidad: gestionar tu licencia, atender tus mensajes, hacerte llegar los suyos y ayudarte si la IA no te funciona. Base: la ejecución de esta licencia que tú pides. Se guardan mientras tengas la app activada y, después, el tiempo que exija la ley.
+• los mensajes que tú le escribas y, de los que él te escriba dentro de la app, si ya los has visto (pulsando «Entendido»);
+• solo si tú lo decides al terminar una oposición («Enviar al autor»): si aprobaste, tu valoración de la app del 0 al 10 y tu comentario. Nunca qué oposición era ni tus notas.
+Responsable: el autor (contacto del punto 1). Finalidad: gestionar tu licencia, atender tus mensajes, hacerte llegar los suyos, ayudarte si la IA no te funciona y, con tu valoración, saber si la app ayuda a aprobar y mejorarla. Base: la ejecución de esta licencia que tú pides. Se guardan mientras tengas la app activada y, después, el tiempo que exija la ley.
 Se almacenan en Cloudflare, el proveedor del autor, que puede tratarlos fuera del Espacio Económico Europeo con las garantías que exige la ley. No se usan para publicidad ni se ceden a nadie, salvo obligación legal.
 Puedes ver, corregir o borrar tus datos, limitar u oponerte a su uso y llevártelos. Para borrar tu registro: Ajustes › Tu registro › «Borrar mis datos», o pídelo al contacto del punto 1. Si no te atienden bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).
 La app no tiene publicidad ni rastreadores.
@@ -100,6 +101,7 @@ Contrasta siempre la normativa con el boletín oficial y las reglas del examen c
 13. Funcionamiento, actualizaciones y copias de seguridad
 El autor intentará que la app funcione bien y corregirá los fallos que pueda, pero no garantiza que funcione sin interrupciones ni errores, ni en todos los aparatos.
 Las actualizaciones pueden añadir, cambiar o quitar funciones. Algunas son necesarias para seguir usando la app con seguridad.
+Para saber si hay una versión nueva, la app consulta al abrirse y, mientras está abierta, como mucho una vez cada hora un archivo público del autor alojado en GitHub (servicio de Microsoft). No envía ningún dato tuyo ni de tu estudio; GitHub, como cualquier web, ve la dirección de internet de tu aparato. También puedes buscarlas a mano (pie del menú o Ajustes › Actualizaciones). En la versión de Google Play, las actualizaciones llegan por la tienda.
 Haz tus copias de seguridad. Tus datos están solo en tu aparato: si lo pierdes, lo borras, desinstalas la app (en Android) o se estropea, el autor no puede recuperarlos.
 
 14. Responsabilidad

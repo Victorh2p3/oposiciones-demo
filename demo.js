@@ -117,7 +117,15 @@
     if (metodo === "PUT" && path === `/api/convocatorias/${CID}/seguimiento`) { Object.assign(D[path] ||= {}, j); return ok(D[path]); }
     if (metodo === "PUT" && path === "/api/aspecto") { D[path] = { ...(D[path] || {}), ...j }; return ok(D[path]); }
     if (metodo === "PUT" && /^\/api\/audio-ia\/(nivel|modo)$/.test(path)) { Object.assign(D["/api/audio-ia"] ||= {}, j); return ok(D["/api/audio-ia"]); }
-    if (metodo === "POST" && path === "/api/activa") return ok({ id: j.id || CID });
+    if (metodo === "POST" && (x = path.match(/^\/api\/convocatorias\/([^/]+)\/valoracion$/))) {
+      const seg = { ...(D[`/api/convocatorias/${x[1]}/seguimiento`] || {}), estado: j.resultado,
+        valoracion: { resultado: j.resultado, puntuacion: j.puntuacion, comentario: j.comentario || "", fecha: new Date().toISOString().slice(0, 10), enviada: null } };
+      D[`/api/convocatorias/${x[1]}/seguimiento`] = seg;
+      const c = (D["/api/convocatorias"] || []).find((k) => k.id === x[1]);
+      if (c) c.seguimiento = { ...(c.seguimiento || {}), ...seg, terminada: true };
+      return ok({ ...seg, comparativa: {}, error_envio: j.enviar ? "En la demostración no se envía nada al autor." : null });
+    }
+    if (metodo === "POST" && path === "/api/activa") { D["/api/activa"] = { id: j.id || CID }; return ok(D["/api/activa"]); }
     if (metodo === "GET" && D[path] !== undefined) return ok(copia(D[path]));
     for (const [re, msg] of MENSAJES) if (re.test(path)) return no(msg);
     if (metodo === "GET") { console.warn("demo: sin datos para", ruta); return no("Esto no está en la demostración.", 404); }

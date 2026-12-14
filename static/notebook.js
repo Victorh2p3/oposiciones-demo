@@ -79,7 +79,7 @@ async function pintarNotebook(convId) {
   const conTexto = d.temas.filter((t) => t.palabras).length;
   if (IR_A_NOTEBOOK) PLEG_ABIERTOS.add("pl-deNotebook");   // desde el menú: abierto
   caja.innerHTML = `
-    <h2 class="tit-ex">${ico("libro")}Gemini Notebook (antes NotebookLM): guías y resúmenes de cada tema</h2>
+    <h2 class="tit-ex h-ico" style="--h:var(--ok)">${ico("libro")}Gemini Notebook (antes NotebookLM): guías y resúmenes de cada tema</h2>
     <p class="muted small"><b>Gemini Notebook</b> (antes <b>NotebookLM</b>; de Google y gratis) lee tus apuntes y te hace guías de estudio,
       resúmenes, tarjetas, <b>mapas mentales</b>, <b>infografías</b> y respuestas a tus dudas. Se usa en su web, con tu cuenta de Google.
       Lo que traigas aquí se guarda en el tema: de los textos, <b>los tests sacan preguntas también</b>; las imágenes las ves también

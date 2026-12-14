@@ -348,7 +348,7 @@ async function pintarEscuchar(convId) {
       : `<div class="trabajo-ia espera" role="status"><div class="trabajo-txt">${ico("reloj")}<span><b>Entre un paso y otro</b>${ai?.proximo ? ` · el siguiente empieza en unos ${quedan(ai.proximo)} s` : ""} <span class="muted">(la IA gratuita admite pocas peticiones por minuto)</span></span></div>
           <div class="barra-trabajo indet lenta"><i style="width:20%"></i></div></div>`;
   caja.innerHTML = `
-    <h2 class="tit-ex">${ico("auriculares")}Escuchar los temas</h2>
+    <h2 class="tit-ex h-ico" style="--h:#8b6cf0">${ico("auriculares")}Escuchar los temas</h2>
     ${lineaCascos()}
     <div id="audiosListos"></div>
     ${auto ? `

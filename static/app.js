@@ -119,23 +119,46 @@ async function pintarOpMenu() {
   if (i < 0) { caja.innerHTML = ""; if (cab) { cab.innerHTML = ""; cab.classList.remove("ver"); } return; }
   const c = lista[i];
   raiz.style.setProperty("--opa", colorOp(c.id));
-  caja.innerHTML = `
+  const sig = lista.length > 1 ? lista[(i + 1) % lista.length] : null;
+  caja.innerHTML = `<div class="op-fila">
     <a class="op-actual" href="#/c/${encodeURIComponent(c.id)}" title="Abrir su ficha">
       <span class="op-num">${i + 1}</span>
       <span class="op-txt"><span class="etq">Preparando${lista.length > 1 ? ` · ${i + 1} de ${lista.length}` : ""}</span>
         <b>${esc(c.titulo)}</b>${c.organismo ? `<small>${esc(c.organismo)}</small>` : ""}
         ${diasExamen(c) ? `<span class="op-dias">${ico("reloj")}${diasExamen(c)}</span>` : `<span class="op-dias sin">Sin fecha de examen</span>`}</span></a>
-    ${lista.length > 1 ? `<details class="op-cambiar"><summary>${ico("flecha")}Cambiar de oposición</summary>
+    ${sig ? `<button type="button" class="op-sig" data-op-sig style="--opm:${colorOp(sig.id)}" title="Pasar a la siguiente: ${(i + 1) % lista.length + 1} · ${esc(sig.titulo)}"
+      aria-label="Pasar a la siguiente oposición: ${esc(sig.titulo)}"><span class="sig-etq">Siguiente</span><span class="op-num">${(i + 1) % lista.length + 1}</span>
+      <span class="sig-tit">${esc(sig.titulo)}</span>${ico("siguiente")}</button>` : ""}</div>
+    ${lista.length > 1 ? `<details class="op-cambiar"><summary>${ico("flecha")}Elegir otra</summary>
       ${lista.map((x, j) => x.id === c.id ? "" : `<button type="button" data-op="${esc(x.id)}" style="--opm:${colorOp(x.id)}"><span class="op-num">${j + 1}</span><span class="op-cual">${esc(x.titulo)}${diasExamen(x) ? `<small>${diasExamen(x)}</small>` : ""}</span></button>`).join("")}</details>` : ""}`;
-  caja.querySelectorAll("[data-op]").forEach((b) => (b.onclick = async () => {
-    try { await cambiarActiva(b.dataset.op); } catch (e) { alert(e.message); return; }
-    cerrarMenuSinHistoria();
-    if (location.hash.startsWith("#/c/")) location.hash = "#/temario"; else enrutar();
-  }));
+  caja.querySelectorAll("[data-op]").forEach((b) => (b.onclick = () => { cerrarMenuSinHistoria(); irAOp(b.dataset.op); }));
+  caja.querySelector("[data-op-sig]")?.addEventListener("click", () => irAOp(sig.id));
   if (cab) {
-    cab.textContent = i + 1; cab.classList.add("ver");
-    cab.title = cab.ariaLabel = `Preparando: ${c.titulo}${diasExamen(c) ? " · " + diasExamen(c) : ""}`;
+    // Cabecera del móvil: con varias oposiciones, un toque en el número pasa a la siguiente
+    cab.textContent = i + 1; cab.classList.add("ver"); cab.classList.toggle("ciclo", !!sig);
+    cab.title = cab.ariaLabel = `Preparando: ${c.titulo}${diasExamen(c) ? " · " + diasExamen(c) : ""}${sig ? ". Toca para pasar a la siguiente" : ""}`;
+    cab.onclick = sig ? (e) => { e.preventDefault(); irAOp(sig.id); } : null;
   }
+}
+
+/* Cambiar de oposición con un toque (menú, cabecera e Inicio): la elige, avisa con su nombre y repinta la pantalla.
+   En la ficha de otra oposición, pasa a la ficha de la nueva. La elegida queda guardada (datos/activa.json): al volver a
+   abrir la app, la última. */
+async function irAOp(id) {
+  let lista;
+  try { await cambiarActiva(id); lista = ordenarOps(await api("/api/convocatorias")); } catch (e) { alert(e.message); return; }
+  const n = lista.findIndex((x) => x.id === id), c = lista[n];
+  if (c) avisoOp(c, n + 1, lista.length);
+  if (location.hash.startsWith("#/c/")) location.hash = "#/c/" + encodeURIComponent(id); else enrutar();
+}
+
+function avisoOp(c, n, total) {
+  let a = $("#avisoOp");
+  if (!a) { a = document.createElement("div"); a.id = "avisoOp"; a.setAttribute("role", "status"); document.body.appendChild(a); }
+  a.style.setProperty("--opm", colorOp(c.id));
+  a.innerHTML = `<span class="op-num">${n}</span><span><small>Ahora preparas${total > 1 ? ` · ${n} de ${total}` : ""}</small><b>${esc(c.titulo)}</b></span>`;
+  a.classList.remove("ver"); void a.offsetWidth; a.classList.add("ver");
+  clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove("ver"), 2600);
 }
 
 /* Barra «Estás preparando…» de Practicar y Progreso (con selector si hay varias) */
@@ -177,7 +200,7 @@ async function pintarPendientes(convId, sel, compacto = false) {
   const ver = compacto ? p.slice(0, 3) : p;
   const t = (s) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`);
   caja.innerHTML = `
-    <div class="titulo"><h2 class="tit-ex">${ico("reloj")}Tests sin terminar</h2><span class="muted">${p.length}</span></div>
+    <div class="titulo"><h2 class="tit-ex h-ico" style="--h:var(--warn)">${ico("reloj")}Tests sin terminar</h2><span class="muted">${p.length}</span></div>
     <div class="historial">${ver.map((x) => `
       <div class="tarjeta intento pendiente">
         <div class="nota-chip pend">${Math.round((100 * x.respondidas) / x.preguntas)}%</div>
@@ -374,6 +397,8 @@ async function vistaInicio(activa) {
       <p>Sube las bases de una convocatoria y te preparo el temario, los tests y la corrección a la medida de tu examen.</p>
     </div>
 
+    ${selectorOpsInicio(lista, miActiva)}
+    ${typeof tarjetaValorar === "function" ? tarjetaValorar(lista) : ""}
     <div class="seccion" id="mensajesAutor" hidden></div>
     <div class="seccion" id="avisoSinIA" hidden></div>
     <div class="seccion" id="animo"></div>
@@ -383,7 +408,7 @@ async function vistaInicio(activa) {
     ${lista.length ? "" : subida}
 
     <div class="seccion" data-abierto>
-      <div class="titulo"><h2>Convocatorias</h2><span class="muted">${lista.length || ""}</span></div>
+      <div class="titulo"><h2 class="h-ico" style="--h:var(--primary)">${ico("archivo")}Convocatorias</h2><span class="muted">${lista.length || ""}</span></div>
       ${lista.length ? `<div class="rejilla">${lista.map((c, i) => tarjetaConvocatoria(c, c.id === miActiva, i + 1)).join("")}</div>` : `
         <div class="tarjeta vacio">
           <div class="ico">${ico("archivo")}</div>
@@ -393,6 +418,10 @@ async function vistaInicio(activa) {
     </div>
     ${lista.length ? subida : ""}`;
   activarSubida();
+  document.querySelectorAll("#vista [data-ir-op]").forEach((b) => b.addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation(); irAOp(b.dataset.irOp);
+  }));
+  if (typeof activarValorar === "function") activarValorar($("#vista"), lista, () => vistaInicio(activa));
   avisarCopias(lista, miActiva);
   pintarAnimo();
   pintarPendientes(miActiva, "#pendientesInicio", true);
@@ -454,6 +483,22 @@ async function avisoBuscador() {
   caja.hidden = false;
 }
 
+/* Inicio: la oposición que preparas, grande y con su color; con varias, sus números para elegir de un toque y «Siguiente» */
+function selectorOpsInicio(lista, id) {
+  const i = lista.findIndex((c) => c.id === id);
+  if (i < 0) return "";
+  const c = lista[i], sig = lista.length > 1 ? lista[(i + 1) % lista.length] : null;
+  return `<div class="seccion sel-op-inicio" style="--opm:${colorOp(c.id)}">
+    <a class="soi-actual" href="#/c/${encodeURIComponent(c.id)}" title="Abrir su ficha"><span class="op-num">${i + 1}</span>
+      <span class="soi-txt"><small>Estás preparando${lista.length > 1 ? ` · ${i + 1} de ${lista.length}` : ""}</small><b>${esc(c.titulo)}</b>
+        ${diasExamen(c) ? `<span class="op-dias">${ico("reloj")}${diasExamen(c)}</span>` : ""}</span></a>
+    ${sig ? `<div class="soi-cambiar"><div class="soi-nums" role="group" aria-label="Elegir oposición">${lista.map((x, j) => `<button type="button"
+        class="op-num${x.id === c.id ? " actual" : ""}" style="--opm:${colorOp(x.id)}" ${x.id === c.id ? 'aria-current="true"' : `data-ir-op="${esc(x.id)}"`}
+        title="${j + 1} · ${esc(x.titulo)}">${j + 1}</button>`).join("")}</div>
+      <button type="button" class="btn soi-sig" data-ir-op="${esc(sig.id)}" style="--opm:${colorOp(sig.id)}">Siguiente${ico("siguiente")}</button></div>` : ""}
+  </div>`;
+}
+
 function tarjetaConvocatoria(c, activa = false, n = 0) {
   return `
     <a class="tarjeta conv ${activa ? "activa" : ""}" href="#/c/${encodeURIComponent(c.id)}" style="--op:${colorOp(c.id)};--opm:${colorOp(c.id)}">
@@ -467,6 +512,7 @@ function tarjetaConvocatoria(c, activa = false, n = 0) {
         ${c.sistema ? `<span class="chip">${esc(c.sistema)}</span>` : ""}
       </div>
       ${c.seguimiento ? `<div class="datos" style="margin-top:8px">${cuentaAtras(c.seguimiento)}${chipEstado(c.seguimiento)}${c.seguimiento.nota_final != null ? `<span class="chip">Nota ${num(c.seguimiento.nota_final, 2)}</span>` : ""}</div>` : ""}
+      ${!activa && n ? `<button type="button" class="btn preparar-esta" data-ir-op="${esc(c.id)}">${ico("diana")}Preparar esta</button>` : ""}
     </a>`;
 }
 
@@ -705,7 +751,7 @@ async function vistaConvocatoria(id) {
     </div>
 
     <section class="seccion" id="temario" data-abierto>
-      <div class="titulo"><h2>Temario</h2><span class="muted">${c.temas.length} temas</span></div>
+      <div class="titulo"><h2 class="h-ico" style="--h:var(--primary)">${ico("libro")}Temario</h2><span class="muted">${c.temas.length} temas</span></div>
       <div class="herramientas">
         <div class="buscador">${ico("buscar")}<input id="filtro" type="search" placeholder="Buscar tema o norma…"></div>
         ${bloques.length > 1 ? `<select id="bloque"><option value="">Todos los bloques</option>${bloques.map((b) => `<option>${esc(b)}</option>`).join("")}</select>` : ""}
@@ -728,13 +774,13 @@ async function vistaConvocatoria(id) {
     <section class="seccion tarjeta pad" id="deNotebook"></section>
 
     <section class="seccion">
-      <div class="titulo"><h2>Cómo es el examen</h2></div>
+      <div class="titulo"><h2 class="h-ico" style="--h:#d4862a">${ico("trofeo")}Cómo es el examen</h2></div>
       <div class="pruebas">${c.pruebas.map((p, i) => tarjetaPrueba(p, i)).join("")}</div>
     </section>
 
     ${c.observaciones.length ? `
     <section class="seccion">
-      <div class="titulo"><h2>Claves de la convocatoria</h2></div>
+      <div class="titulo"><h2 class="h-ico" style="--h:#2a9db0">${ico("info")}Claves de la convocatoria</h2></div>
       <div class="tarjeta notas"><ul>${c.observaciones.map((o) => `<li>${ico("info")}<span>${esc(o)}</span></li>`).join("")}</ul></div>
     </section>` : ""}
 
@@ -1455,6 +1501,24 @@ async function comprobarActualizacion(forzar = false) {
   b.classList.toggle("hidden", !n);
   document.documentElement.classList.toggle("hay-act", !!n);   // aspecto Colorido: aviso en Ajustes
   if (n) b.innerHTML = `${ico("rayo")}<span>Hay una versión nueva: <b>${esc(n.version)}</b>${infoAct.puede_instalar ? "" : " · actualízala desde el PC"}</span><b class="ver">Ver novedades</b>`;
+  pintarVersionMenu();
+}
+
+/* Pie del menú: tu versión y «Buscar» a mano (un toque). Con versión nueva, lleva a instalarla. */
+function pintarVersionMenu(txt) {
+  const v = $("#verApp");
+  if (!v || !infoAct || window.DEMO) return;   // la demostración no se actualiza
+  const n = infoAct.nueva;
+  v.classList.toggle("nueva", !!n);
+  v.innerHTML = n ? `${ico("rayo")}<span>Versión ${esc(n.version)} disponible</span><b>Ver</b>`
+    : `${ico("check")}<span>Versión ${esc(infoAct.version || "")}${txt ? ` · ${txt}` : ""}</span><b>Buscar</b>`;
+  v.onclick = async () => {
+    if (infoAct?.nueva) { cerrarMenuSinHistoria(); location.hash = "#/actualizar"; return; }
+    v.disabled = true; v.querySelector("b").textContent = "Buscando…";
+    await comprobarActualizacion(true);
+    v.disabled = false;
+    if (!infoAct?.nueva) pintarVersionMenu(/Google Play/.test(infoAct?.error || "") ? "llegan por Google Play" : infoAct?.error ? "no se pudo comprobar" : "es la última");
+  };
 }
 
 /* ----- Aviso de acceso: vence pronto (fecha de pago del autor) o aviso de privacidad nuevo ----- */
@@ -1469,7 +1533,8 @@ async function avisoAcceso() {
     b.innerHTML = `${ico("alerta")}<span>Tu acceso vence el <b>${dia}</b> (${quedan <= 1 ? "mañana o hoy" : `en ${quedan} días`}). Para renovarlo, habla con el autor.</span><b class="ver">Ver</b>`;
     b.onclick = null;
   } else if (d.privacidad_aceptada !== d.privacidad) {
-    b.innerHTML = `${ico("info")}<span>Aviso de privacidad actualizado: ahora la app envía también qué IA tienes puesta y si funciona (nunca tu clave ni lo que le pides), para que el autor pueda ayudarte si la app no te va.</span><b class="ver">Entendido</b>`;
+    const ia = d.privacidad_aceptada < "3" ? "qué IA tienes puesta y si funciona (nunca tu clave ni lo que le pides) y, " : "";
+    b.innerHTML = `${ico("info")}<span>Aviso de privacidad actualizado: ahora la app envía también ${ia}solo si tú lo decides al terminar una oposición, si aprobaste y tu valoración del 0 al 10 (nunca qué oposición ni tus notas).</span><b class="ver">Entendido</b>`;
     b.onclick = () => { api("/api/licencia/privacidad", { method: "POST" }).catch(() => {}); b.classList.add("hidden"); };
   } else return;
   b.classList.remove("hidden");
@@ -1526,7 +1591,8 @@ async function pintarRegistro() {
     <p class="muted small" style="margin:4px 0 0">${caduca ? `Se renueva sola cada hora mientras tengas acceso e internet. Sin conectarse, funciona hasta el ${caduca}.` : ""}${d.error ? ` Última comprobación: ${esc(d.error)}` : ""}</p>
     <details class="guia-ia" style="margin-top:10px"><summary>¿Qué datos tiene el autor de mí?</summary>
       <p class="small">Solo tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests
-        tienes (solo las cifras), qué IA tienes puesta y si funciona (nunca tu clave), un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es) y si has visto los mensajes que te escriba en la app.
+        tienes (solo las cifras), qué IA tienes puesta y si funciona (nunca tu clave), un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es), si has visto los mensajes que te escriba en la app
+        y, solo si tú pulsas «Enviar al autor» al terminar una oposición, si aprobaste y tu valoración del 0 al 10 con tu comentario.
         Qué oposiciones, tus tests, notas, tiempo de estudio y tus claves de la IA no salen de ${AQUI}.</p></details>
     <details class="guia-ia"><summary>Borrar mis datos</summary>
       <p class="small">Se borran tu nombre y tu correo del servidor del autor y la app deja de funcionar en ${AQUI} hasta que vuelvas a pedir acceso.</p>
@@ -1595,7 +1661,7 @@ cargarAspecto().finally(enrutar);
 if (AUDIO_MOVIL) barraAudio();   // si suena un tema (p. ej. puesto desde el coche), la barra sale al abrir la app
 comprobarActualizacion();
 // Con la app abierta, vuelve a mirar cada hora y al volver a ella (en el móvil los temporizadores se paran en segundo
-// plano). Es una llamada local: el servidor consulta GitHub como mucho cada 3 h (app/actualizar.py › CADA).
+// plano). Es una llamada local: el servidor consulta GitHub como mucho cada hora (app/actualizar.py › CADA).
 let _ultimaAct = Date.now();
 const mirarAct = () => { if (Date.now() - _ultimaAct >= 3600000) { _ultimaAct = Date.now(); comprobarActualizacion(); } };
 setInterval(mirarAct, 600000);

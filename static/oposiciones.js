@@ -32,7 +32,7 @@ async function pintarParticipacion(convId) {
   const c = s.comparativa || {};
   const hayResultado = [s.nota_final, s.nota_teorica, s.nota_practica, s.posicion].some((x) => x != null);
   caja.innerHTML = `
-    <div class="titulo-tarjeta">${ico("calendario")}<h2>Mi participación</h2>
+    <div class="titulo-tarjeta">${ico("calendario")}<h2 class="h-ico" style="--h:#d4862a">Mi participación</h2>
       <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">${cuentaAtras(s)}${chipEstado(s)}</span></div>
     <div class="part-datos">
       <div><span>Examen</span><b>${s.fecha_examen ? fechaLarga(s.fecha_examen) : "Sin fecha"}</b>${s.lugar ? `<small>${esc(s.lugar)}</small>` : ""}</div>
@@ -43,8 +43,16 @@ async function pintarParticipacion(convId) {
       ${s.presentados || s.plazas ? `<div><span>Competencia</span><b>${s.plazas ? `${s.plazas} plazas` : "—"}</b><small>${[s.presentados ? `${s.presentados} presentados` : "", s.aprobados != null ? `${s.aprobados} aprobados${c.tasa_aprobados != null ? ` (${c.tasa_aprobados} %)` : ""}` : "", c.por_plaza ? `${num(c.por_plaza, 1)} por plaza` : ""].filter(Boolean).join(" · ")}</small></div>` : ""}
     </div>
     ${s.notas ? `<p class="muted small" style="margin-top:10px;white-space:pre-wrap">${esc(s.notas)}</p>` : ""}
-    <div class="empezar" style="margin-top:12px"><button class="btn btn-sec" id="editarPart">${ico("lista")}${hayResultado || s.fecha_examen ? "Editar" : "Apuntar fecha, estado o resultado"}</button></div>`;
+    ${s.valoracion ? `<p class="small v-resumen">🎓 Tu valoración de SimulaOpo: <b style="color:${colorV(s.valoracion.puntuacion)}">${s.valoracion.puntuacion}/10</b>
+      · ${esc((RESULTADOS_V.find((x) => x[0] === s.valoracion.resultado) || [])[1] || "")}${s.valoracion.enviada ? " · enviada al autor" : " · solo en " + AQUI}</p>` : ""}
+    <div class="empezar" style="margin-top:12px"><button class="btn btn-sec" id="editarPart">${ico("lista")}${hayResultado || s.fecha_examen ? "Editar" : "Apuntar fecha, estado o resultado"}</button>
+      ${terminoOp({ seguimiento: { ...s, terminada: ["aprobado", "plaza", "suspendido", "no_presentado"].includes(s.estado) } })
+        ? `<button class="btn ${s.valoracion ? "btn-fantasma" : "btn-primario"}" id="valorarPart">🎓 ${s.valoracion ? "Cambiar mi valoración" : "¿Cómo te fue?"}</button>` : ""}</div>`;
   $("#editarPart").onclick = () => editarParticipacion(convId, s);
+  $("#valorarPart") && ($("#valorarPart").onclick = async () => {
+    const c = await api("/api/convocatorias/" + encodeURIComponent(convId)).catch(() => ({}));
+    abrirValoracion(convId, c.titulo || "Tu oposición", s.valoracion, () => pintarParticipacion(convId));
+  });
 }
 
 function editarParticipacion(convId, s) {
@@ -92,35 +100,140 @@ function editarParticipacion(convId, s) {
   };
 }
 
+/* ---------- «¿Cómo te fue?»: al terminar una oposición (pasó la fecha del examen o apuntó el resultado) ----------
+   Se guarda siempre en el aparato (seguimiento.guardar_valoracion). Al autor solo llega si se pulsa «Enviar al autor»:
+   el resultado, la valoración del 0 al 10 y el comentario (aviso de privacidad v4). Nunca qué oposición ni las notas. */
+const RESULTADOS_V = [["aprobado", "Aprobé", "check", "var(--ok)"], ["plaza", "Aprobé y tengo plaza (o estoy en lista)", "trofeo", "#0ea5e9"],
+  ["suspendido", "No aprobé", "cerrar", "var(--danger)"], ["no_presentado", "No me presenté", "pausa", "var(--faint)"]];
+const colorV = (n) => (n >= 9 ? "var(--ok)" : n >= 7 ? "var(--warn)" : "var(--danger)");
+function terminoOp(c) {
+  const s = c.seguimiento || {};
+  const hoy = new Date().toLocaleDateString("sv-SE");   // AAAA-MM-DD en hora local
+  return s.estado !== "descartada" && (s.terminada || (s.fecha_examen && s.fecha_examen < hoy));
+}
+const pideValoracion = (c) => terminoOp(c) && !c.seguimiento?.valoracion && Date.now() > Number(localStorage.getItem("valorarLuego|" + c.id) || 0);
+
+/* Inicio: tarjeta para la primera oposición terminada sin valorar («Más tarde» la esconde 3 días) */
+function tarjetaValorar(lista) {
+  const c = lista.find(pideValoracion);
+  if (!c) return "";
+  return `<div class="seccion tarjeta valorar-inicio" style="--opm:${colorOp(c.id)}">
+    <span class="vi-ico">🎓</span>
+    <div class="vi-txt"><b>¿Cómo te fue en «${esc(c.titulo)}»?</b>
+      <span class="muted small">Cuéntanos si aprobaste y qué te ha parecido SimulaOpo. Es un momento.</span></div>
+    <div class="vi-bot"><button class="btn btn-primario" data-valorar="${esc(c.id)}">Contar cómo me fue</button>
+      <button class="btn btn-fantasma" data-valorar-luego="${esc(c.id)}">Más tarde</button></div></div>`;
+}
+function activarValorar(raiz, lista, alTerminar) {
+  raiz.querySelectorAll("[data-valorar]").forEach((b) => b.addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const c = lista.find((x) => x.id === b.dataset.valorar);
+    if (c) abrirValoracion(c.id, c.titulo, c.seguimiento?.valoracion, alTerminar);
+  }));
+  raiz.querySelectorAll("[data-valorar-luego]").forEach((b) => b.addEventListener("click", () => {
+    localStorage.setItem("valorarLuego|" + b.dataset.valorarLuego, Date.now() + 3 * 86400000);
+    b.closest(".valorar-inicio")?.remove();
+  }));
+}
+
+function abrirValoracion(convId, titulo, previa, alTerminar) {
+  let res = previa?.resultado || "", punt = previa?.puntuacion ?? null;
+  $("#capa").innerHTML = `
+    <div class="capa" id="fondo"><div class="tarjeta modal ancho valorar" role="dialog" aria-modal="true" aria-labelledby="v_tit">
+      <h2 id="v_tit">🎓 ¿Cómo te fue?</h2><p class="muted small" style="margin-top:-6px">${esc(titulo)}</p>
+      <div class="etiqueta">¿Aprobaste?</div>
+      <div class="v-res">${RESULTADOS_V.map(([k, t, i, c]) => `<button type="button" data-res="${k}" style="--c:${c}" class="${res === k ? "sel" : ""}">${ico(i)}${t}</button>`).join("")}</div>
+      <div class="etiqueta">Del 0 al 10, ¿cuánto recomendarías SimulaOpo a alguien que prepara oposiciones?</div>
+      <div class="v-punt">${Array.from({ length: 11 }, (_, n) => `<button type="button" data-punt="${n}" style="--c:${colorV(n)}" class="${punt === n ? "sel" : ""}">${n}</button>`).join("")}</div>
+      <div class="v-extremos muted small"><span>Nada</span><span>Muchísimo</span></div>
+      <label class="v-com"><span class="etiqueta">¿Qué te ha ayudado más o qué mejorarías? (opcional)</span>
+        <textarea id="v_com" maxlength="1000" rows="3" placeholder="Por ejemplo: los audios en el coche, los tests por temas…">${esc(previa?.comentario || "")}</textarea></label>
+      <div class="aviso info v-priv">${ico("info")}<div>Se guarda en ${AQUI}. Si pulsas <b>Enviar al autor</b>, le llega <b>solo</b> si aprobaste, tu número del 0 al 10 y tu comentario,
+        junto a tu nombre y correo del registro. <b>Nunca</b> qué oposición era ni tus notas.</div></div>
+      <p id="v_error" class="small" style="color:var(--danger)"></p>
+      <div class="fin"><button class="btn btn-fantasma" id="v_cancelar">Cancelar</button>
+        <button class="btn btn-sec" id="v_guardar" disabled>Guardar solo para mí</button>
+        <button class="btn btn-primario" id="v_enviar" disabled>${ico("carta")}Enviar al autor</button></div>
+    </div></div>`;
+  const cerrar = () => ($("#capa").innerHTML = "");
+  const listo = () => { const ok = !!res && punt !== null; $("#v_guardar").disabled = $("#v_enviar").disabled = !ok; };
+  listo();
+  $("#v_cancelar").onclick = cerrar;
+  $("#fondo").onclick = (e) => e.target.id === "fondo" && cerrar();
+  document.querySelectorAll(".valorar [data-res]").forEach((b) => (b.onclick = () => {
+    res = b.dataset.res; document.querySelectorAll(".valorar [data-res]").forEach((x) => x.classList.toggle("sel", x === b)); listo(); }));
+  document.querySelectorAll(".valorar [data-punt]").forEach((b) => (b.onclick = () => {
+    punt = Number(b.dataset.punt); document.querySelectorAll(".valorar [data-punt]").forEach((x) => x.classList.toggle("sel", x === b)); listo(); }));
+  const mandar = async (enviar) => {
+    $("#v_error").textContent = "";
+    $("#v_guardar").disabled = $("#v_enviar").disabled = true;
+    let r;
+    try {
+      r = await api(`/api/convocatorias/${encodeURIComponent(convId)}/valoracion`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resultado: res, puntuacion: punt, comentario: $("#v_com").value, enviar }) });
+    } catch (e) { $("#v_error").textContent = e.message; listo(); return; }
+    const bien = ["aprobado", "plaza"].includes(res);
+    $(".valorar").innerHTML = `<div class="v-gracias"><div class="v-emoji">${bien ? "🎉" : res === "no_presentado" ? "🤝" : "💪"}</div>
+      <h2>${bien ? "¡Enhorabuena!" : "Gracias por contarlo"}</h2>
+      <p>${bien ? "Lo has conseguido. Mucha suerte en tu nueva etapa." : res === "no_presentado" ? "Cuando quieras, aquí sigue todo para la próxima." : "Cada examen suma experiencia. Tus tests y apuntes siguen aquí para la próxima."}</p>
+      ${r.error_envio ? `<div class="aviso aviso-ambar">${ico("alerta")}<div>Guardado en ${AQUI}, pero no se pudo enviar al autor: ${esc(r.error_envio)}<br>
+        <button class="btn btn-sec btn-peq" id="v_reintentar" style="margin-top:8px">Reintentar el envío</button></div></div>`
+        : enviar ? `<p class="muted small">${ico("check")} Enviado al autor. ¡Gracias por ayudarle a mejorar SimulaOpo!</p>` : `<p class="muted small">Guardado solo en ${AQUI}.</p>`}
+      <div class="fin"><button class="btn btn-primario" id="v_cerrar">Cerrar</button></div></div>`;
+    $("#v_cerrar").onclick = () => { cerrar(); alTerminar?.(); };
+    $("#v_reintentar") && ($("#v_reintentar").onclick = async () => {
+      try {
+        const r2 = await api(`/api/convocatorias/${encodeURIComponent(convId)}/valoracion`, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resultado: res, puntuacion: punt, comentario: r.valoracion?.comentario || "", enviar: true }) });
+        if (r2.error_envio) throw new Error(r2.error_envio);
+        $("#v_reintentar").closest(".aviso").outerHTML = `<p class="muted small">${ico("check")} Enviado al autor. ¡Gracias!</p>`;
+      } catch (e) { alert(e.message); }
+    });
+  };
+  $("#v_guardar").onclick = () => mandar(false);
+  $("#v_enviar").onclick = () => mandar(true);
+}
+
 /* ---------- Vista «Mis oposiciones»: todas, con su estado y resultado ---------- */
 async function vistaHistorial() {
   pintarNav("historial");
   cabecera(`<b>Mis oposiciones</b>`);
-  const lista = await api("/api/convocatorias");
-  const activas = lista.filter((c) => !c.seguimiento.terminada);
-  const pasadas = lista.filter((c) => c.seguimiento.terminada);
+  const [todas, miActiva] = await Promise.all([api("/api/convocatorias"), oposicionActiva()]);
+  const lista = ordenarOps(todas);
+  const numOp = (c) => lista.indexOf(c) + 1;
+  const activas = lista.filter((c) => !c.seguimiento?.terminada);
+  const pasadas = lista.filter((c) => c.seguimiento?.terminada);
   const conNota = pasadas.filter((c) => c.seguimiento.nota_final != null);
   const aprob = pasadas.filter((c) => ["aprobado", "plaza"].includes(c.seguimiento.estado)).length;
   const fila = (c) => {
     const s = c.seguimiento, k = s.comparativa || {};
-    return `<a class="tarjeta fila-opo" href="#/c/${encodeURIComponent(c.id)}">
-      <div class="t"><b>${esc(c.titulo)}</b><span class="muted small">${esc(c.organismo)}${s.fecha_examen ? ` · ${fechaLarga(s.fecha_examen)}` : ""}</span></div>
-      <div class="c">${cuentaAtras(s)}${chipEstado(s)}</div>
+    const esActiva = c.id === miActiva;
+    const resultado = s.terminada ? (["aprobado", "plaza"].includes(s.estado) ? "ok" : "ko") : "";
+    return `<a class="tarjeta fila-opo${esActiva ? " activa" : ""}${resultado ? " res-" + resultado : ""}" href="#/c/${encodeURIComponent(c.id)}" style="--opm:${colorOp(c.id)}">
+      <span class="op-num">${numOp(c)}</span>
+      <div class="t"><b>${esc(c.titulo)}</b>${esActiva ? `<span class="chip verde marca-activa">${ico("diana")}La que estás preparando</span>` : ""}<span class="muted small">${esc(c.organismo)}${s.fecha_examen ? ` · ${fechaLarga(s.fecha_examen)}` : ""}</span></div>
+      <div class="c">${cuentaAtras(s)}${chipEstado(s)}${s.valoracion ? `<span class="chip v-chip" style="--c:${colorV(s.valoracion.puntuacion)}" title="Tu valoración de SimulaOpo${s.valoracion.enviada ? " (enviada al autor)" : ""}">🎓 ${s.valoracion.puntuacion}/10</span>` : ""}
+        ${terminoOp(c) && !s.valoracion ? `<button type="button" class="btn btn-primario btn-peq" data-valorar="${esc(c.id)}">¿Cómo te fue?</button>` : ""}
+        ${!s.terminada && !esActiva && !terminoOp(c) ? `<button type="button" class="btn preparar-esta" data-ir-op="${esc(c.id)}">${ico("diana")}Preparar esta</button>` : ""}</div>
       <div class="r">${s.nota_final != null ? `<b>${n2(s.nota_final)}</b><span class="muted small">${s.posicion ? `${s.posicion}º${s.presentados ? ` de ${s.presentados}` : ""}` : "mi nota"}${k.sobre_corte != null ? ` · corte ${n2(s.nota_corte)}` : ""}</span>` : ""}</div>
     </a>`;
   };
   $("#vista").innerHTML = `
     <div class="saludo"><h1>Mis oposiciones</h1><p>Las que preparas ahora y el historial de las que ya hiciste, con tu resultado frente al resto de participantes.</p></div>
     <div class="kpis">
-      <div class="tarjeta kpi"><div class="v">${activas.length}</div><div class="l">En preparación</div></div>
-      <div class="tarjeta kpi"><div class="v">${pasadas.length}</div><div class="l">Ya hechas</div></div>
-      <div class="tarjeta kpi"><div class="v">${aprob}</div><div class="l">Aprobadas</div></div>
-      <div class="tarjeta kpi"><div class="v">${conNota.length ? num(conNota.reduce((a, c) => a + c.seguimiento.nota_final, 0) / conNota.length, 2) : "—"}</div><div class="l">Nota media oficial</div></div>
+      <div class="tarjeta kpi" style="--k:var(--primary)"><span class="k-ico">${ico("diana")}</span><div class="v">${activas.length}</div><div class="l">En preparación</div></div>
+      <div class="tarjeta kpi" style="--k:#8b6cf0"><span class="k-ico">${ico("calendario")}</span><div class="v">${pasadas.length}</div><div class="l">Ya hechas</div></div>
+      <div class="tarjeta kpi" style="--k:var(--ok)"><span class="k-ico">${ico("trofeo")}</span><div class="v">${aprob}</div><div class="l">Aprobadas</div></div>
+      <div class="tarjeta kpi" style="--k:${conNota.length ? colorNota(conNota.reduce((a, c) => a + c.seguimiento.nota_final, 0) / conNota.length) : "var(--faint)"}"><span class="k-ico">${ico("grafico")}</span><div class="v">${conNota.length ? num(conNota.reduce((a, c) => a + c.seguimiento.nota_final, 0) / conNota.length, 2) : "—"}</div><div class="l">Nota media oficial</div></div>
     </div>
-    <section class="seccion" data-abierto><div class="titulo"><h2>En preparación</h2></div>
+    <section class="seccion" data-abierto><div class="titulo"><h2 class="h-ico" style="--h:var(--primary)">${ico("diana")}En preparación</h2>${activas.length > 1 ? `<span class="muted small">Toca «Preparar esta» para cambiar con un toque</span>` : ""}</div>
       ${activas.length ? `<div class="lista-opo">${activas.map(fila).join("")}</div>` : `<div class="tarjeta vacio"><b>Ninguna</b>Sube unas bases en <a href="#/">Inicio</a>.</div>`}</section>
-    <section class="seccion"><div class="titulo"><h2>Historial</h2></div>
+    <section class="seccion"><div class="titulo"><h2 class="h-ico" style="--h:#8b6cf0">${ico("calendario")}Historial</h2>${pasadas.length ? `<span class="chip">${pasadas.length}</span>` : ""}</div>
       ${pasadas.length ? `<div class="lista-opo">${pasadas.map(fila).join("")}</div>` : `<div class="tarjeta vacio"><b>Aún no hay oposiciones terminadas</b>Cuando hagas el examen, entra en la convocatoria y apunta tu resultado en «Mi participación».</div>`}</section>`;
+  document.querySelectorAll("#vista [data-ir-op]").forEach((b) => b.addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation(); irAOp(b.dataset.irOp);
+  }));
+  activarValorar($("#vista"), lista, vistaHistorial);
 }
 
 /* ---------- Ayuda + Escribir al autor ---------- */
@@ -129,7 +242,7 @@ async function vistaHistorial() {
 const AYUDA_TAREAS = [
   { id: "subir", t: "Añadir una oposición (subir las bases)", k: "nueva añadir crear empezar subir pdf bases convocatoria analizar", r: "En <b>Inicio</b>, arrastra el PDF de las bases o pulsa <b>Elegir PDF</b>. Si el temario va en otro PDF, añádelo con «Añadir otro PDF» antes de analizar.", ir: "#/", sel: ["#subida"] },
   { id: "eliminar", t: "Eliminar una oposición", k: "borrar quitar eliminar suprimir papelera oposicion convocatoria ya no me interesa", r: "Abre la oposición (en <b>Inicio</b>, pulsa su tarjeta) y pulsa la <b>papelera</b> de arriba a la derecha. Se borran su ficha, sus exámenes de otros años y sus audios; no se puede deshacer.", ir: "conv", sel: ["#borrar"] },
-  { id: "activa", t: "Cambiar la oposición que estoy preparando", k: "activa preparar cambiar otra oposicion marcar principal", r: "En el menú, debajo de la tarjeta «Preparando», pulsa <b>Cambiar de oposición</b> y elige otra (o ábrela en <b>Inicio</b> y pulsa <b>Preparar esta</b>). Estudiar y Practicar trabajarán con ella.", ir: "#/", sel: [".rejilla"] },
+  { id: "activa", t: "Cambiar la oposición que estoy preparando", k: "activa preparar cambiar otra siguiente oposicion marcar principal", r: "<b>Un toque</b> para pasar a la siguiente: <b>Siguiente</b> debajo de la tarjeta del menú, en Inicio, o el número de la cabecera en el móvil. En Inicio también puedes tocar su número o <b>Preparar esta</b> en su tarjeta. Al abrir la app sigue la última que elegiste. Para elegir una concreta, <b>Elegir otra</b> en el menú. Estudiar y Practicar trabajarán con ella.", ir: "#/", sel: [".rejilla"] },
   { id: "plaza", t: "Elegir o cambiar la plaza (bases con varias plazas)", k: "plaza especialidad categoria varias plazas temario distinto elegir", r: "En la ficha de la oposición, apartado <b>Plaza</b> (o «¿Qué plaza preparas?» la primera vez): pulsa la tuya. Se queda con la parte común y la de tu plaza.", ir: "conv", sel: ["#pl-plaza", ".elegir-plaza"] },
   { id: "temario-aparte", t: "Añadir el temario de otro PDF", k: "temario otro pdf anexo aparte distinto documento", r: "En la ficha de la oposición, apartado <b>Temario</b> › «¿El temario está en otro PDF? Añadirlo».", ir: "conv", sel: ["#temarioAparte"] },
   { id: "temario", t: "Ver el temario y el PDF del BOE de cada tema", k: "temas temario boe pdf ley norma articulos subrayar apuntes", r: "En la ficha de la oposición, apartado <b>Temario</b>: pulsa un tema para ver sus normas, el PDF del BOE y los apuntes.", ir: "conv", sel: ["#pl-temario"] },
@@ -307,8 +420,8 @@ async function vistaAyuda() {
     ${bloque("archivo", "Exámenes de otros años", `<p>En la ficha de tu convocatoria, <b>Exámenes de otros años</b>: los botones de búsqueda te llevan a donde suelen estar (no salen en el BOE: cada organismo los cuelga en su web o sede electrónica). Descarga el PDF del examen y súbelo; si la plantilla de respuestas va en otro PDF, súbela también. La IA copia las preguntas tal cual con la respuesta oficial y el tema de cada una.</p><p>Pulsa <b>Hacer</b> para practicarlo con la penalización de tus bases (las anuladas no cuentan; sin plantilla, la respuesta la propone la IA y se avisa). <b>Lo que más cae</b> te dice qué temas han salido más. Un examen real completo aprobado cuenta como simulacro para el veredicto.</p>`)}
     ${bloque("grafico", "Progreso: ¿estoy preparado?", `<p>En <b>Tu constancia</b> ves tu racha de días seguidos y el tiempo que estudias: solo cuenta mientras usas la app (se para si la dejas más de 2 minutos sin tocar, 5 durante un test). Si pasan 2 días sin estudiar, Inicio te lo recuerda.</p><p>Nota estimada con tus últimos 5 tests y la penalización de las bases, temas practicados, puntos débiles y un <b>plan de repaso</b> con botón para practicarlo. Para el veredicto «Sí, vas preparado» hace falta más de un 7, casi todo el temario practicado y un simulacro (o un examen real completo de otro año) aprobado con 6 o más.</p>`)}
     <h3 class="ayuda-grupo">Mis oposiciones</h3>
-    ${bloque("calendario", "Mis oposiciones e historial", `<p>En cada convocatoria, «<b>Mi participación</b>»: estado (inscrito, examinado, aprobado…), fecha del examen con cuenta atrás y, cuando salgan las listas, tu nota oficial, tu puesto, presentados, aprobados, plazas y nota de corte. En <b>Mis oposiciones</b> ves todas juntas y tu historial comparado con el resto de participantes.</p>`)}
-    ${bloque("diana", "La oposición que estás preparando (número y cuenta atrás)", `<p>Si tienes varias oposiciones, la que estás preparando sale <b>arriba del menú</b>, en una tarjeta de su color: «Preparando · 2 de 3», su título y la <b>cuenta atrás</b> («Faltan 74 días»). <b>Temario, Escuchar, Gemini Notebook, Practicar, Exámenes de otros años y Progreso</b> (los apartados con la raya de ese color) trabajan solo con ella. En el móvil, su número sale también arriba, junto al logo.</p><p><b>El número</b>: cada oposición lleva uno, el mismo en Inicio, en el menú y en las barras. El <b>1 es la del examen más próximo</b>; las que no tienen fecha (o ya pasó) van detrás. La fecha se apunta en la ficha › <b>Mi participación</b>.</p><p><b>Para cambiarla</b>: en el menú, <b>Cambiar de oposición</b> (debajo de la tarjeta), en la barra «Estás preparando» de Practicar, Progreso y Escuchar, o con <b>Preparar esta</b> en la ficha de otra.</p>`)}
+    ${bloque("calendario", "Mis oposiciones e historial", `<p>En cada convocatoria, «<b>Mi participación</b>»: estado (inscrito, examinado, aprobado…), fecha del examen con cuenta atrás y, cuando salgan las listas, tu nota oficial, tu puesto, presentados, aprobados, plazas y nota de corte. En <b>Mis oposiciones</b> ves todas juntas y tu historial comparado con el resto de participantes.</p><p><b>¿Cómo te fue?</b> Cuando una oposición termina (pasa la fecha del examen o apuntas tu resultado), Inicio te pregunta si aprobaste y, del 0 al 10, cuánto recomendarías SimulaOpo. <b>Guardar solo para mí</b> lo deja en ${AQUI}; <b>Enviar al autor</b> le manda solo eso y tu comentario, nunca qué oposición ni tus notas.</p>`)}
+    ${bloque("diana", "La oposición que estás preparando (número y cuenta atrás)", `<p>Si tienes varias oposiciones, la que estás preparando sale <b>arriba del menú</b>, en una tarjeta de su color: «Preparando · 2 de 3», su título y la <b>cuenta atrás</b> («Faltan 74 días»). <b>Temario, Escuchar, Gemini Notebook, Practicar, Exámenes de otros años y Progreso</b> (los apartados con la raya de ese color) trabajan solo con ella. En el móvil, su número sale también arriba, junto al logo.</p><p><b>El número</b>: cada oposición lleva uno, el mismo en Inicio, en el menú y en las barras. El <b>1 es la del examen más próximo</b>; las que no tienen fecha (o ya pasó) van detrás. La fecha se apunta en la ficha › <b>Mi participación</b>.</p><p><b>Para cambiarla</b>: en el menú, <b>Elegir otra</b> (debajo de la tarjeta), en la barra «Estás preparando» de Practicar, Progreso y Escuchar, o con <b>Preparar esta</b>. <b>Un toque</b> para pasar a la siguiente: <b>Siguiente</b> debajo de la tarjeta del menú, en Inicio, o el número de la cabecera en el móvil. En Inicio también puedes tocar su número o <b>Preparar esta</b> en su tarjeta. Al abrir la app sigue la última que elegiste.</p>`)}
     ${bloque("buscar", "Buscar oposiciones nuevas", `<p>En el menú, <b>Buscar oposiciones</b>: dile a la app de qué quieres trabajar (mecánico, administrativo, enfermería…) y dónde: en <b>¿Dónde?</b> añade tu comunidad, tu provincia o, en Canarias, tu isla (cada zona se quita con su ✕; sin ninguna, busca en toda España). Mira el <b>BOE</b>, donde salen las convocatorias del Estado, de las comunidades, de las universidades y de todos los ayuntamientos, diputaciones y Cabildos; si eliges algo de Canarias, también el <b>Boletín Oficial de Canarias</b> y los <b>boletines de sus dos provincias</b>. Te enseña solo lo que encaja contigo.</p>
       <p><b>¿Qué estudios tienes?</b> quita las plazas que piden más. <b>Seguir</b> (en cada convocatoria) te enseña arriba, en «Las que sigues», sus listas, tribunal y fechas cuando salgan. Con <b>«Buscar sola una vez al día»</b> lo nuevo aparece en Inicio y, en Android, con una notificación.</p>
       <p><b>Importante:</b> es una ayuda más, no un servicio oficial. Puede fallar y dejarse alguna convocatoria o equivocarse con el plazo. No sustituye a mirar los boletines oficiales ni la sede del organismo: comprueba siempre las bases antes de presentarte.</p>
@@ -322,9 +435,9 @@ async function vistaAyuda() {
     ${ANDROID ? bloque("movil", "Esta app en el móvil", `<p>Funciona entera en el móvil: no necesita el PC ni la Wi-Fi de casa, solo internet para la IA. Es independiente de la app del PC: lo que hagas aquí no aparece allí, ni al revés.</p><p>Mientras la IA prepara un test, no cierres la app ni pases mucho rato a otra: Android puede pararla y habría que empezar de nuevo.</p>`)
     : bloque("movil", "Usarla en el móvil", `<p>Con la app abierta en el PC, pulsa «Usar en el móvil» (abajo a la izquierda): verás la dirección y la contraseña. En casa, el móvil tiene que estar en la misma Wi-Fi. Para instalarla como app: en iPhone, Safari › Compartir › «Añadir a pantalla de inicio»; en Android, Chrome › menú ⋮ › «Añadir a pantalla de inicio».</p><p><b>Fuera de casa:</b> instala <a href="https://tailscale.com/download" target="_blank" rel="noopener">Tailscale</a> (gratis) en el PC y en el móvil y entra en los dos con la misma cuenta. Cierra y abre la app: en «Usar en el móvil» saldrá la dirección «Fuera de casa». Es una red privada solo entre tus aparatos; la app no queda abierta a internet. El PC tiene que seguir encendido.</p>`)}
     ${bloque("ojo", "Aspecto: Clásico o Colorido", `<p>En <b>Ajustes › Aspecto</b> eliges cómo se ve la app. <b>Clásico</b> es el de siempre. <b>Colorido</b> da a cada oposición su color (en su tarjeta, su ficha y la barra de arriba; lo cambias en la ficha, en <b>Su color</b>), un color a cada sección del menú, los botones de <b>descargar</b> en verde azulado y los de <b>subir</b> en morado, y cuando hay versión nueva lo verás con una barra naranja y un punto en <b>Ajustes</b>. Puedes cambiarlo cuando quieras: no se pierde nada. Debajo, <b>Tamaño de la letra</b>: <b>Normal</b>, <b>Grande</b> o <b>Muy grande</b> agranda toda la app (textos y botones), útil en tablets y móviles; se combina con cualquier aspecto.</p>`)}
-    ${ANDROID ? bloque("rayo", "Actualizaciones", `<p>Cuando hay versión nueva sale un aviso arriba y, en el menú, <b>Actualizar la app</b> destellando en rojo. Púlsalo (o ve a <b>Ajustes › Actualizaciones › Actualizar ahora</b>): la app la descarga, comprueba que es del autor y Android te pide confirmar. La primera vez, Android te pedirá permitir que SimulaOpo instale apps («Permitir de esta fuente»). No se pierde nada.</p>`)
-    : bloque("rayo", "Actualizaciones", `<p>Cuando hay versión nueva sale un aviso arriba y, en el menú, <b>Actualizar la app</b> destellando en rojo. Púlsalo (o ve a <b>Ajustes › Actualizaciones › Actualizar ahora</b>, desde el PC). No se pierde nada y se guarda copia de la versión anterior.</p>`)}
-    ${bloque("info", "Tus datos y privacidad", `<p>Tus convocatorias, tests, notas, apuntes y tu clave de la IA se guardan <b>solo en ${AQUI}</b> (${ANDROID ? "dentro de la app; si la desinstalas, se borran" : "carpeta <code>datos</code>"}). Al autor solo le llegan tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests tienes (solo las cifras, nunca cuáles), qué IA tienes puesta (Gemini, Groq, OpenRouter o Claude) y si funciona, con el día en que contestó bien por última vez (nunca tu clave ni lo que le pides), para poder ayudarte si la app no te va, un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es), los mensajes que le escribas y si has visto los que él te escriba en la app (el autor puede escribirte: lo verás en Inicio). La app comprueba tu acceso cada hora; si pasa varios días sin internet (7, salvo que el autor te diga otra cosa), se bloquea hasta que vuelva a conectarse, sin perder nada. Tu tiempo de estudio no sale de ${AQUI}. Puedes borrar tu registro en Ajustes › Tu registro.</p>`)}
+    ${ANDROID ? bloque("rayo", "Actualizaciones", `<p>La app busca versiones nuevas al abrirse y después cada hora. Para buscar a mano, pulsa la línea de la versión al pie del menú («Buscar») o ve a Ajustes › Actualizaciones. Cuando hay versión nueva sale un aviso arriba y, en el menú, <b>Actualizar la app</b> destellando en rojo. Púlsalo (o ve a <b>Ajustes › Actualizaciones › Actualizar ahora</b>): la app la descarga, comprueba que es del autor y Android te pide confirmar. La primera vez, Android te pedirá permitir que SimulaOpo instale apps («Permitir de esta fuente»). No se pierde nada.</p>`)
+    : bloque("rayo", "Actualizaciones", `<p>La app busca versiones nuevas al abrirse y después cada hora. Para buscar a mano, pulsa la línea de la versión al pie del menú («Buscar») o ve a Ajustes › Actualizaciones. Cuando hay versión nueva sale un aviso arriba y, en el menú, <b>Actualizar la app</b> destellando en rojo. Púlsalo (o ve a <b>Ajustes › Actualizaciones › Actualizar ahora</b>, desde el PC). No se pierde nada y se guarda copia de la versión anterior.</p>`)}
+    ${bloque("info", "Tus datos y privacidad", `<p>Tus convocatorias, tests, notas, apuntes y tu clave de la IA se guardan <b>solo en ${AQUI}</b> (${ANDROID ? "dentro de la app; si la desinstalas, se borran" : "carpeta <code>datos</code>"}). Al autor solo le llegan tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests tienes (solo las cifras, nunca cuáles), qué IA tienes puesta (Gemini, Groq, OpenRouter o Claude) y si funciona, con el día en que contestó bien por última vez (nunca tu clave ni lo que le pides), para poder ayudarte si la app no te va, un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es), los mensajes que le escribas y si has visto los que él te escriba en la app (el autor puede escribirte: lo verás en Inicio) y, solo si tú pulsas «Enviar al autor» al terminar una oposición, si aprobaste y tu valoración del 0 al 10 con tu comentario (nunca qué oposición ni tus notas). La app comprueba tu acceso cada hora; si pasa varios días sin internet (7, salvo que el autor te diga otra cosa), se bloquea hasta que vuelva a conectarse, sin perder nada. Tu tiempo de estudio no sale de ${AQUI}. Para saber si hay versión nueva, la app consulta al abrirse y cada hora un archivo público del autor en GitHub: no envía ningún dato tuyo (GitHub, como cualquier web, ve la dirección de internet de ${AQUI}). Puedes borrar tu registro en Ajustes › Tu registro.</p>`)}
     ${bloque("alerta", "Problemas frecuentes", `<ul><li><b>«Falta la clave de la IA»</b>: menú › Inteligencia artificial › pega la clave › Guardar y comprobar.</li><li><b>La clave no se comprueba o sale «sin conexión» aunque haya internet</b>: Ajustes › <b>Comprobar conexión</b> dice qué servicio bloquea la red y qué hacer (casi siempre: DNS privado <code>dns.google</code> en el aparato, o el control parental o filtro del router; con los datos del móvil suele funcionar).</li>
       <li><b>«Límite de uso de Gemini»</b>: espera unos minutos (la capa gratuita limita por minuto y por día).</li>
       ${ANDROID ? `<li><b>La IA no responde</b>: comprueba que tienes internet (datos o Wi-Fi).</li>
