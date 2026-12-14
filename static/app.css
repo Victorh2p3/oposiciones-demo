@@ -544,7 +544,7 @@ a.aviso { text-decoration: none; color: inherit; }
 .form-part label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
 .form-part .ancho, .form-part .sub { grid-column: 1 / -1; }
 .form-part .sub { margin-top: 6px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.form-part input, .form-part select, .form-part textarea, #textoMsg, .v-com textarea, textarea.texto-nb, #cpTexto, #ptUrl, .pt-buscar, .pt-a-tema { padding: 9px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+.form-part input, .form-part select, .form-part textarea, #textoMsg, .v-com textarea, textarea.texto-nb, #cpTexto, #ptUrl, #ptSueltoUrl, .pt-buscar, .pt-a-tema { padding: 9px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
   background: var(--surface-2); color: var(--text); font: inherit; }
 .lista-opo { display: flex; flex-direction: column; gap: 8px; }
 .fila-opo { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 14px 16px; text-decoration: none; color: inherit; }
@@ -1522,6 +1522,43 @@ details.plegable > summary svg.i.ico-h, .seccion h2.h-ico svg.i { width: 30px; h
 .portal-tema:empty { display: none; }
 .pt-pista { display: flex; gap: 6px; align-items: center; }
 .pt-pista svg.i { width: 15px; height: 15px; flex: none; }
+/* varios portales y documentos sueltos (ámbar, para distinguirlos de los portales) */
+.pt-fuentes .pt-cab { padding: 8px 0; }
+.pt-fuentes .pt-cab + .pt-cab { border-top: 0; }
+.pt-anadir { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; }
+@media (max-width: 560px) { .pt-anadir { grid-template-columns: 1fr; } }
+.pt-mas { display: flex; gap: 10px; align-items: center; text-align: left; padding: 9px 12px; border-radius: var(--radius-sm);
+  cursor: pointer; font: inherit; color: var(--text); background: var(--surface); border: 1.5px dashed #14a38b; }
+.pt-mas > svg.i { width: 22px; height: 22px; flex: none; color: #14a38b; }
+.pt-mas span { display: flex; flex-direction: column; min-width: 0; }
+.pt-mas small { color: var(--muted); font-size: .78rem; }
+.pt-mas:hover, .pt-mas.sel { background: color-mix(in srgb, #14a38b 10%, var(--surface)); border-style: solid; }
+.pt-mas.suelto { border-color: #d4862a; }
+.pt-mas.suelto > svg.i { color: #d4862a; }
+.pt-mas.suelto:hover, .pt-mas.suelto.sel { background: color-mix(in srgb, #d4862a 10%, var(--surface)); }
+.pt-form { margin: 10px 0; padding: 10px 12px; border-radius: var(--radius-sm); border-left: 5px solid #14a38b;
+  background: color-mix(in srgb, #14a38b 6%, var(--surface)); }
+.pt-form-suelto { border-left-color: #d4862a; background: color-mix(in srgb, #d4862a 7%, var(--surface)); }
+.pt-form p { margin: 4px 0 8px; }
+.pt-form-tit { display: flex; gap: 7px; align-items: center; color: #13806f; margin-bottom: 4px; }
+.pt-form-suelto .pt-form-tit { color: #b06a17; }
+.pt-form-tit svg.i { width: 18px; height: 18px; }
+.pt-url-3 .pt-a-tema { max-width: 240px; }
+@media (max-width: 560px) { .pt-url-3 .pt-a-tema { max-width: none; } }
+.btn-suelto { background: linear-gradient(135deg, #e09a3c, #c4661f); color: #fff; border: 0; font-weight: 650; white-space: nowrap; }
+.btn-suelto:hover { filter: brightness(1.08); color: #fff; }
+#ptSueltoOk .pt-ok { margin: 8px 0 0; }
+.pt-o { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; margin: 4px 0; }
+.pt-o::before, .pt-o::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.pt-h-suelto { color: #b06a17; }
+.pt-sueltos { border-left: 5px solid #d4862a; background: var(--surface-2); border-radius: var(--radius-sm); padding: 4px 12px; }
+.pt-sueltos .pt-doc:first-child { border-top: 0; }
+.pt-en { display: inline-flex; align-items: center; gap: 3px; font-size: .72rem; font-weight: 650; color: var(--ok);
+  padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 12%, transparent); vertical-align: 1px; margin-left: 2px; }
+.pt-en svg.i { width: 12px; height: 12px; }
+.pt-fuente { font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.pt-quitar { padding: 4px 7px; }
+.pt-quitar svg.i { margin: 0; }
 
 /* ---- Ficha › Cómo es el examen › «Corregir» (si la IA leyó mal las bases) ---- */
 .prueba .cab { position: relative; }

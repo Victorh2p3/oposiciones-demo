@@ -24,9 +24,11 @@ async function pintarConsulta(caja, convId, conv, abrirTema) {
   // «Normas de tu institución» (static/portal.js): su resumen en el botón
   let portalE = null;
   const textoPortal = () => {
-    if (!portalE?.leido) return "Reglamentos y ordenanzas de su portal de transparencia";
+    if (!portalE?.docs?.length) return "Reglamentos y ordenanzas de su portal de transparencia";
     const n = Object.keys(portalE.temas || {}).length;
-    return `<b>${portalE.docs.length} normas</b> · ${n ? `encajan con ${n} tema${n === 1 ? "" : "s"}` : "búscalas por tema"}`;
+    const p = portalE.portales?.length || 0;
+    return `<b>${portalE.docs.length} norma${portalE.docs.length === 1 ? "" : "s"}</b>${p > 1 ? ` de ${p} portales` : ""} · ` +
+      (n ? `encajan con ${n} tema${n === 1 ? "" : "s"}` : p ? "búscalas por tema" : "documentos sueltos");
   };
   const refrescarPortal = () => {
     if (typeof estadoPortal !== "function") return;
