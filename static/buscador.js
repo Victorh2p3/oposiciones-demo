@@ -73,21 +73,33 @@ function nombresZonas() {
   return m;
 }
 
-function resumenIntereses(i) {
+/* Lo que se busca, en tres partes (los cuadros del resumen) y lo demás */
+function partesIntereses(i) {
   const que = [...nombres(bus.opciones.categorias, i.categorias), ...i.palabras];
   const nz = nombresZonas();
   const donde = [i.zonas.length ? i.zonas.map((z) => nz[z]).filter(Boolean).join(", ") : "Toda España"];
   if (i.regional) donde.push(i.zonas.length ? "gobierno de su comunidad, salud y universidades" : "comunidades, salud y universidades");
   if (i.estado) donde.push("Estado");
   const est = i.estudios ? bus.opciones.estudios.find((e) => e.id === i.estudios)?.nombre : "";
-  if (est) donde.push(`estudios: ${est}`);
-  return `<b>${que.length ? esc(que.join(", ")) : "Todas las profesiones"}</b>
-    <span class="muted"> · ${esc(donde.join(" · "))} · últimos ${i.dias} días${i.solo_libre ? " · solo acceso libre" : ""}${i.excluir.length ? ` · sin «${esc(i.excluir.join("», «"))}»` : ""}</span>`;
+  const mas = [`últimos ${i.dias} días`];
+  if (i.solo_libre) mas.push("solo acceso libre");
+  if (i.excluir.length) mas.push(`sin «${i.excluir.join("», «")}»`);
+  if (i.avisar) mas.push("busca sola cada día");
+  return { que: que.length ? que.join(", ") : "Todas las profesiones", donde: donde.join(" · "), est: est || "Cualquiera (sin filtrar)", mas: mas.join(" · ") };
+}
+
+// Colores de los pasos (los mismos en el formulario y en el resumen)
+const PASOS_BUS = { que: "#8b6cf0", donde: "#3b7dd8", est: "#d4862a", como: "#2a9db0" };
+
+function pasoBus(n, k, titulo, nota, cuerpo) {
+  return `<div class="paso-bus" id="paso-${k}" style="--c:${PASOS_BUS[k]}">
+    <div class="pb-cab"><span class="pb-n">${n}</span><h3>${titulo}</h3>${nota ? `<span class="pb-nota">${nota}</span>` : ""}</div>
+    <div class="pb-cuerpo">${cuerpo}</div></div>`;
 }
 
 function chips(id, lista, elegidos) {
   return `<div class="selector-chips" id="${id}">${lista.map((x) =>
-    `<button type="button" data-id="${esc(x.id)}" class="${elegidos.includes(x.id) ? "sel" : ""}" aria-pressed="${elegidos.includes(x.id)}">${esc(x.nombre)}</button>`).join("")}</div>`;
+    `<button type="button" data-id="${esc(x.id)}" class="${elegidos.includes(x.id) ? "sel" : ""}" aria-pressed="${elegidos.includes(x.id)}"><span class="mc" aria-hidden="true"></span>${esc(x.nombre)}</button>`).join("")}</div>`;
 }
 
 function casilla(id, marcada, texto) {
@@ -121,9 +133,20 @@ function pintarFiltros(abierto) {
   const i = bus.intereses, o = bus.opciones, caja = $("#busFiltros");
   if (!caja) return;
   if (!abierto) {
-    caja.innerHTML = `<div class="tarjeta bus-resumen">${ico("ajustes")}<div class="txt">${resumenIntereses(i)}</div>
-      <button class="btn btn-sec" id="busCambiar">Cambiar</button></div>`;
+    const pt = partesIntereses(i);
+    const cuadro = (k, n, tit, txt) => `<button type="button" class="br-item" data-ir-paso="${k}" style="--c:${PASOS_BUS[k]}" title="Toca para cambiarlo">
+      <span class="br-tit"><span class="pb-n">${n}</span>${tit}<span class="br-lapiz">${ico("flecha")}</span></span><b>${esc(txt)}</b></button>`;
+    caja.innerHTML = `<div class="tarjeta bus-resumen">
+      <div class="br-cab"><h2 class="h-ico" style="--h:var(--primary)">${ico("buscar")}Lo que busco</h2>
+        <button class="btn btn-primario" id="busCambiar">${ico("ajustes")}Cambiar lo que busco</button></div>
+      <div class="br-items">${cuadro("que", 1, "Trabajo", pt.que)}${cuadro("donde", 2, "Dónde", pt.donde)}${cuadro("est", 3, "Tus estudios", pt.est)}</div>
+      <p class="muted small br-mas">${esc(pt.mas)}</p></div>`;
     $("#busCambiar").onclick = () => pintarFiltros(true);
+    caja.querySelectorAll("[data-ir-paso]").forEach((b) => (b.onclick = () => {
+      pintarFiltros(true);
+      const d = $("#paso-" + b.dataset.irPaso);
+      if (d) { d.scrollIntoView({ block: "start" }); d.classList.add("destacar"); setTimeout(() => d.classList.remove("destacar"), 1600); }
+    }));
     return;
   }
   caja.innerHTML = `
@@ -131,30 +154,30 @@ function pintarFiltros(abierto) {
       ${!i.configurado ? `<div class="aviso info" style="margin-top:0">${ico("info")}<div><b>Primero dime qué te interesa.</b>
         Así solo te enseño las oposiciones que son para ti: a un mecánico no le salen las de administrativo, ni al revés.
         Lo puedes cambiar cuando quieras.</div></div>` : ""}
-      <div><div class="etiqueta">¿De qué quieres trabajar? <span class="nota-etiqueta">una o varias</span></div>
+      ${pasoBus(1, "que", "¿De qué quieres trabajar?", "toca una o varias", `
         ${chips("fCat", o.categorias, i.categorias)}
-        <p class="muted small" style="margin-top:8px">Sin elegir ninguna: todas las profesiones.</p></div>
-      <div><label class="etiqueta" for="fPal">Otras palabras que te interesan</label>
+        <p class="muted small" style="margin-top:8px">Sin elegir ninguna: todas las profesiones.</p>
+        <label class="etiqueta" for="fPal" style="margin-top:14px">¿No está la tuya? Escríbela</label>
         <input class="campo" id="fPal" maxlength="600" value="${esc(i.palabras.join(", "))}" placeholder="Por ejemplo: socorrista, guía, Tazacorte">
-        <p class="muted small" style="margin-top:6px">Separadas por comas. Sale el anuncio que contenga alguna (además de las profesiones elegidas).</p></div>
-      <div><div class="etiqueta">¿Dónde?</div>
+        <p class="muted small" style="margin-top:6px">Separadas por comas. Sale el anuncio que contenga alguna (además de las profesiones elegidas).</p>`)}
+      ${pasoBus(2, "donde", "¿Dónde?", "comunidad, provincia o isla", `
         <div class="zonas-elegidas" id="fZonas"></div>
-        <select class="campo" id="fZonaAdd" aria-label="Añadir comunidad, provincia o isla"></select>
+        <select class="campo campo-destacado" id="fZonaAdd" aria-label="Añadir comunidad, provincia o isla"></select>
         <p class="muted small" style="margin-top:8px">Una provincia o una isla: sus ayuntamientos, diputación o Cabildo. Una comunidad entera: todos los de sus provincias.</p>
         ${casilla("fReg", i.regional, "Gobierno de la comunidad, su servicio de salud y sus universidades <span class='muted'>(de las comunidades que elijas; plazas en cualquier sitio de la comunidad)</span>")}
-        ${casilla("fEst", i.estado, "Oposiciones del Estado: ministerios, Justicia, Policía Nacional, UNED… <span class='muted'>(el destino puede estar en cualquier sitio de España)</span>")}</div>
-      <div><label class="etiqueta" for="fEstudios">¿Qué estudios tienes?</label>
-        <select class="campo" id="fEstudios" style="max-width:420px">${o.estudios.map((e) =>
+        ${casilla("fEst", i.estado, "Oposiciones del Estado: ministerios, Justicia, Policía Nacional, UNED… <span class='muted'>(el destino puede estar en cualquier sitio de España)</span>")}`)}
+      ${pasoBus(3, "est", "¿Qué estudios tienes?", "", `
+        <select class="campo campo-destacado" id="fEstudios" style="max-width:420px" aria-label="Tus estudios">${o.estudios.map((e) =>
           `<option value="${esc(e.id)}" ${i.estudios === e.id ? "selected" : ""}>${esc(e.nombre)}</option>`).join("")}</select>
         <p class="muted small" style="margin-top:6px">Quito las plazas que piden más (por su grupo: E, C2, C1, B, A2, A1).
-          Las que no dicen su grupo te las enseño siempre.</p></div>
-      <div><div class="etiqueta">Más filtros</div>
+          Las que no dicen su grupo te las enseño siempre.</p>`)}
+      ${pasoBus(4, "como", "Cómo buscar", "", `
+        <div class="etiqueta">Buscar en los últimos</div>
+        <div class="segmentado" id="fDias">${[15, 30, 60].map((n) => `<button type="button" data-n="${n}" class="${i.dias === n ? "sel" : ""}">${n} días</button>`).join("")}</div>
         ${casilla("fLib", i.solo_libre, "Solo plazas abiertas a todos (acceso libre) <span class='muted'>— sin promoción interna ni traslados entre funcionarios</span>")}
+        ${casilla("fAvisar", i.avisar, "Buscar sola una vez al día y avisarme de lo nuevo <span class='muted'>(en Inicio y, en Android, con una notificación)</span>")}
         <label class="etiqueta" for="fExc" style="margin-top:16px">Descartar si contiene</label>
-        <input class="campo" id="fExc" maxlength="600" value="${esc(i.excluir.join(", "))}" placeholder="Por ejemplo: interino, profesorado asociado">
-        <div style="margin-top:16px">${casilla("fAvisar", i.avisar, "Buscar sola una vez al día y avisarme de lo nuevo <span class='muted'>(en Inicio y, en Android, con una notificación)</span>")}</div></div>
-      <div><div class="etiqueta">Buscar en los últimos</div>
-        <div class="segmentado" id="fDias">${[15, 30, 60].map((n) => `<button type="button" data-n="${n}" class="${i.dias === n ? "sel" : ""}">${n} días</button>`).join("")}</div></div>
+        <input class="campo" id="fExc" maxlength="600" value="${esc(i.excluir.join(", "))}" placeholder="Por ejemplo: interino, profesorado asociado">`)}
       <div class="empezar">
         <button class="btn btn-primario" id="fGuardar">${ico("buscar")}Guardar y buscar</button>
         ${i.configurado ? `<button class="btn btn-fantasma" id="fCancelar">Cancelar</button>` : ""}

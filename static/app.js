@@ -805,7 +805,7 @@ async function vistaConvocatoria(id) {
           <div class="n">${t.numero}</div>
           <div>
             <div class="t">${esc(t.titulo)}</div>
-            ${marcaAudio(audios[t.numero], colaAudio[t.numero], t.numero)}
+            <div class="acc-tema">${marcaAudio(audios[t.numero], colaAudio[t.numero], t.numero)}${marcaNb(nbTemas[t.numero], t.numero)}</div>
             ${t.normativa.length ? `<div class="normas">${t.normativa.map((n) => {
               const e = enlaces[n] || { url: buscarNorma(n), boe: false };
               return `<a class="chip norma ${e.boe ? "boe" : ""}" href="${esc(e.url)}" target="_blank" rel="noopener"
@@ -814,13 +814,16 @@ async function vistaConvocatoria(id) {
             ${t.normativa.length ? `<div class="pdfs-tema" data-pdfs="${t.numero}"></div>` : ""}
             <div class="mis-archivos" data-mis="${t.numero}" data-sin-boe="${t.normativa.length ? "" : "1"}"></div>
             <div class="imgs-tema" data-imgs-tema="${t.numero}"></div>
+            <div class="hueco-nb" data-nb-hueco="${t.numero}"></div>
           </div>
           <div class="estado">${anilloTema(res.temas[String(t.numero)])}</div>
         </div>`;
     }
     $("#listaTemas").innerHTML = html + "</div>";
+    repintarLuego = false;
     document.querySelectorAll(".tema a.norma").forEach((a) => a.addEventListener("click", (e) => e.stopPropagation()));
     document.querySelectorAll("[data-audio-hacer]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); hacerAudio([Number(b.dataset.audioHacer)]); }));
+    document.querySelectorAll("[data-nb-tema]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); abrirNbTema(Number(b.dataset.nbTema)); }));
     document.querySelectorAll(".tema").forEach((el) => {
       const alternar = () => {
         el.classList.toggle("abierto");
@@ -841,9 +844,44 @@ async function vistaConvocatoria(id) {
       el.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), alternar()));
     });
   };
+  // Repintado automático (llegan normas, audios o lo de Notebook): si hay un asistente de Notebook abierto, espera a que se cierre
+  let repintarLuego = false;
+  const repintarSolo = () => {
+    if (!$("#listaTemas")) return;
+    if ($("#listaTemas .hueco-nb .asistente")) { repintarLuego = true; return; }
+    pintarTemas();
+  };
+  // Gemini Notebook en cada tema (static/notebook.js asistenteNotebook): lo traído se ve en la tarjeta
+  let nbTemas = {};
+  const cargarNb = () => api(`/api/convocatorias/${encodeURIComponent(id)}/notebook`)
+    .then((r) => { nbTemas = {}; (r?.temas || []).forEach((t) => (nbTemas[t.numero] = t)); }).catch(() => {});
+  const abrirNbTema = (n) => {
+    const hueco = $(`#listaTemas [data-nb-hueco="${n}"]`);
+    if (!hueco || typeof asistenteNotebook !== "function") return;
+    const cerrar = () => { hueco.innerHTML = ""; if (repintarLuego) repintarSolo(); };
+    if (hueco.querySelector(".asistente")) { cerrar(); return; }
+    document.querySelectorAll("#listaTemas .hueco-nb").forEach((h) => h !== hueco && (h.innerHTML = ""));
+    const alDia = async () => {   // solo esta tarjeta: el asistente sigue abierto
+      await cargarNb();
+      const fila = hueco.closest(".tema")?.querySelector(".marca-nb");
+      if (fila) fila.outerHTML = marcaNb(nbTemas[n], n);
+      hueco.closest(".tema")?.querySelector("[data-nb-tema]")?.addEventListener("click", (e) => { e.stopPropagation(); abrirNbTema(n); });
+      if (typeof pintarNotebook === "function") pintarNotebook(id);
+    };
+    asistenteNotebook(hueco, id, n, {
+      cerrar,
+      alGuardar: alDia,
+      alImagen: async () => {
+        await alDia();
+        const imgs = hueco.closest(".tema")?.querySelector(".imgs-tema");
+        if (imgs && typeof pintarImagenesTema === "function") { imgs.dataset.cargado = "1"; pintarImagenesTema(id, n, imgs); }
+      },
+    });
+  };
+  cargarNb().then(repintarSolo);
   // Enlace al texto oficial de cada norma (el BOE la busca la primera vez; después sale de la caché)
   let enlaces = {};
-  api(`/api/convocatorias/${encodeURIComponent(id)}/normas`).then((r) => { enlaces = r || {}; if ($("#listaTemas")) pintarTemas(); }).catch(() => {});
+  api(`/api/convocatorias/${encodeURIComponent(id)}/normas`).then((r) => { enlaces = r || {}; repintarSolo(); }).catch(() => {});
   // Marca de audio en cada tema (app/audio.py: «ia» = lo hizo la app; «provisional» = voz del aparato; si no, lo añadiste tú)
   // Sin audio: botón «Hacer el audio» en el propio tema y «Hacer los N que faltan» encima de la lista (todo a mano, sin ir a Escuchar)
   let audios = {}, colaAudio = {}, audioAuto = true, audiosCargados = false;
@@ -857,7 +895,7 @@ async function vistaConvocatoria(id) {
     (ai?.cola || []).filter((x) => x.conv === id && !["hecho", "error"].includes(x.fase)).forEach((x) => (colaAudio[x.n] = x));
     audiosCargados = true;
     if (!$("#listaTemas")) return;
-    pintarTemas();
+    repintarSolo();
     // Barra de colores: cuántos temas tiene cada tipo de audio (los mismos colores que la franja de cada tema)
     const cuenta = { nb: 0, ia: 0, prov: 0, cola: 0, no: 0 };
     c.temas.forEach((t) => cuenta[claseAudio(audios[t.numero], colaAudio[t.numero]).slice(4)]++);
@@ -948,6 +986,15 @@ async function vistaConvocatoria(id) {
 function claseAudio(a, enCola) {
   if (a?.audio) return a.provisional ? "aud-prov" : a.ia ? "aud-ia" : "aud-nb";
   return enCola ? "aud-cola" : "aud-no";
+}
+
+/* Fila «Gemini Notebook» de un tema en el Temario: botón que abre el asistente ahí mismo y lo que ya trajiste de allí */
+function marcaNb(t, n) {
+  const pal = t?.palabras || 0, img = t?.imagenes?.length || 0;
+  return `<div class="marca-nb">
+    <button type="button" class="btn btn-nb btn-peq" data-nb-tema="${n}" title="Estudiar este tema con Gemini Notebook (antes NotebookLM)">${ico("libro")}Gemini Notebook</button>
+    ${pal ? `<span class="chip nb-chip" title="Guía o apuntes traídos de Gemini Notebook: los tests sacan preguntas de ahí">${ico("check")}Guía · ${pal.toLocaleString("es-ES")} palabras</span>` : ""}
+    ${img ? `<span class="chip nb-chip" title="Mapas mentales o infografías de Gemini Notebook (abre el tema para verlos)">${ico("imagen")}${img} ${img === 1 ? "imagen" : "imágenes"}</span>` : ""}</div>`;
 }
 
 function marcaAudio(a, enCola, n) {

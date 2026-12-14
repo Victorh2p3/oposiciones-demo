@@ -544,7 +544,7 @@ a.aviso { text-decoration: none; color: inherit; }
 .form-part label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
 .form-part .ancho, .form-part .sub { grid-column: 1 / -1; }
 .form-part .sub { margin-top: 6px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.form-part input, .form-part select, .form-part textarea, #textoMsg, .v-com textarea { padding: 9px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+.form-part input, .form-part select, .form-part textarea, #textoMsg, .v-com textarea, textarea.texto-nb { padding: 9px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
   background: var(--surface-2); color: var(--text); font: inherit; }
 .lista-opo { display: flex; flex-direction: column; gap: 8px; }
 .fila-opo { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 14px 16px; text-decoration: none; color: inherit; }
@@ -1325,3 +1325,51 @@ details.plegable > summary svg.i.ico-h, .seccion h2.h-ico svg.i { width: 30px; h
 .v-chip { color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border-color: transparent; font-weight: 800; }
 .v-resumen { margin-top: 10px; }
 @media (max-width: 520px) { .v-punt { grid-template-columns: repeat(6, 1fr); } .v-extremos { display: none; } }
+
+/* Temario: Gemini Notebook en cada tema (botón verde, como su sección; lo traído en chips) */
+.tema .marca-nb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; }
+.btn-nb { background: linear-gradient(135deg, #2f9e6e, #2a9db0); color: #fff; border: 0; font-weight: 650; }
+.btn-nb:hover { filter: brightness(1.08); color: #fff; }
+.btn-nb svg.i { width: 16px; height: 16px; }
+.tema .nb-chip { font-size: .74rem; color: #2f9e6e; background: color-mix(in srgb, #2f9e6e 14%, transparent); border-color: transparent; }
+.tema .nb-chip svg { width: 13px; height: 13px; }
+.tema .hueco-nb:not(:empty) { margin-top: 12px; cursor: auto; }
+.asis-nb .asis-cab b { display: inline-flex; align-items: center; gap: 6px; color: #2f9e6e; }
+.asis-nb { border-left: 4px solid #2f9e6e; }
+.tema .acc-tema { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; }
+.tema .acc-tema > .marca-audio, .tema .acc-tema > .marca-nb { margin-top: 0; }
+
+/* Buscador más claro (14-12-2026): pasos numerados de color; profesiones con ＋/✓; resumen «Lo que busco» con cuadros */
+.paso-bus { border: 1px solid var(--border); border-left: 5px solid var(--c); border-radius: var(--radius); padding: 14px 16px 16px;
+  background: color-mix(in srgb, var(--c) 5%, var(--surface)); scroll-margin-top: 80px; transition: box-shadow .3s; }
+.paso-bus.destacar { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 55%, transparent); }
+.pb-cab { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 12px; }
+.pb-cab h3 { margin: 0; font-size: 1.08rem; }
+.pb-n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; flex: none;
+  background: var(--c); color: #fff; font-weight: 800; font-size: .92rem; }
+.pb-nota { color: var(--muted); font-size: .85rem; }
+.paso-bus .selector-chips { gap: 8px; }
+.paso-bus .selector-chips button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; font-weight: 600;
+  background: var(--surface-2); border: 1.5px solid color-mix(in srgb, var(--c) 40%, var(--border)); }
+.paso-bus .selector-chips button .mc::before { content: "＋"; color: var(--c); font-weight: 800; }
+.paso-bus .selector-chips button:hover { border-color: var(--c); }
+.paso-bus .selector-chips button.sel { background: var(--c); border-color: var(--c); color: #fff; }
+.paso-bus .selector-chips button.sel .mc::before { content: "✓"; color: #fff; }
+.paso-bus .zona-chip { background: var(--c); color: #fff; }
+.campo-destacado { border: 1.5px solid color-mix(in srgb, var(--c, var(--primary)) 55%, var(--border)); font-weight: 600; cursor: pointer; }
+.paso-bus .segmentado button.sel { background: var(--c); border-color: var(--c); color: #fff; }
+.opciones-test .paso-bus + .paso-bus { margin-top: 0; }
+.bus-resumen { display: block; padding: 16px 18px; }
+.bus-resumen .br-cab { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.bus-resumen .br-cab h2 { margin: 0; font-size: 1.15rem; }
+.br-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.br-item { text-align: left; font: inherit; color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+  padding: 12px 14px; border-radius: var(--radius-sm); border: 1.5px solid color-mix(in srgb, var(--c) 40%, var(--border));
+  background: color-mix(in srgb, var(--c) 9%, var(--surface)); min-width: 0; }
+.br-item:hover { border-color: var(--c); }
+.br-item .br-tit { display: flex; align-items: center; gap: 8px; color: var(--c); font-weight: 700; font-size: .88rem; }
+.br-item .br-tit .pb-n { width: 22px; height: 22px; font-size: .78rem; }
+.br-item .br-lapiz { margin-left: auto; opacity: .7; } .br-item .br-lapiz svg.i { width: 15px; height: 15px; }
+.br-item b { line-height: 1.35; overflow-wrap: anywhere; }
+.br-mas { margin: 10px 0 0; }
+@media (max-width: 700px) { .br-items { grid-template-columns: 1fr; } }
