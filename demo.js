@@ -23,6 +23,7 @@
     [/\/pdfs?(\/|$)/, "En la demostración no se descargan los PDF del BOE. En la app se guardan en el tema y puedes subrayarlos y tomar notas."],
     [/^\/api\/examen$/, "En la demostración solo están el test por temas y el simulacro. En la app también el examen completo con todas sus partes."],
     [/^\/api\/norma\/articulo/, "En la demostración no se abre el texto del BOE. En la app, «Leer art.» te enseña el artículo vigente con el apartado de la pregunta resaltado."],
+    [/^\/api\/convocatorias\/[^/]+\/bases/, "En la demostración no se guardan PDF. En la app, el PDF de las bases se guarda solo al analizarlas y lo tienes siempre aquí, para leerlo y subrayarlo."],
     [/^\/api\/convocatorias\/[^/]+$/, "En la demostración no se puede borrar la oposición de ejemplo."],
   ];
 
@@ -113,6 +114,13 @@
     if (path.startsWith("/api/analisis")) return ok({ estado: "libre" });
     if (path === "/api/audio-listos") return ok(D[path] || { listos: [] });   // en la demo no hay Descargas que mirar
     if (metodo === "POST" && path === `/api/convocatorias/${CID}/leyes` && D[path + "#revisar"]) { D[path] = D[path + "#revisar"]; return ok(D[path]); }
+    if (metodo === "PUT" && (x = path.match(/^\/api\/convocatorias\/([^/]+)\/pruebas\/(\d+)$/)) && D[`/api/convocatorias/${x[1]}`]) {
+      const c = D[`/api/convocatorias/${x[1]}`], p = c.pruebas[Number(x[2])];
+      if (!p) return no("No existe esa prueba", 404);
+      ["opciones_por_pregunta", "num_preguntas", "duracion_minutos"].forEach((k) => { if (Number.isInteger(j[k])) p[k] = j[k]; });
+      p.corregida_a_mano = true;
+      return ok(c);
+    }
     if (metodo === "POST" && /\/preguntar$/.test(path)) return ok({ respuesta: "En la demostración no hay IA. En la app, la IA lee tus apuntes de todos los temas y te contesta solo con ellos (y con la revisión de leyes del BOE), diciéndote en qué temas mirarlo.", temas: [1], encontrado: true, fragmentos: 12, total_fragmentos: 40, sin_apuntes: false });
     if (metodo === "POST" && /\/rehacer-apuntes$/.test(path)) return no(NO_IA);
     if (path === "/api/ayuda/preguntar") return ok({ respuesta: "En la demostración no hay IA, pero el buscador de arriba sí funciona. En la app, la IA te contesta con tus palabras y te lleva al sitio.", tarea: "" });

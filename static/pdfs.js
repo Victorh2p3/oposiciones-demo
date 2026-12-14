@@ -449,3 +449,50 @@ async function pintarMisArchivos(convId, n, caja) {
     try { await api(url, { method: "DELETE" }); await repintar(); } catch (er) { est.textContent = er.message; }
   });
 }
+
+
+/* ---------------- El PDF de las bases, en la cabecera de la ficha (app/pdfs.py bases/anadir_bases/quitar_bases).
+   La app guarda una copia al analizar las bases: aunque borres el original, aquí sigue. Se abre con el mismo visor
+   (subrayados y notas incluidos). Si no está (oposiciones de antes), un hueco bien visible para añadirlo. */
+async function pintarBasesPdf(caja, convId, conv) {
+  if (!caja) return;
+  const base = `/api/convocatorias/${encodeURIComponent(convId)}/bases`;
+  let lista = [];
+  try { lista = (await api(base)).bases || []; } catch { return; }
+  const boletin = (conv.url_boletin || "").split("#")[0];
+  const enlaceBoletin = /^https:\/\//.test(boletin) ? `<a class="btn btn-fantasma btn-peq" href="${esc(boletin)}" target="_blank" rel="noopener">${ico("buscar")}Ver en el boletín ↗</a>` : "";
+  const elegir = (txt, clase) => `<label class="btn ${clase}">${ico("subir")}${txt}<input type="file" accept="application/pdf" multiple hidden data-subir-bases></label>`;
+  caja.innerHTML = lista.length ? `
+    <div class="bases-pdf">
+      ${lista.map((d) => `<span class="bp-doc">
+        <button type="button" class="btn-bases" data-abrir-bases="${d.id}" title="Abrir ${esc(d.nombre)}">${ico("archivo")}
+          <span><b>${/^Temario:/.test(d.nombre) ? "Temario" : lista.length > 1 ? esc(d.nombre.replace(/\.pdf$/i, "")) : "Bases de la convocatoria"}</b>
+          <small>${esc(d.nombre.replace(/^Temario:\s*/, ""))} · ${Math.max(1, Math.round(d.tamano / 1024))} KB${d.notas ? ` · ${d.notas} subrayado${d.notas > 1 ? "s" : ""}` : ""}</small></span></button>
+        <button type="button" class="bp-quitar" data-quitar-bases="${d.id}" title="Quitar este PDF de la app">${ico("cerrar")}</button></span>`).join("")}
+      ${elegir("Añadir otro PDF", "btn-fantasma btn-peq")}${enlaceBoletin}
+    </div>` : `
+    <div class="bases-falta">${ico("alerta")}<div><b>Guarda aquí el PDF de las bases</b>
+      <div class="small">Así lo tienes siempre a mano dentro de la app (y puedes subrayarlo), aunque borres el original.</div>
+      <div class="bf-botones">${elegir("Elegir el PDF de las bases", "btn-primario")}${enlaceBoletin}</div>
+      <div class="small" data-estado-bases></div></div></div>`;
+  caja.querySelectorAll("[data-abrir-bases]").forEach((b) => (b.onclick = () => {
+    const d = lista.find((x) => x.id === b.dataset.abrirBases);
+    abrirVisorPdf(convId, d.id, d.nombre.replace(/\.pdf$/i, ""), () => pintarBasesPdf(caja, convId, conv));
+  }));
+  caja.querySelectorAll("[data-quitar-bases]").forEach((b) => (b.onclick = async () => {
+    const d = lista.find((x) => x.id === b.dataset.quitarBases);
+    if (!confirm(`¿Quitar «${d.nombre}» de la app?\n\nSi no tienes otra copia, tendrás que volver a buscarlo. Tus subrayados se guardan por si lo vuelves a añadir.`)) return;
+    try { await api(`${base}/${d.id}`, { method: "DELETE" }); pintarBasesPdf(caja, convId, conv); } catch (e) { alert(e.message); }
+  }));
+  caja.querySelectorAll("[data-subir-bases]").forEach((inp) => (inp.onchange = async () => {
+    const fs = [...inp.files];
+    if (!fs.length) return;
+    const estado = caja.querySelector("[data-estado-bases]");
+    if (estado) estado.innerHTML = `<span class="spinner peq"></span> Guardando…`;
+    try {
+      const fd = new FormData(); fs.forEach((f) => fd.append("archivo", f));
+      await api(base, { method: "POST", body: fd });
+      pintarBasesPdf(caja, convId, conv);
+    } catch (e) { if (estado) estado.textContent = e.message; else alert(e.message); }
+  }));
+}

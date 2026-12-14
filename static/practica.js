@@ -83,7 +83,8 @@ async function vistaPracticar() {
     const NIV = { normal: "Normal", dificil: "Difícil", maxima: "Máxima" };
     $("#vista").innerHTML = `
       <div class="saludo"><h1>Practicar</h1>
-        <p>Tests con el formato de tu examen: ${pTest.opciones_por_pregunta || 4} opciones por pregunta y la misma penalización por fallo que en las bases.</p></div>
+        <p>Tests con el formato de tu examen: <b>${pTest.opciones_por_pregunta || 4} opciones por pregunta</b>${pTest.opciones_por_pregunta ? "" : " (las bases no lo decían)"} y la misma penalización por fallo que en las bases.
+          <a href="#/c/${encodeURIComponent(convId)}" class="enlace-corregir" data-ir-corregir>¿No es así? Corrígelo</a></p></div>
       ${barraActiva(c, lista)}
 
       ${sugs.length ? `<section class="seccion"><div class="titulo"><h2>Sugerencias</h2></div>
@@ -146,6 +147,7 @@ async function vistaPracticar() {
             ${ico("flecha")}
           </a>`).join("")}</div>` : `<div class="tarjeta vacio"><b>Aún no has hecho ningún test</b>Tus resultados aparecerán aquí.</div>`}
       </section>`;
+    $("[data-ir-corregir]")?.addEventListener("click", () => sessionStorage.setItem("corregirPrueba", "1"));
 
     const guardar = () => localStorage.setItem("cfgPractica", JSON.stringify({ modo: estado.modo, temas: [...estado.temas], num: estado.num, dificultad: estado.dificultad, origen: estado.origen }));
     activarBarra((id) => { convId = id; estado.temas.clear(); pintar(); });

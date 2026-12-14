@@ -742,6 +742,7 @@ async function vistaConvocatoria(id) {
         ${c.num_plazas ? `<span class="chip">${c.num_plazas} plazas</span>` : ""}
       </div>
       ${c.boletin_referencia ? `<div class="fuente">${ico("archivo")}${esc(c.boletin_referencia)}</div>` : ""}
+      <div id="basesPdf"></div>
       ${selectorColorOp(id)}
     </section>
 
@@ -776,7 +777,7 @@ async function vistaConvocatoria(id) {
     <section class="seccion tarjeta pad" id="escuchar"></section>
     <section class="seccion tarjeta pad" id="deNotebook"></section>
 
-    <section class="seccion">
+    <section class="seccion" id="comoExamen">
       <div class="titulo"><h2 class="h-ico" style="--h:#d4862a">${ico("trofeo")}Cómo es el examen</h2></div>
       <div class="pruebas">${c.pruebas.map((p, i) => tarjetaPrueba(p, i)).join("")}</div>
     </section>
@@ -959,6 +960,7 @@ async function vistaConvocatoria(id) {
     setTimeout(() => el.classList.remove("resaltar"), 2400);
   };
   if (typeof pintarConsulta === "function") pintarConsulta($("#consultaTemario"), id, c, abrirTema);
+  if (typeof pintarBasesPdf === "function") pintarBasesPdf($("#basesPdf"), id, c);
   pintarParticipacion(id);
   pintarExamenes(id);
   pintarNotebook(id);
@@ -969,6 +971,40 @@ async function vistaConvocatoria(id) {
   });
 
   vigilarPlegables();
+  // Corregir a mano opciones, preguntas o minutos de una prueba (la IA a veces lee mal las bases)
+  const editorPrueba = (i) => {
+    PLEG_ABIERTOS.add("pl-comoExamen");   // «Cómo es el examen» puede estar plegado: se abre (y sigue abierto al repintar)
+    const caja = $(`[data-editor-prueba="${i}"]`);
+    if (!caja) return;
+    const det = caja.closest("details");
+    if (det) det.open = true;
+    if (caja.innerHTML) { caja.innerHTML = ""; return; }
+    const p = c.pruebas[i];
+    const campo = (k, txt, min, max) => `<label>${txt}<input type="number" inputmode="numeric" data-k="${k}" min="${min}" max="${max}" value="${p[k] || ""}"></label>`;
+    caja.innerHTML = `<div class="editor-prueba">
+      <p class="small">Pon lo que dicen <b>tus bases</b>. Los tests nuevos saldrán así (los ya hechos no cambian).</p>
+      <div class="ep-campos">${campo("opciones_por_pregunta", "Opciones por pregunta", 2, 6)}${campo("num_preguntas", "Preguntas", 0, 500)}${campo("duracion_minutos", "Minutos", 0, 600)}</div>
+      <div class="ep-botones"><button type="button" class="btn btn-primario" data-guardar-prueba>${ico("check")}Guardar</button>
+        <button type="button" class="btn btn-fantasma" data-cancelar-prueba>Cancelar</button><span class="small" data-estado-prueba></span></div></div>`;
+    caja.querySelector("[data-cancelar-prueba]").onclick = () => (caja.innerHTML = "");
+    caja.querySelector("[data-guardar-prueba]").onclick = async () => {
+      const cambios = {};
+      caja.querySelectorAll("[data-k]").forEach((x) => { if (x.value !== "") cambios[x.dataset.k] = Number(x.value); });
+      try {
+        await api(`/api/convocatorias/${encodeURIComponent(id)}/pruebas/${i}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambios) });
+        await vistaConvocatoria(id);
+        const t = $(`.prueba[data-prueba="${i}"]`);
+        if (t) { t.scrollIntoView({ block: "center" }); t.classList.add("resaltar"); setTimeout(() => t.classList.remove("resaltar"), 2400); }
+      } catch (e) { caja.querySelector("[data-estado-prueba]").textContent = e.message; }
+    };
+    caja.querySelector("input").focus();
+  };
+  document.querySelectorAll("[data-corregir-prueba]").forEach((b) => (b.onclick = () => editorPrueba(Number(b.dataset.corregirPrueba))));
+  if (sessionStorage.getItem("corregirPrueba")) {   // viene de Practicar › «¿No es así? Corrígelo»
+    const i = Math.max(0, c.pruebas.findIndex((p) => p.tipo === "test"));
+    sessionStorage.removeItem("corregirPrueba");
+    setTimeout(() => { editorPrueba(i); $(`[data-editor-prueba="${i}"]`)?.scrollIntoView({ block: "center" }); }, 150);
+  }
   document.querySelectorAll("[data-plaza]").forEach((b) => (b.onclick = async () => {
     if (c.plaza && c.plaza !== b.dataset.plaza && !confirm(`¿Cambiar a «${b.dataset.plaza}»? El temario pasará a ser el de esa plaza.`)) return;
     try {
@@ -1061,11 +1097,12 @@ function anilloTema(e) {
 
 function tarjetaPrueba(p, i) {
   return `
-    <div class="tarjeta prueba">
+    <div class="tarjeta prueba" data-prueba="${i}">
       <div class="cab">
         <div class="num">${i + 1}</div>
         <div><h3>${esc(p.nombre)}</h3><div class="muted">${esc(TIPOS[p.tipo] || p.tipo)}</div></div>
         ${p.eliminatoria ? `<span class="chip ambar eli">Eliminatoria</span>` : ""}
+        <button type="button" class="btn-corregir" data-corregir-prueba="${i}" title="Si no coincide con tus bases, corrígelo">${ico("ajustes")}Corregir</button>
       </div>
       <div class="metricas">
         <div><b>${p.num_preguntas || "—"}</b><span>preguntas</span></div>
@@ -1075,6 +1112,8 @@ function tarjetaPrueba(p, i) {
       ${p.descripcion ? `<div class="regla">${ico("info")}<span>${esc(p.descripcion)}</span></div>` : ""}
       ${p.penalizacion ? `<div class="regla penal">${ico("alerta")}<span>${esc(p.penalizacion)}</span></div>` : ""}
       ${p.puntuacion ? `<div class="regla">${ico("trofeo")}<span>${esc(p.puntuacion)}</span></div>` : ""}
+      ${p.corregida_a_mano ? `<div class="small muted">${ico("check")}Corregido a mano</div>` : ""}
+      <div data-editor-prueba="${i}"></div>
     </div>`;
 }
 
