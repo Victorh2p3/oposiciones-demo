@@ -943,7 +943,8 @@ function coberturaAudio(a) {
 
 function anilloTema(e) {
   if (!e || !e.total) return `<div class="anillo" style="--p:0" title="Sin practicar">—</div>`;
-  return `<div class="anillo" style="--p:${e.porcentaje}" title="${e.aciertos} aciertos de ${e.total} preguntas">${e.porcentaje}%</div>`;
+  const c = e.porcentaje >= 70 ? "var(--ok)" : e.porcentaje >= 50 ? "var(--warn)" : "var(--danger)";   // mismos colores que Practicar
+  return `<div class="anillo" style="--p:${e.porcentaje};--c:${c}" title="${e.aciertos} aciertos de ${e.total} preguntas">${e.porcentaje}%</div>`;
 }
 
 function tarjetaPrueba(p, i) {
@@ -1113,6 +1114,9 @@ function plegarApartado(sec) {
   if (abierto) det.open = true;
   const sum = document.createElement("summary");
   const svg = (cab.matches("h2") ? null : cab.querySelector(":scope > svg.i")) || h2.querySelector(":scope > svg.i");
+  if (svg && h2.classList.contains("h-ico")) {   // icono con color propio (h2.h-ico style="--h:…"): lo conserva al plegar
+    svg.classList.add("ico-h"); svg.style.setProperty("--h", h2.style.getPropertyValue("--h"));
+  }
   if (svg) sum.appendChild(svg);
   const tit = document.createElement("span");
   tit.className = "tit";

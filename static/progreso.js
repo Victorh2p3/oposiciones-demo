@@ -48,29 +48,30 @@ async function vistaProgreso() {
     </section>
 
     <div class="kpis">
-      <div class="tarjeta kpi"><div class="v">${p.nota_actual == null ? "—" : num(p.nota_actual, 1)} ${flecha}</div><div class="l">Nota reciente</div></div>
-      <div class="tarjeta kpi"><div class="v">${p.temas_practicados}<small>/${p.temas_total}</small></div><div class="l">Temas practicados (${p.cobertura} %)</div></div>
-      <div class="tarjeta kpi"><div class="v">${p.preguntas}</div><div class="l">Preguntas respondidas · ${p.tests} tests</div></div>
-      <div class="tarjeta kpi"><div class="v">${p.segundos ? horas(p.segundos) : "—"}</div><div class="l">Tiempo practicando</div></div>
+      <div class="tarjeta kpi" style="--k:${colorNota(p.nota_actual)}"><span class="k-ico">${ico("trofeo")}</span><div class="v">${p.nota_actual == null ? "—" : num(p.nota_actual, 1)} ${flecha}</div><div class="l">Nota reciente</div></div>
+      <div class="tarjeta kpi" style="--k:var(--primary)"><span class="k-ico">${ico("libro")}</span><div class="v">${p.temas_practicados}<small>/${p.temas_total}</small></div><div class="l">Temas practicados (${p.cobertura} %)</div>
+        <div class="k-pista"><i style="width:${p.cobertura}%"></i></div></div>
+      <div class="tarjeta kpi" style="--k:#8b6cf0"><span class="k-ico">${ico("diana")}</span><div class="v">${p.preguntas}</div><div class="l">Preguntas respondidas · ${p.tests} tests</div></div>
+      <div class="tarjeta kpi" style="--k:#2a9db0"><span class="k-ico">${ico("reloj")}</span><div class="v">${p.segundos ? horas(p.segundos) : "—"}</div><div class="l">Tiempo practicando</div></div>
     </div>
 
     <section class="seccion" id="constancia"></section>
 
     ${p.plan.length ? `
     <section class="seccion" data-abierto>
-      <div class="titulo"><h2>Plan de repaso</h2></div>
+      <div class="titulo"><h2 class="h-ico" style="--h:var(--primary)">${ico("rayo")}Plan de repaso</h2><span class="chip azul">${p.plan.length} ${p.plan.length === 1 ? "tema" : "temas"}</span></div>
       <div class="tarjeta plan">
         <ol>${p.plan.map((n) => {
           const t = p.temas.find((x) => x.numero === n);
           const motivo = t.total >= p.reglas.min_por_tema ? `nota ${num(t.nota, 1)} — repasar` : "sin practicar todavía";
-          return `<li><span class="n">${n}</span><div><b>${esc(t.titulo)}</b><span class="muted small">${motivo}</span></div></li>`;
+          return `<li><span class="n" style="--c:${t.total >= p.reglas.min_por_tema ? colorNota(t.nota) : "var(--faint)"}">${n}</span><div><b>${esc(t.titulo)}</b><span class="muted small">${motivo}</span></div></li>`;
         }).join("")}</ol>
         <div class="fin"><button class="btn btn-primario" id="practicarPlan">${ico("diana")}Practicar estos temas</button></div>
       </div>
     </section>` : ""}
 
     <section class="seccion">
-      <div class="titulo"><h2>Evolución</h2><span class="muted">${p.evolucion.length ? `últimos ${p.evolucion.length} tests` : ""}</span></div>
+      <div class="titulo"><h2 class="h-ico" style="--h:#8b6cf0">${ico("grafico")}Evolución</h2><span class="muted">${p.evolucion.length ? `últimos ${p.evolucion.length} tests` : ""}</span></div>
       ${p.evolucion.length ? `
       <div class="tarjeta evolucion">
         <div class="grafica" role="img" aria-label="Notas de los últimos tests">
@@ -84,12 +85,12 @@ async function vistaProgreso() {
 
     ${p.debiles.length ? `
     <section class="seccion">
-      <div class="titulo"><h2>Puntos débiles</h2><span class="muted">temas con nota por debajo de 5</span></div>
+      <div class="titulo"><h2 class="h-ico" style="--h:var(--danger)">${ico("alerta")}Puntos débiles</h2><span class="chip rojo">${p.debiles.length} ${p.debiles.length === 1 ? "tema" : "temas"} por debajo de 5</span></div>
       <div class="tarjeta barras-tema">${p.debiles.map(barraProgreso).join("")}</div>
     </section>` : ""}
 
     <section class="seccion">
-      <div class="titulo"><h2>Todos los temas</h2><span class="muted">nota por tema</span></div>
+      <div class="titulo"><h2 class="h-ico" style="--h:var(--ok)">${ico("lista")}Todos los temas</h2>${resumenNotas(p.temas)}</div>
       <div class="mapa-temas">${p.temas.map((t) => `
         <div class="celda" style="--c:${colorNota(t.nota)}" title="Tema ${t.numero}: ${esc(t.titulo)}${t.total ? ` · ${t.aciertos} aciertos, ${t.fallos} fallos, ${t.blancos} en blanco` : " · sin practicar"}">
           <b>${t.numero}</b><span>${t.nota == null ? "—" : num(t.nota, 1)}</span></div>`).join("")}</div>
@@ -99,7 +100,7 @@ async function vistaProgreso() {
 
     ${p.temas.some((t) => t.nivel) ? `
     <section class="seccion">
-      <div class="titulo"><h2>Nivel por tema</h2><span class="muted">sube al acertar el 75 %</span></div>
+      <div class="titulo"><h2 class="h-ico" style="--h:var(--warn)">${ico("trofeo")}Nivel por tema</h2><span class="muted">sube al acertar el 75 %</span></div>
       <div class="tarjeta lista-niveles">${p.temas.map((t) => {
         const n = t.nivel || { nivel: "normal", nombre: "Normal", texto: "Sin practicar", practicado: false };
         return `<div class="fila-nivel">
@@ -120,6 +121,14 @@ async function vistaProgreso() {
     localStorage.setItem("cfgPractica", JSON.stringify({ ...cfg, modo: "temas", temas: p.plan }));
     location.hash = "#/practicar";
   });
+}
+
+/* Mini resumen de colores para «Todos los temas» (se ve aunque la sección esté plegada) */
+function resumenNotas(temas) {
+  const n = { ok: 0, warn: 0, danger: 0, sin: 0 };
+  temas.forEach((t) => n[t.nota == null ? "sin" : t.nota >= 7 ? "ok" : t.nota >= 5 ? "warn" : "danger"]++);
+  const p = (k, txt) => n[k] ? `<span class="rn rn-${k}">${n[k]}<small>${txt}</small></span>` : "";
+  return `<span class="resumen-notas">${p("ok", "≥7")}${p("warn", "5–7")}${p("danger", "<5")}${p("sin", "sin hacer")}</span>`;
 }
 
 function barraProgreso(t) {

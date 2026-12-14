@@ -54,7 +54,8 @@ async function vistaPracticar() {
   const estado = { modo: cfg.modo || "temas", temas: new Set(cfg.temas || []), num: cfg.num || 20, dificultad: cfg.dificultad || "auto", origen: cfg.origen || "mixto" };
 
   const pintar = async () => {
-    const [c, res] = await Promise.all([api("/api/convocatorias/" + convId), api(`/api/convocatorias/${convId}/resultados`)]);
+    const [c, res, prog] = await Promise.all([api("/api/convocatorias/" + convId), api(`/api/convocatorias/${convId}/resultados`),
+      api(`/api/convocatorias/${encodeURIComponent(convId)}/progreso`).catch(() => null)]);
     const validos = new Set(c.temas.map((t) => t.numero));
     estado.temas = new Set([...estado.temas].filter((n) => validos.has(n)));
     const listos = new Set(res.apuntes);
@@ -71,6 +72,12 @@ async function vistaPracticar() {
     const nuevos = ["simulacro", "completo"].includes(estado.modo) ? c.temas.filter((t) => !listos.has(t.numero)).length
       : estado.modo === "temas" ? (estado.temas.size ? [...estado.temas] : [...validos]).filter((n) => !listos.has(n)).length : 0;
 
+    // Color de cada tema según su nota (la misma de Progreso, con la penalización de las bases) y atajos para elegir los flojos o los nuevos
+    const notaTema = {};
+    (prog?.temas || []).forEach((t) => (notaTema[t.numero] = t.nota));
+    const claseAcierto = (n) => { const x = notaTema[n]; return x == null ? "ac-sin" : x >= 7 ? "ac-bien" : x >= 5 ? "ac-medio" : "ac-mal"; };
+    const flojos = c.temas.filter((t) => claseAcierto(t.numero) === "ac-mal").map((t) => t.numero);
+    const sinPracticar = c.temas.filter((t) => claseAcierto(t.numero) === "ac-sin").map((t) => t.numero);
     const banco = res.banco || { total: 0 };
     const sugs = res.sugerencias || [];
     const NIV = { normal: "Normal", dificil: "Difícil", maxima: "Máxima" };
@@ -88,7 +95,7 @@ async function vistaPracticar() {
 
       <section class="seccion">
         <div class="modos">${modos.map(([k, m]) => `
-          <button class="tarjeta modo ${estado.modo === k ? "sel" : ""}" data-modo="${k}">
+          <button class="tarjeta modo modo-${k} ${estado.modo === k ? "sel" : ""}" data-modo="${k}">
             <div class="ico">${ico(m.icono)}</div><div><b>${m.nombre}</b><br><span>${desc[k]}</span></div>
           </button>`).join("")}</div>
       </section>
@@ -97,12 +104,16 @@ async function vistaPracticar() {
         ${!["simulacro", "completo"].includes(estado.modo) ? `
         <div>
           <div class="etiqueta">${estado.modo === "supuesto" ? "Temas del caso (opcional)" : "Temas"}
-            <button class="btn btn-fantasma" id="todos">Todos</button><button class="btn btn-fantasma" id="ninguno">Ninguno</button></div>
+            <button class="btn btn-fantasma" id="todos">Todos</button><button class="btn btn-fantasma" id="ninguno">Ninguno</button>
+            ${flojos.length ? `<button class="btn btn-fantasma atajo-flojos" id="flojos">${ico("alerta")}Mis puntos débiles (${flojos.length})</button>` : ""}
+            ${sinPracticar.length && sinPracticar.length < c.temas.length ? `<button class="btn btn-fantasma atajo-nuevos" id="sinPracticar">Sin practicar (${sinPracticar.length})</button>` : ""}</div>
           <div class="selector-temas">${c.temas.map((t) => `
-            <button class="${estado.temas.has(t.numero) ? "sel" : ""} ${listos.has(t.numero) ? "listo" : ""}" data-tema="${t.numero}"
-              title="Tema ${t.numero}: ${esc(t.titulo)}${listos.has(t.numero) ? " (apuntes listos)" : ""}">${t.numero}</button>`).join("")}</div>
+            <button class="${estado.temas.has(t.numero) ? "sel" : ""} ${listos.has(t.numero) ? "listo" : ""} ${claseAcierto(t.numero)}" data-tema="${t.numero}"
+              title="Tema ${t.numero}: ${esc(t.titulo)}${notaTema[t.numero] != null ? ` · nota ${num(notaTema[t.numero], 1)}` : " · sin practicar"}${listos.has(t.numero) ? " (apuntes listos)" : ""}">${t.numero}</button>`).join("")}</div>
           <p class="muted small" style="margin-top:8px">${estado.temas.size ? `${estado.temas.size} tema(s) elegidos.` : estado.modo === "supuesto" ? "Sin elegir: la IA escogerá unos temas relacionados." : "Sin elegir: se usarán todos los temas."}
-            <span style="color:var(--ok)">●</span> = apuntes ya preparados.</p>
+</p>
+          <p class="leyenda-temas small"><span><i class="ac-bien"></i>nota 7 o más</span><span><i class="ac-medio"></i>entre 5 y 7</span>
+            <span><i class="ac-mal"></i>menos de 5</span><span><i class="ac-sin"></i>sin practicar</span><span><i class="ac-apuntes"></i>apuntes listos</span></p>
         </div>` : ""}
         ${estado.modo === "temas" ? `
         <div><div class="etiqueta">Número de preguntas</div>
@@ -159,6 +170,8 @@ async function vistaPracticar() {
     }));
     $("#todos") && ($("#todos").onclick = () => { c.temas.forEach((t) => estado.temas.add(t.numero)); guardar(); pintar(); });
     $("#ninguno") && ($("#ninguno").onclick = () => { estado.temas.clear(); guardar(); pintar(); });
+    $("#flojos") && ($("#flojos").onclick = () => { estado.temas = new Set(flojos); guardar(); pintar(); });
+    $("#sinPracticar") && ($("#sinPracticar").onclick = () => { estado.temas = new Set(sinPracticar); guardar(); pintar(); });
     $("#empezar").onclick = async () => {
       $("#empezar").disabled = true;
       try {
