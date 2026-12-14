@@ -710,6 +710,7 @@ async function vistaConvocatoria(id) {
         <div class="buscador">${ico("buscar")}<input id="filtro" type="search" placeholder="Buscar tema o norma…"></div>
         ${bloques.length > 1 ? `<select id="bloque"><option value="">Todos los bloques</option>${bloques.map((b) => `<option>${esc(b)}</option>`).join("")}</select>` : ""}
       </div>
+      <div id="audiosTemario"></div>
       <div id="listaTemas"></div>
       <details class="guia-ia" id="temarioAparte"><summary>¿El temario está en otro PDF? Añadirlo</summary>
         <p class="small">Elige el PDF del temario (por ejemplo, el anexo publicado aparte). La app lo lee y pone sus temas en esta
@@ -754,11 +755,11 @@ async function vistaConvocatoria(id) {
         actual = t.bloque;
       } else if (actual === null) { html += `<div class="temas">`; actual = ""; }
       html += `
-        <div class="tarjeta tema" tabindex="0">
+        <div class="tarjeta tema${audiosCargados ? " " + claseAudio(audios[t.numero], colaAudio[t.numero]) : ""}" tabindex="0">
           <div class="n">${t.numero}</div>
           <div>
             <div class="t">${esc(t.titulo)}</div>
-            ${marcaAudio(audios[t.numero])}
+            ${marcaAudio(audios[t.numero], colaAudio[t.numero], t.numero)}
             ${t.normativa.length ? `<div class="normas">${t.normativa.map((n) => {
               const e = enlaces[n] || { url: buscarNorma(n), boe: false };
               return `<a class="chip norma ${e.boe ? "boe" : ""}" href="${esc(e.url)}" target="_blank" rel="noopener"
@@ -773,6 +774,7 @@ async function vistaConvocatoria(id) {
     }
     $("#listaTemas").innerHTML = html + "</div>";
     document.querySelectorAll(".tema a.norma").forEach((a) => a.addEventListener("click", (e) => e.stopPropagation()));
+    document.querySelectorAll("[data-audio-hacer]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); hacerAudio([Number(b.dataset.audioHacer)]); }));
     document.querySelectorAll(".tema").forEach((el) => {
       const alternar = () => {
         el.classList.toggle("abierto");
@@ -797,11 +799,60 @@ async function vistaConvocatoria(id) {
   let enlaces = {};
   api(`/api/convocatorias/${encodeURIComponent(id)}/normas`).then((r) => { enlaces = r || {}; if ($("#listaTemas")) pintarTemas(); }).catch(() => {});
   // Marca de audio en cada tema (app/audio.py: «ia» = lo hizo la app; «provisional» = voz del aparato; si no, lo añadiste tú)
-  let audios = {};
-  api(`/api/convocatorias/${encodeURIComponent(id)}/audio`).then((r) => {
-    (r?.temas || []).forEach((a) => (audios[a.numero] = a));
-    if ($("#listaTemas") && Object.values(audios).some((a) => a.audio)) pintarTemas();
-  }).catch(() => {});
+  // Sin audio: botón «Hacer el audio» en el propio tema y «Hacer los N que faltan» encima de la lista (todo a mano, sin ir a Escuchar)
+  let audios = {}, colaAudio = {}, audioAuto = true, audiosCargados = false;
+  const cargarAudios = async () => {
+    const [r, ai] = await Promise.all([api(`/api/convocatorias/${encodeURIComponent(id)}/audio`).catch(() => null),
+      api("/api/audio-ia").catch(() => null)]);
+    if (!r) return;
+    audios = {}; colaAudio = {};
+    (r.temas || []).forEach((a) => (audios[a.numero] = a));
+    audioAuto = !ai || ai.modo !== "notebook";
+    (ai?.cola || []).filter((x) => x.conv === id && !["hecho", "error"].includes(x.fase)).forEach((x) => (colaAudio[x.n] = x));
+    audiosCargados = true;
+    if (!$("#listaTemas")) return;
+    pintarTemas();
+    // Barra de colores: cuántos temas tiene cada tipo de audio (los mismos colores que la franja de cada tema)
+    const cuenta = { nb: 0, ia: 0, prov: 0, cola: 0, no: 0 };
+    c.temas.forEach((t) => cuenta[claseAudio(audios[t.numero], colaAudio[t.numero]).slice(4)]++);
+    const total = c.temas.length, faltan = cuenta.no, conAudio = cuenta.nb + cuenta.ia + cuenta.prov;
+    const tramo = (k) => cuenta[k] ? `<i class="tr-${k}" style="flex:${cuenta[k]}"></i>` : "";
+    const ley = (k, txt) => cuenta[k] ? `<span class="ley"><i class="pt-${k}"></i>${cuenta[k]} ${txt}</span>` : "";
+    $("#audiosTemario").innerHTML = !total ? "" : `<div class="barra-audios-tem${faltan ? "" : " completa"}">
+      <div class="bat-cab"><span class="bat-ico">${ico("auriculares")}</span>
+        <div class="bat-txt"><b>${conAudio} de ${total} temas con audio</b>
+          <span>${faltan ? (audioAuto ? "Pulsa y la app los prepara sola, tema a tema." : "Pulsa «Hacer el audio» en un tema y te guía con Gemini Notebook.") : "¡Todo el temario se puede escuchar!"}</span></div>
+        ${faltan && audioAuto ? `<button class="btn btn-audio" data-audio-todos>${ico("auriculares")}Hacer ${faltan === total ? "todos los audios" : `los ${faltan} que faltan`}</button>` : ""}
+        <a class="btn btn-fantasma" href="#escuchar" data-ir-escuchar>Ir a Escuchar</a></div>
+      <div class="bat-barra">${tramo("nb")}${tramo("ia")}${tramo("prov")}${tramo("cola")}${tramo("no")}</div>
+      <div class="bat-ley">${ley("nb", "Gemini Notebook")}${ley("ia", "hechos con IA")}${ley("prov", "provisionales")}${ley("cola", "preparándose")}${ley("no", "sin audio")}</div>
+    </div>`;
+    const enCola = cuenta.cola;
+    $("[data-audio-todos]")?.addEventListener("click", () => hacerAudio([]));
+    $("[data-ir-escuchar]")?.addEventListener("click", (e) => { e.preventDefault(); $("#escuchar")?.scrollIntoView({ behavior: "smooth" }); });
+    clearTimeout(window._relojAudioTem);
+    if (enCola) window._relojAudioTem = setTimeout(() => { if ($("#audiosTemario")) cargarAudios(); }, 20000);
+  };
+  // Automático: a la cola de la IA (prepara apuntes si faltan). Gemini Notebook: abre el asistente de ese tema en Escuchar.
+  const hacerAudio = async (temas) => {
+    if (!audioAuto && temas.length === 1) {
+      const n = temas[0], esc_ = $("#escuchar");
+      const b = esc_?.querySelector(`[data-hacer="${n}"]`) || esc_?.querySelector(`[data-prep="${n}"]`);
+      esc_?.scrollIntoView({ behavior: "smooth" });
+      if (b) b.click();
+      return;
+    }
+    try {
+      const r = await api(`/api/convocatorias/${encodeURIComponent(id)}/audio-ia`, { method: "POST",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ temas, rehacer: false }) });
+      await cargarAudios();
+      if (typeof pintarEscuchar === "function") pintarEscuchar(id);
+      const n = r?.anadidos || 0;
+      $("#audiosTemario .bat-txt span")?.insertAdjacentHTML("beforeend",
+        n ? ` <b>En marcha:</b> ${n === 1 ? "cada audio" : `${n} audios; cada uno`} tarda unos minutos.` : " Ya estaba en preparación.");
+    } catch (e) { alert(e.message); }
+  };
+  cargarAudios();
   $("#filtro").addEventListener("input", pintarTemas);
   $("#bloque")?.addEventListener("change", pintarTemas);
   pintarTemas();
@@ -847,9 +898,20 @@ async function vistaConvocatoria(id) {
 }
 
 /* Marca de audio de un tema en el Temario: de dónde salió (Gemini Notebook, la IA de la app o la voz del aparato) */
-function marcaAudio(a) {
-  if (!a || !a.audio) return "";
-  const [clase, txt] = a.provisional ? ["", `Audio provisional (voz del ${ANDROID ? "móvil" : "ordenador"})`]
+/* Tipo de audio de un tema → clase de color (franja del tema y barra del Temario) */
+function claseAudio(a, enCola) {
+  if (a?.audio) return a.provisional ? "aud-prov" : a.ia ? "aud-ia" : "aud-nb";
+  return enCola ? "aud-cola" : "aud-no";
+}
+
+function marcaAudio(a, enCola, n) {
+  if (!a || !a.audio) {
+    if (n == null) return "";
+    if (enCola) return `<div class="marca-audio"><span class="chip preparando"><span class="spinner peq"></span>Preparando el audio…</span></div>`;
+    return `<div class="marca-audio"><span class="chip sin-audio">${ico("auriculares")}Sin audio</span>
+      <button class="btn btn-audio btn-peq" data-audio-hacer="${n}">${ico("auriculares")}Hacer el audio</button></div>`;
+  }
+  const [clase, txt] = a.provisional ? ["ambar", `Audio provisional (voz del ${ANDROID ? "móvil" : "ordenador"})`]
     : a.ia ? ["azul", "Audio hecho con IA"] : ["verde", "Audio de Gemini Notebook"];
   const cob = coberturaAudio(a);
   return `<div class="marca-audio"><span class="chip ${clase}" title="${esc(cob.largo)}">${ico("auriculares")}${txt}</span>
