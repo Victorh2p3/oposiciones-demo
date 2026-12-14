@@ -388,11 +388,11 @@ async function pintarMisArchivos(convId, n, caja) {
     ${piezas.length ? `<ul class="lista-mis small">${piezas.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
     <div class="fila-mis">
       <label class="btn btn-sec btn-peq">${ico("subir")}Añadir archivo<input type="file" class="misArchivo" multiple hidden
-        accept=".pdf,.docx,.txt,.md,.csv,.tsv,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+        accept=".pdf,.docx,.odt,.txt,.md,.csv,.tsv,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text"></label>
       <button class="btn btn-fantasma btn-peq misPegar">Pegar texto</button>
       ${palabras ? `<button class="btn btn-fantasma btn-peq misVer">Ver</button><button class="btn btn-fantasma btn-peq btn-peligro misQuitar" title="Quitar todo">${ico("papelera")}</button>` : ""}
     </div>
-    <p class="muted small" style="margin:4px 0 0">PDF (si es escaneado, te ofrece leerlo con la IA), Word (.docx), .txt, .md o .csv. Se guardan solo en ${AQUI}.</p>
+    <p class="muted small" style="margin:4px 0 0">PDF (si es escaneado, te ofrece leerlo con la IA), Word (.docx), LibreOffice (.odt), .txt, .md o .csv. Se guardan solo en ${AQUI}.</p>
     <div class="misPanel"></div><span class="small misEstado"></span>`;
   const est = caja.querySelector(".misEstado"), panel = caja.querySelector(".misPanel");
   const repintar = () => pintarMisArchivos(convId, n, caja);

@@ -544,7 +544,7 @@ a.aviso { text-decoration: none; color: inherit; }
 .form-part label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
 .form-part .ancho, .form-part .sub { grid-column: 1 / -1; }
 .form-part .sub { margin-top: 6px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.form-part input, .form-part select, .form-part textarea, #textoMsg, .v-com textarea, textarea.texto-nb, #cpTexto { padding: 9px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+.form-part input, .form-part select, .form-part textarea, #textoMsg, .v-com textarea, textarea.texto-nb, #cpTexto, #ptUrl, .pt-buscar, .pt-a-tema { padding: 9px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
   background: var(--surface-2); color: var(--text); font: inherit; }
 .lista-opo { display: flex; flex-direction: column; gap: 8px; }
 .fila-opo { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center; padding: 14px 16px; text-decoration: none; color: inherit; }
@@ -1473,6 +1473,55 @@ details.plegable > summary svg.i.ico-h, .seccion h2.h-ico svg.i { width: 30px; h
 .cl-sus svg.i { vertical-align: -2px; margin-right: 4px; }
 .cl-item, .cp-resp, .btn-consulta > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .consulta-botones > * { min-width: 0; }
+
+/* ---- Temario › «Normas de tu institución» (static/portal.js): verde azulado, para distinguirlo de los otros dos ---- */
+.consulta-botones:has(> :nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1100px) { .consulta-botones:has(> :nth-child(3)) { grid-template-columns: 1fr 1fr; }
+  .consulta-botones > :nth-child(3) { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .consulta-botones:has(> :nth-child(3)) { grid-template-columns: 1fr; } }
+.btn-consulta.portal { background: linear-gradient(135deg, #14a38b, #2f7fa8); }
+.btn-portal { background: linear-gradient(135deg, #14a38b, #2f7fa8); color: #fff; border: 0; font-weight: 650; white-space: nowrap; }
+.btn-portal:hover { filter: brightness(1.08); color: #fff; }
+.btn-portal.btn-mini { margin: 0; }
+.pt-intro p { margin: 0 0 8px; }
+.pt-pasos { margin: 6px 0 10px; padding-left: 22px; }
+.pt-pasos li { margin: 4px 0; }
+.pt-pasos a { font-weight: 650; color: #13806f; }
+.pt-pasos a svg.i { width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; }
+.pt-url { display: flex; gap: 8px; }
+.pt-url input { flex: 1; min-width: 0; font: inherit; }
+@media (max-width: 560px) { .pt-url { flex-direction: column; } }
+.pt-cab { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.pt-cab > div { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
+.pt-cab-ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, #14a38b, #2f7fa8); flex: none; }
+.pt-cab-ico svg.i { width: 20px; height: 20px; }
+.pt-cab-acc { display: flex; flex-wrap: wrap; gap: 4px; }
+.pt-h { display: flex; align-items: center; gap: 8px; font-size: 1rem; margin: 16px 0 8px; color: #13806f; }
+.pt-h svg.i { width: 18px; height: 18px; }
+.pt-grupo { border-left: 5px solid #14a38b; background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px 12px; margin: 8px 0; }
+.pt-grupo-cab { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.pt-doc { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 7px 0;
+  border-top: 1px dashed var(--border); }
+.pt-grupo .pt-doc:first-of-type, .pt-tema-caja .pt-doc:first-of-type { border-top: 0; }
+.pt-tit { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; font-size: .93rem; }
+.pt-acc { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pt-fmt { display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: .02em; padding: 1px 5px; border-radius: 5px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--muted); vertical-align: 1px; }
+.pt-ver { font-size: .85rem; color: #13806f; font-weight: 600; white-space: nowrap; }
+.pt-ok { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: 650; font-size: .85rem; }
+.pt-ok svg.i { width: 15px; height: 15px; }
+.pt-doc.hecha .pt-tit { color: var(--muted); }
+.pt-buscar { width: 100%; font: inherit; margin-bottom: 6px; }
+.pt-a-tema { font: inherit; font-size: .85rem; max-width: 220px; }
+.pt-tema-caja { margin: 10px 0; padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid color-mix(in srgb, #14a38b 45%, var(--border));
+  background: color-mix(in srgb, #14a38b 7%, var(--surface)); }
+.pt-tc-cab { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; color: #13806f; }
+.pt-tc-cab svg.i { width: 17px; height: 17px; }
+.pt-tc-cab .muted { color: var(--muted); }
+.portal-tema:empty { display: none; }
+.pt-pista { display: flex; gap: 6px; align-items: center; }
+.pt-pista svg.i { width: 15px; height: 15px; flex: none; }
 
 /* ---- Ficha › Cómo es el examen › «Corregir» (si la IA leyó mal las bases) ---- */
 .prueba .cab { position: relative; }

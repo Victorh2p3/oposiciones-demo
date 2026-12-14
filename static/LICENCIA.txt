@@ -47,7 +47,7 @@ Si incumples este punto, el autor puede retirarte el acceso (punto 16) y reclama
 • La app es del autor, que conserva todos sus derechos.
 • Lo que tú subes (bases, PDF, exámenes, apuntes propios) sigue siendo tuyo o de quien tenga sus derechos. Eres responsable de tener derecho a usarlo. El autor no lo recibe.
 • Lo que la app genera para ti (apuntes, preguntas, explicaciones, guiones y audios) es para tu estudio personal. No puedes venderlo ni publicarlo como un producto.
-• Los textos legales y los boletines oficiales (BOE y otros) se usan como información pública, citando su fuente; su contenido es el de la publicación oficial.
+• Los textos legales, los boletines oficiales (BOE y otros) y las normas que publican las instituciones en sus portales de transparencia se usan como información pública, citando su fuente; su contenido es el de la publicación oficial.
 • Google, Gemini, NotebookLM, Groq, OpenRouter, Anthropic, Claude y las demás marcas que se nombran son de sus dueños. SimulaOpo no está asociada ni patrocinada por ellos.
 
 7. Gratuita ahora, de pago más adelante

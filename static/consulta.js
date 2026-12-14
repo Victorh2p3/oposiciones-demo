@@ -1,5 +1,6 @@
 /* Temario › «Revisar leyes» (BOE, sin IA) y «Pregúntale a tu temario» (IA con tus apuntes). Servidor: app/consulta.py.
-   pintarConsulta(caja, convId, conv, abrirTema): dos botones grandes encima de la lista de temas y su panel debajo.
+   pintarConsulta(caja, convId, conv, abrirTema): tres botones grandes encima de la lista de temas y su panel debajo
+   (el tercero, «Normas de tu institución», lo pinta static/portal.js).
    © VicH. · autor y propietario. Todos los derechos reservados. */
 
 const fechaBoe = (s) => (s && s.length >= 8 ? `${s.slice(6, 8)}/${s.slice(4, 6)}/${s.slice(0, 4)}` : "");
@@ -20,6 +21,23 @@ async function pintarConsulta(caja, convId, conv, abrirTema) {
   };
   const marcaBoton = () => (!ultima ? "" : (ultima.temario.some((f) => f.estado === "derogada") || ultima.avisos.length ? "hay-aviso" : "todo-ok"));
 
+  // «Normas de tu institución» (static/portal.js): su resumen en el botón
+  let portalE = null;
+  const textoPortal = () => {
+    if (!portalE?.leido) return "Reglamentos y ordenanzas de su portal de transparencia";
+    const n = Object.keys(portalE.temas || {}).length;
+    return `<b>${portalE.docs.length} normas</b> · ${n ? `encajan con ${n} tema${n === 1 ? "" : "s"}` : "búscalas por tema"}`;
+  };
+  const refrescarPortal = () => {
+    if (typeof estadoPortal !== "function") return;
+    estadoPortal(convId).then((x) => {
+      portalE = x;
+      const s = caja.querySelector('[data-panel="portal"] small');
+      if (s) s.innerHTML = textoPortal();
+    }).catch(() => {});
+  };
+  refrescarPortal();
+
   const pintar = () => {
     caja.innerHTML = `
       <div class="consulta-botones">
@@ -31,6 +49,10 @@ async function pintarConsulta(caja, convId, conv, abrirTema) {
           <span class="bc-ico">${ico("chat")}</span>
           <span><b>Pregúntale a tu temario</b><small>Dudas sobre todos tus temas, con la IA</small></span>
         </button>
+        ${typeof panelPortal === "function" ? `<button type="button" class="btn-consulta portal ${abierto === "portal" ? "sel" : ""}" data-panel="portal">
+          <span class="bc-ico">${ico("edificio")}</span>
+          <span><b>Normas de tu institución</b><small>${textoPortal()}</small></span>
+        </button>` : ""}
       </div>
       <div class="panel-consulta" id="panelConsulta"></div>`;
     caja.querySelectorAll("[data-panel]").forEach((b) => (b.onclick = () => {
@@ -41,6 +63,12 @@ async function pintarConsulta(caja, convId, conv, abrirTema) {
     const panel = caja.querySelector("#panelConsulta");
     if (abierto === "leyes") pintarLeyes(panel);
     else if (abierto === "pregunta") pintarPregunta(panel);
+    else if (abierto === "portal") panelPortal(panel, convId, conv, abrirTema, alCambiarPortal);
+  };
+  // al leer el portal o añadir una norma: el botón y los temas abiertos se ponen al día
+  const alCambiarPortal = () => {
+    refrescarPortal();
+    document.querySelectorAll("#listaTemas .portal-tema[data-cargado]").forEach((c) => pintarPortalTema(convId, Number(c.dataset.portalTema), c));
   };
 
   /* ---------------- Revisar leyes ---------------- */
