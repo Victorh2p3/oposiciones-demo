@@ -309,6 +309,14 @@ async function pintarEscuchar(convId) {
     ? `<span class="chip azul trabajando"><span class="girando" aria-hidden="true"></span>${x.fase === "voz" && d.temas.find((t) => t.numero === x.n)?.provisional ? "Mejorando con Gemini…" : FASE[x.fase] || "Preparando…"}${x.fase === "voz" && x.total ? ` ${x.hechos}/${x.total}` : ""}</span>`
     : `<span class="chip">${ico("reloj")}En cola${x.fase === "voz" && x.total ? ` · voces ${x.hechos}/${x.total}` : x.fase !== "espera" ? " · a medias" : ""}</span>`;
   const chipProv = `<span class="chip" title="Audio provisional: se sustituye por uno mejor">${ico("auriculares")}${VL ? VL[0].toUpperCase() + VL.slice(1) : "Voz del aparato"}</span>`;
+  // De dónde salió cada audio (app/audio.py: marca .ia = lo hizo la app con la IA; sin marca = lo añadiste tú, p. ej. de Gemini Notebook)
+  const chipOrigen = (t) => t.ia ? `<span class="chip azul" title="Lo hizo la app con la IA">Hecho con IA</span>`
+    : `<span class="chip verde" title="Audio que añadiste tú (normalmente el de Gemini Notebook)">Gemini Notebook</span>`;
+  const nNotebook = conAudio.filter((t) => !t.ia && !t.provisional).length, nIA = conAudio.filter((t) => t.ia && !t.provisional).length;
+  const nProv = conAudio.filter((t) => t.provisional).length;
+  const resumenAudios = `<p class="small resumen-audios"><b>Con audio: ${conAudio.length} de ${d.temas.length} temas</b>${conAudio.length
+    ? ` · <span class="chip verde">Gemini Notebook: ${nNotebook}</span>${nIA ? ` <span class="chip azul">Hecho con IA: ${nIA}</span>` : ""}${nProv ? ` <span class="chip">Provisional: ${nProv}</span>` : ""}`
+    : ""}</p>`;
   // El porqué, a la vista (en la tablet no hay «pasar el ratón por encima»)
   const motivoCola = (x) => !x || !x.error || x.fase === "hecho" || (!auto && /voces de Gemini/.test(x.error)) ? ""
     : `<p class="small motivo-ia${x.fase === "error" ? " mal" : ""}">${ico("alerta")}<span>${esc(x.error)}${x.fase === "error" ? ""
@@ -378,12 +386,13 @@ async function pintarEscuchar(convId) {
     </div>` : ""}`}
     <p class="muted small">¿Quieres también guías de estudio y resúmenes? <a href="#/notebook">Ve a Gemini Notebook</a> (también en el menú):
       un asistente te guía paso a paso y los tests sacarán preguntas también de ahí.</p>
+    ${resumenAudios}
     <div class="lista-esc">${d.temas.map((t) => `
       <div class="item-esc${trab && trab.conv === convId && trab.n === t.numero ? " trabajando" : ""}" data-item="${t.numero}">
         <div><b>Tema ${t.numero}</b> <span class="muted">${esc(sinTema(t.titulo, t.numero))}</span></div>
         <span class="acciones-esc">
         ${t.audio ? `<button class="btn btn-sec" data-oir="${t.numero}" data-conv="${cid}" data-tit="${esc(sinTema(t.titulo, t.numero))}">${ico("play")}Escuchar</button>
-            ${t.provisional ? chipProv : ""}${chipNivel(t)}
+            ${t.provisional ? chipProv : chipOrigen(t)}${chipNivel(t)}
             ${activo(t.numero) ? chipCola(enCola[t.numero])
               : auto && t.provisional ? (enCola[t.numero]?.fase === "error" ? chipCola(enCola[t.numero]) : "") + ` <button class="btn btn-fantasma" data-ia-mejorar="${t.numero}" title="Cambiar la voz del aparato por las voces de Gemini">Mejorar con Gemini</button>`
               : t.provisional ? `<button class="btn btn-fantasma" data-hacer="${t.numero}" title="Hacer el audio bueno con Gemini Notebook">Hacer con Notebook</button>`
@@ -399,6 +408,7 @@ async function pintarEscuchar(convId) {
             ${VL ? `<button class="btn btn-fantasma" data-ia="${t.numero}" title="Lo lee ${VL}: gratis, en un par de minutos; el de Notebook lo sustituye">Escuchar ya (provisional)</button>` : ""}`}
         </span>
       </div>
+      ${t.audio ? `<p class="small cob-audio${coberturaAudio(t).completo ? " completo" : ""}">${ico("info")}<span>${esc(coberturaAudio(t).largo)}</span></p>` : ""}
       ${motivoCola(enCola[t.numero])}
       <div class="hueco-asis" data-asis="${t.numero}"></div>`).join("")}</div>
     <input type="file" id="archivoAudio" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.webm" hidden>

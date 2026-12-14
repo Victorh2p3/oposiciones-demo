@@ -25,6 +25,8 @@ const ICONOS = {
   diana: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
   grafico: "M4 20V10m6 10V4m6 16v-7m4 7H2",
   subir: "M12 16V4m0 0-5 5m5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3",
+  bajar: "M12 4v12m0 0-5-5m5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3",
+  imagen: "M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zm0 11 5-5 4 4 2-2 5 5M15.5 9.5h.01",
   movil: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm3 17h2",
   papelera: "M4 7h16M10 11v6m4-6v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3",
   reloj: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-13v4l3 2",
@@ -756,6 +758,7 @@ async function vistaConvocatoria(id) {
           <div class="n">${t.numero}</div>
           <div>
             <div class="t">${esc(t.titulo)}</div>
+            ${marcaAudio(audios[t.numero])}
             ${t.normativa.length ? `<div class="normas">${t.normativa.map((n) => {
               const e = enlaces[n] || { url: buscarNorma(n), boe: false };
               return `<a class="chip norma ${e.boe ? "boe" : ""}" href="${esc(e.url)}" target="_blank" rel="noopener"
@@ -763,6 +766,7 @@ async function vistaConvocatoria(id) {
             }).join("")}</div>` : ""}
             ${t.normativa.length ? `<div class="pdfs-tema" data-pdfs="${t.numero}"></div>` : ""}
             <div class="mis-archivos" data-mis="${t.numero}" data-sin-boe="${t.normativa.length ? "" : "1"}"></div>
+            <div class="imgs-tema" data-imgs-tema="${t.numero}"></div>
           </div>
           <div class="estado">${anilloTema(res.temas[String(t.numero)])}</div>
         </div>`;
@@ -780,6 +784,10 @@ async function vistaConvocatoria(id) {
         }
         const mis = el.querySelector(".mis-archivos");   // tus PDF y apuntes del tema (static/pdfs.js)
         if (mis && el.classList.contains("abierto") && !mis.dataset.cargado) { mis.dataset.cargado = "1"; pintarMisArchivos(id, Number(mis.dataset.mis), mis); }
+        const imgs = el.querySelector(".imgs-tema");   // imágenes de Gemini Notebook del tema (static/notebook.js)
+        if (imgs && el.classList.contains("abierto") && !imgs.dataset.cargado && typeof pintarImagenesTema === "function") {
+          imgs.dataset.cargado = "1"; pintarImagenesTema(id, Number(imgs.dataset.imgsTema), imgs);
+        }
       };
       el.addEventListener("click", alternar);
       el.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), alternar()));
@@ -788,6 +796,12 @@ async function vistaConvocatoria(id) {
   // Enlace al texto oficial de cada norma (el BOE la busca la primera vez; después sale de la caché)
   let enlaces = {};
   api(`/api/convocatorias/${encodeURIComponent(id)}/normas`).then((r) => { enlaces = r || {}; if ($("#listaTemas")) pintarTemas(); }).catch(() => {});
+  // Marca de audio en cada tema (app/audio.py: «ia» = lo hizo la app; «provisional» = voz del aparato; si no, lo añadiste tú)
+  let audios = {};
+  api(`/api/convocatorias/${encodeURIComponent(id)}/audio`).then((r) => {
+    (r?.temas || []).forEach((a) => (audios[a.numero] = a));
+    if ($("#listaTemas") && Object.values(audios).some((a) => a.audio)) pintarTemas();
+  }).catch(() => {});
   $("#filtro").addEventListener("input", pintarTemas);
   $("#bloque")?.addEventListener("change", pintarTemas);
   pintarTemas();
@@ -830,6 +844,39 @@ async function vistaConvocatoria(id) {
     localStorage.removeItem("ultimaConvocatoria");
     location.hash = "#/";
   };
+}
+
+/* Marca de audio de un tema en el Temario: de dónde salió (Gemini Notebook, la IA de la app o la voz del aparato) */
+function marcaAudio(a) {
+  if (!a || !a.audio) return "";
+  const [clase, txt] = a.provisional ? ["", `Audio provisional (voz del ${ANDROID ? "móvil" : "ordenador"})`]
+    : a.ia ? ["azul", "Audio hecho con IA"] : ["verde", "Audio de Gemini Notebook"];
+  const cob = coberturaAudio(a);
+  return `<div class="marca-audio"><span class="chip ${clase}" title="${esc(cob.largo)}">${ico("auriculares")}${txt}</span>
+    <span class="cob-corta${cob.completo ? " completo" : ""}">${esc(cob.corto)}</span></div>`;
+}
+
+/* Cuánto del tema cubre su audio (app/audio.py: nivel, minutos y «cobertura» que deja app/audio_ia.py).
+   { corto: para la marca del Temario, largo: aviso en Escuchar, completo: true si es el texto entero } */
+function coberturaAudio(a) {
+  const BOE = "El detalle (artículos, plazos y cifras) repásalo en el PDF del BOE del Temario.";
+  const min = a.minutos ? `${a.minutos} min` : "";
+  if (!a.ia && !a.provisional) return {
+    corto: "Introducción: no cubre todo el tema",
+    largo: `Es el resumen de Gemini Notebook${min ? ` (${min})` : ""}: una introducción para entender el tema, no lo lee entero. ${BOE}` };
+  const c = a.cobertura || {}, nv = c.nivel || a.nivel || "explicado";
+  const prov = a.provisional ? "Provisional. " : "";
+  const corte = c.recortado ? " ⚠️ El tema es muy largo: parte de los apuntes no entró en este audio." : "";
+  if (nv === "boe") return { completo: !corte, corto: "Texto completo del BOE",
+    largo: `${prov}Lee los artículos del tema tal cual, sin resumir${min ? ` (${min})` : ""}.` };
+  if (nv === "esquema") return { corto: "Repaso de datos: no explica el tema",
+    largo: `${prov}Repaso rápido de cifras, plazos y artículos${min ? ` (${min})` : ""}; no explica ni lo cuenta todo. ${BOE}${corte}` };
+  if (nv === "fiel") return { corto: "Resumen fiel: no es el texto completo",
+    largo: `${prov}Recorre los apuntes en orden y sin añadir nada${min ? ` (${min})` : ""}, pero es un resumen: no es la ley entera. ${BOE}${corte}` };
+  const prop = c.palabras_fuente && c.palabras_audio
+    ? ` Cuenta en unas ${c.palabras_audio.toLocaleString("es-ES")} palabras unos apuntes de ${c.palabras_fuente.toLocaleString("es-ES")}.` : "";
+  return { corto: `Introducción${min ? ` de ${min}` : ""}: quedan fuera detalles`,
+    largo: `${prov}Es una introducción${min ? ` de ${min}` : ""}: explica lo principal del tema con ejemplos, no todo el detalle.${prop} ${BOE}${corte}` };
 }
 
 function anilloTema(e) {

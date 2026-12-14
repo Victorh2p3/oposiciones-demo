@@ -1112,3 +1112,36 @@ html.colorido .barra-activa .ico.op-num-barra { background: var(--opa, var(--op)
 .op-dias.sin { font-weight: 500; color: var(--faint); }
 .op-cual { display: flex; flex-direction: column; min-width: 0; }
 .op-cual small { font-size: .72rem; color: var(--faint); }
+/* Marca de audio de cada tema en el Temario (app.js marcaAudio) */
+.tema .marca-audio { margin-top: 6px; }
+.tema .marca-audio .chip { font-size: .74rem; }
+.tema .marca-audio .chip svg { width: 13px; height: 13px; }
+/* Cuánto del tema cubre su audio (app.js coberturaAudio): Temario y Escuchar */
+.tema .marca-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.tema .cob-corta { font-size: .74rem; color: var(--warn); }
+.tema .cob-corta.completo, .cob-audio.completo { color: var(--ok); }
+.cob-audio { display: flex; gap: 6px; align-items: flex-start; margin: -2px 0 8px; padding: 0 12px; color: var(--warn); }
+.cob-audio svg.i { flex: none; width: 14px; height: 14px; margin-top: 3px; }
+/* Imágenes de Gemini Notebook por tema (static/notebook.js): miniaturas, Temario y visor */
+.tema .imgs-tema { display: none; }
+.tema.abierto .imgs-tema { display: block; margin-top: 12px; }
+.sub-tema { display: flex; align-items: center; gap: 6px; font-size: .88rem; margin-bottom: 6px; }
+.sub-tema svg.i { width: 16px; height: 16px; }
+.imgs-nb { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; }
+.img-nb { margin: 0; flex: 0 0 150px; }
+.img-nb-ver { display: block; width: 150px; height: 110px; padding: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; }
+.img-nb-ver img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.img-nb figcaption { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: .75rem; color: var(--muted); margin-top: 4px; }
+.img-nb figcaption span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-esc [data-imgs] .imgs-nb { padding-left: 12px; }
+body.sin-scroll { overflow: hidden; }
+.visor-nb { position: fixed; inset: 0; z-index: 200; background: rgba(6, 8, 14, .94); display: flex; flex-direction: column; }
+.visor-nb-cab { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #fff; }
+.visor-nb-cab b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.visor-nb-cab .btn { color: #fff; }
+.visor-nb-img { flex: 1; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 8px; }
+.visor-nb-img img { max-width: 100%; max-height: 100%; border-radius: 8px; background: #fff; cursor: zoom-in; }
+.visor-nb-img img.grande { max-width: none; max-height: none; cursor: zoom-out; }
+.visor-nb-ant, .visor-nb-sig { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, .16); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
+.visor-nb-ant { left: 10px; } .visor-nb-sig { right: 10px; }

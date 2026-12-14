@@ -9,6 +9,66 @@ const PETICION_NB = (n) => `Hazme una guía de estudio completa del tema ${n} pa
 
 let IR_A_NOTEBOOK = false;   // se viene del menú «Gemini Notebook»: al pintar, se baja hasta la sección
 
+/* ---- Imágenes de Gemini Notebook por tema (mapa mental, infografía, diapositivas): app/notebook.py ---- */
+const urlImgNb = (convId, n, archivo) => `/api/convocatorias/${encodeURIComponent(convId)}/temas/${n}/imagenes${archivo ? "/" + encodeURIComponent(archivo) : ""}`;
+
+// Miniaturas de las imágenes de un tema; al tocar una, se abre en grande. «borrar» = con papelera en cada una.
+function miniaturasNb(convId, n, lista, borrar) {
+  if (!lista.length) return "";
+  return `<div class="imgs-nb">${lista.map((x, i) => `
+    <figure class="img-nb">
+      <button class="img-nb-ver" data-img-ver="${i}" title="Ver en grande"><img src="${urlImgNb(convId, n, x.archivo)}" alt="${esc(x.titulo)}" loading="lazy"></button>
+      <figcaption><span>${esc(x.titulo)}</span>${borrar ? `<button class="btn btn-fantasma icono" data-img-borrar="${esc(x.archivo)}" title="Quitar esta imagen" aria-label="Quitar">${ico("papelera")}</button>` : ""}</figcaption>
+    </figure>`).join("")}</div>`;
+}
+
+// Visor a pantalla completa (anterior/siguiente, Esc o ✕ para cerrar; ampliar tocando la imagen)
+function visorImagenesNb(convId, n, lista, i) {
+  let k = i;
+  const v = document.createElement("div");
+  v.className = "visor-nb";
+  v.setAttribute("role", "dialog");
+  v.setAttribute("aria-modal", "true");
+  const pintar = () => {
+    const x = lista[k];
+    v.innerHTML = `<div class="visor-nb-cab"><b>Tema ${n} · ${esc(x.titulo)}</b><span class="muted">${k + 1} de ${lista.length}</span>
+        <a class="btn btn-fantasma" href="${urlImgNb(convId, n, x.archivo)}" download="${esc(x.titulo)}">${ico("bajar")}Guardar</a>
+        <button class="btn btn-fantasma icono" data-cerrar aria-label="Cerrar">✕</button></div>
+      <div class="visor-nb-img"><img src="${urlImgNb(convId, n, x.archivo)}" alt="${esc(x.titulo)}"></div>
+      ${lista.length > 1 ? `<button class="visor-nb-ant" aria-label="Anterior">‹</button><button class="visor-nb-sig" aria-label="Siguiente">›</button>` : ""}`;
+    v.querySelector("[data-cerrar]").onclick = cerrar;
+    v.querySelector(".visor-nb-img img").onclick = (e) => e.currentTarget.classList.toggle("grande");
+    v.querySelector(".visor-nb-ant") && (v.querySelector(".visor-nb-ant").onclick = () => mover(-1));
+    v.querySelector(".visor-nb-sig") && (v.querySelector(".visor-nb-sig").onclick = () => mover(1));
+  };
+  const mover = (d) => { k = (k + d + lista.length) % lista.length; pintar(); };
+  const tecla = (e) => { if (e.key === "Escape") cerrar(); else if (e.key === "ArrowLeft") mover(-1); else if (e.key === "ArrowRight") mover(1); };
+  const atras = () => cerrar(true);
+  function cerrar(desdeAtras) {
+    v.remove(); document.removeEventListener("keydown", tecla); window.removeEventListener("popstate", atras);
+    document.body.classList.remove("sin-scroll");
+    if (desdeAtras !== true && history.state?.visorNb) history.back();
+  }
+  document.addEventListener("keydown", tecla);
+  history.pushState({ ...(history.state || {}), visorNb: true }, "");   // el botón «atrás» del móvil cierra el visor
+  window.addEventListener("popstate", atras);
+  document.body.classList.add("sin-scroll");
+  document.body.appendChild(v);
+  pintar();
+}
+
+// En el Temario, al abrir un tema: sus imágenes de Notebook (si tiene)
+async function pintarImagenesTema(convId, n, caja) {
+  caja.onclick = (e) => e.stopPropagation();   // tocar aquí no cierra el tema
+  try {
+    const { imagenes } = await api(urlImgNb(convId, n));
+    if (!imagenes.length) { caja.innerHTML = ""; return; }
+    caja.innerHTML = `<div class="sub-tema">${ico("imagen")}<b>Imágenes de Gemini Notebook</b> <span class="muted small">(mapa mental, infografía…)</span></div>
+      ${miniaturasNb(convId, n, imagenes, false)}`;
+    caja.querySelectorAll("[data-img-ver]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); visorImagenesNb(convId, n, imagenes, Number(b.dataset.imgVer)); }));
+  } catch { caja.innerHTML = ""; }
+}
+
 async function pintarNotebook(convId) {
   const caja = $("#deNotebook");
   if (!caja) return;
@@ -21,8 +81,9 @@ async function pintarNotebook(convId) {
   caja.innerHTML = `
     <h2 class="tit-ex">${ico("libro")}Gemini Notebook (antes NotebookLM): guías y resúmenes de cada tema</h2>
     <p class="muted small"><b>Gemini Notebook</b> (antes <b>NotebookLM</b>; de Google y gratis) lee tus apuntes y te hace guías de estudio,
-      resúmenes, tarjetas y respuestas a tus dudas. Se usa en su web, con tu cuenta de Google. Lo que traigas aquí se guarda en el tema
-      y <b>los tests sacan preguntas también de ahí</b>.
+      resúmenes, tarjetas, <b>mapas mentales</b>, <b>infografías</b> y respuestas a tus dudas. Se usa en su web, con tu cuenta de Google.
+      Lo que traigas aquí se guarda en el tema: de los textos, <b>los tests sacan preguntas también</b>; las imágenes las ves también
+      en el <b>Temario</b>, al abrir el tema.
       ${conTexto ? `Ya tienes apuntes de Gemini Notebook en ${conTexto} ${conTexto === 1 ? "tema" : "temas"}.` : ""}</p>
     <ol class="pasos-asis nb-resumen">
       <li><span class="num">1</span><div>Pulsa <b>Usar Gemini Notebook</b> en el tema que quieras (lista de abajo).</div></li>
@@ -31,13 +92,19 @@ async function pintarNotebook(convId) {
     </ol>
     <div class="fila-asis"><a class="btn btn-sec" href="${NOTEBOOKLM}" target="_blank" rel="noopener">${ico("libro")}Abrir Gemini Notebook</a>
       <span class="muted small">se abre en la web de Google con tu cuenta</span></div>
-    <details class="ayuda-coche"><summary>${ico("info")}Otras formas: informes, tablas, archivos</summary>
+    <details class="ayuda-coche"><summary>${ico("info")}Qué más puedes traer de Gemini Notebook y cómo</summary>
       <ul class="small">
         <li><b>Informes y guías de estudio</b>: en Notebook, menú ⋮ del informe › <b>Exportar a Docs</b>. En Google Docs, descárgalo como
           <b>Word (.docx)</b> o <b>Texto sin formato (.txt)</b> (en el ordenador: Archivo › Descargar; en el móvil: ⋮ › Compartir y exportar › Guardar como).
           Luego, aquí, <b>Importar</b> › <b>Elegir archivo</b>.</li>
         <li><b>Tablas</b>: menú ⋮ › <b>Exportar a Sheets</b> › descárgala como <b>.csv</b> e impórtala igual.</li>
         <li><b>Respuestas del chat, notas, tarjetas o cuestionarios</b>: selecciónalos y cópialos; aquí, <b>Importar</b> › pega el texto › <b>Guardar texto</b>.</li>
+        <li><b>Mapa mental</b> e <b>infografía</b>: ábrelos en Notebook y usa su botón de <b>descargar</b> (⤓, o menú ⋮ › Descargar): se guardan como imagen.
+          Aquí, en el tema, pulsa <b>Imagen</b> y elígela. Mejor en la <b>web</b> (Chrome): la app de Notebook del móvil no siempre deja descargarlas.</li>
+        <li><b>Presentación</b> (diapositivas): descárgala en <b>PDF</b> y añádela en <b>Temario</b> › el tema › <b>Mis apuntes y archivos</b> › Añadir archivo
+          (su texto irá a los tests). Si quieres verla como imagen, haz una captura de cada diapositiva y añádela con <b>Imagen</b>.</li>
+        <li><b>Tarjetas</b> y <b>cuestionarios</b>: practícalos allí. Si te deja copiarlos, pégalos aquí y los tests los usarán.</li>
+        <li><b>Resumen en vídeo</b>: míralo en Notebook (ocupa mucho para guardarlo aquí). El <b>resumen de audio</b> se añade en <b>Escuchar</b>.</li>
         <li>Cada importación se <b>añade</b> a lo que ya tenía el tema. Para empezar de cero, quítalo con la papelera.</li>
       </ul>
       <p class="small muted">La app no se conecta a tu cuenta de Google: tú exportas y lo traes. Se guarda solo en este ${AUDIO_MOVIL ? "móvil" : "ordenador"}.</p>
@@ -48,11 +115,15 @@ async function pintarNotebook(convId) {
         <span class="acciones-esc">
           ${t.palabras ? `<span class="chip verde" title="Palabras traídas de Gemini Notebook">${t.palabras.toLocaleString("es-ES")} palabras</span>
             <button class="btn btn-fantasma" data-ver="${t.numero}">${ico("ojo")}Ver</button>` : ""}
+          ${t.imagenes.length ? `<span class="chip verde" title="Imágenes traídas de Gemini Notebook">${t.imagenes.length} ${t.imagenes.length === 1 ? "imagen" : "imágenes"}</span>` : ""}
           <button class="btn ${t.palabras ? "btn-fantasma" : "btn-sec"}" data-imp="${t.numero}">${ico("libro")}${t.palabras ? "Añadir más" : "Usar Gemini Notebook"}</button>
+          <button class="btn btn-fantasma" data-img-add="${t.numero}" title="Añadir un mapa mental, una infografía u otra imagen de Notebook">${ico("imagen")}Imagen</button>
           ${t.palabras ? `<button class="btn btn-fantasma icono" data-borrar="${t.numero}" title="Quitar lo traído de Gemini Notebook a este tema" aria-label="Quitar">${ico("papelera")}</button>` : ""}
         </span>
       </div>
+      <div data-imgs="${t.numero}">${miniaturasNb(convId, t.numero, t.imagenes, true)}</div>
       <div class="hueco-asis" data-hueco="${t.numero}"></div>`).join("")}</div>
+    <input type="file" id="imagenNb" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
     <input type="file" id="archivoNb" accept=".docx,.txt,.md,.csv,.tsv,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
     <p id="nbEstado" class="small"></p>`;
 
@@ -73,6 +144,59 @@ async function pintarNotebook(convId) {
     const fd = new FormData(); fd.append("archivo", f);
     try { await enviar(temaArchivo, fd, avisoArchivo); } catch (e) { avisoArchivo(e.message, true); }
   };
+
+  // Imágenes: añadir (con su tipo y título), ver en grande y quitar
+  const inputImg = $("#imagenNb");
+  let imgPendiente = null;   // { n, tipo, titulo, aviso }
+  inputImg.onchange = async () => {
+    const f = inputImg.files[0], p = imgPendiente;
+    if (!f || !p) return;
+    const fd = new FormData();
+    fd.append("archivo", f); fd.append("tipo", p.tipo); fd.append("titulo", p.titulo);
+    p.aviso("Guardando la imagen…");
+    try {
+      await api(urlImgNb(convId, p.n), { method: "POST", body: fd });
+      await pintarNotebook(convId);
+      estado(`Tema ${p.n}: imagen guardada («${p.titulo || p.tipo}»). La verás también en el Temario, al abrir el tema.`);
+    } catch (e) { p.aviso(e.message, true); }
+  };
+  caja.querySelectorAll("[data-img-add]").forEach((b) => (b.onclick = () => {
+    const n = Number(b.dataset.imgAdd);
+    cerrarTodo();
+    const h = caja.querySelector(`[data-hueco="${n}"]`);
+    h.innerHTML = `
+      <div class="asistente">
+        <div class="asis-cab"><b>Añadir una imagen de Gemini Notebook · tema ${n}</b><button class="btn btn-fantasma icono" data-cerrar aria-label="Cerrar">✕</button></div>
+        <p class="small">En Gemini Notebook (mejor en la web, con Chrome), abre el <b>mapa mental</b> o la <b>infografía</b> del tema y pulsa su botón
+          de <b>descargar</b> (⤓, o menú ⋮ › Descargar). Luego elige aquí qué es y el archivo descargado (PNG o JPG).</p>
+        <div class="fila-asis">
+          <label class="small">Qué es <select data-tipo>${["Mapa mental", "Infografía", "Diapositiva", "Otra"].map((x) => `<option>${x}</option>`).join("")}</select></label>
+          <label class="small">Título (opcional) <input data-titulo maxlength="80" placeholder="p. ej. Órganos y plazos"></label>
+        </div>
+        <div class="fila-asis"><button class="btn btn-primario" data-elegir-img>${ico("imagen")}Elegir la imagen</button></div>
+        <p class="small" data-estado-img></p>
+      </div>`;
+    const aviso = (txt, error) => { const e = h.querySelector("[data-estado-img]"); if (e) { e.style.color = error ? "var(--danger)" : ""; e.textContent = txt; } };
+    h.querySelector("[data-cerrar]").onclick = cerrarTodo;
+    h.querySelector("[data-elegir-img]").onclick = () => {
+      imgPendiente = { n, tipo: h.querySelector("[data-tipo]").value, titulo: h.querySelector("[data-titulo]").value.trim(), aviso };
+      inputImg.value = ""; inputImg.click();
+    };
+    h.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }));
+  d.temas.forEach((t) => {
+    const zona = caja.querySelector(`[data-imgs="${t.numero}"]`);
+    if (!zona || !t.imagenes.length) return;
+    zona.querySelectorAll("[data-img-ver]").forEach((b) => (b.onclick = () => visorImagenesNb(convId, t.numero, t.imagenes, Number(b.dataset.imgVer))));
+    zona.querySelectorAll("[data-img-borrar]").forEach((b) => (b.onclick = async () => {
+      if (!confirm(`¿Quitar esta imagen del tema ${t.numero}?`)) return;
+      try {
+        await api(urlImgNb(convId, t.numero, b.dataset.imgBorrar), { method: "DELETE" });
+        await pintarNotebook(convId);
+        estado(`Imagen quitada del tema ${t.numero}.`);
+      } catch (e) { estado(e.message, true); }
+    }));
+  });
 
   caja.querySelectorAll("[data-imp]").forEach((b) => (b.onclick = () => {
     const n = Number(b.dataset.imp);
