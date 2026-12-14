@@ -56,6 +56,8 @@ const ICONOS = {
   ayuda: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.9-.9 1.6v.6m0 3h.01",
   carta: "M4 6h16v12H4zm0 1 8 6 8-6",
   menu: "M4 6h16M4 12h16M4 18h16",
+  balanza: "M12 3v18M7 21h10M4 7h16M4 7l-2.5 6.5a2.5 2.5 0 0 0 5 0zm16 0-2.5 6.5a2.5 2.5 0 0 0 5 0z",
+  chat: "M4 5h16v11H9l-5 4zM8 9h8m-8 3h5",
   campana: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
 };
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONOS[n]}"/></svg>`;
@@ -756,6 +758,7 @@ async function vistaConvocatoria(id) {
         <div class="buscador">${ico("buscar")}<input id="filtro" type="search" placeholder="Buscar tema o norma…"></div>
         ${bloques.length > 1 ? `<select id="bloque"><option value="">Todos los bloques</option>${bloques.map((b) => `<option>${esc(b)}</option>`).join("")}</select>` : ""}
       </div>
+      <div id="consultaTemario"></div>
       <div id="audiosTemario"></div>
       <div id="listaTemas"></div>
       <details class="guia-ia" id="temarioAparte"><summary>¿El temario está en otro PDF? Añadirlo</summary>
@@ -801,7 +804,7 @@ async function vistaConvocatoria(id) {
         actual = t.bloque;
       } else if (actual === null) { html += `<div class="temas">`; actual = ""; }
       html += `
-        <div class="tarjeta tema${audiosCargados ? " " + claseAudio(audios[t.numero], colaAudio[t.numero]) : ""}" tabindex="0">
+        <div data-tema="${t.numero}" class="tarjeta tema${audiosCargados ? " " + claseAudio(audios[t.numero], colaAudio[t.numero]) : ""}" tabindex="0">
           <div class="n">${t.numero}</div>
           <div>
             <div class="t">${esc(t.titulo)}</div>
@@ -940,6 +943,22 @@ async function vistaConvocatoria(id) {
   $("#filtro").addEventListener("input", pintarTemas);
   $("#bloque")?.addEventListener("change", pintarTemas);
   pintarTemas();
+  // «Revisar leyes» y «Pregúntale a tu temario» (static/consulta.js): sus enlaces a un tema lo abren aquí mismo
+  const abrirTema = (n) => {
+    let el = $(`#listaTemas .tema[data-tema="${n}"]`);
+    if (!el) {
+      $("#filtro").value = "";
+      if ($("#bloque")) $("#bloque").value = "";
+      pintarTemas();
+      el = $(`#listaTemas .tema[data-tema="${n}"]`);
+    }
+    if (!el) return;
+    if (!el.classList.contains("abierto")) el.click();
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("resaltar");
+    setTimeout(() => el.classList.remove("resaltar"), 2400);
+  };
+  if (typeof pintarConsulta === "function") pintarConsulta($("#consultaTemario"), id, c, abrirTema);
   pintarParticipacion(id);
   pintarExamenes(id);
   pintarNotebook(id);

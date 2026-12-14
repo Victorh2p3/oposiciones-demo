@@ -112,6 +112,9 @@
     if (path === "/api/actividad" && metodo === "POST") return ok({ ok: true });
     if (path.startsWith("/api/analisis")) return ok({ estado: "libre" });
     if (path === "/api/audio-listos") return ok(D[path] || { listos: [] });   // en la demo no hay Descargas que mirar
+    if (metodo === "POST" && path === `/api/convocatorias/${CID}/leyes` && D[path + "#revisar"]) { D[path] = D[path + "#revisar"]; return ok(D[path]); }
+    if (metodo === "POST" && /\/preguntar$/.test(path)) return ok({ respuesta: "En la demostración no hay IA. En la app, la IA lee tus apuntes de todos los temas y te contesta solo con ellos (y con la revisión de leyes del BOE), diciéndote en qué temas mirarlo.", temas: [1], encontrado: true, fragmentos: 12, total_fragmentos: 40, sin_apuntes: false });
+    if (metodo === "POST" && /\/rehacer-apuntes$/.test(path)) return no(NO_IA);
     if (path === "/api/ayuda/preguntar") return ok({ respuesta: "En la demostración no hay IA, pero el buscador de arriba sí funciona. En la app, la IA te contesta con tus palabras y te lleva al sitio.", tarea: "" });
     // cambios que se ven en pantalla mientras dura la visita (no se guardan)
     if (metodo === "PUT" && path === `/api/convocatorias/${CID}/seguimiento`) { Object.assign(D[path] ||= {}, j); return ok(D[path]); }
