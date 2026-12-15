@@ -44,7 +44,7 @@ async function pintarPdfsTema(convId, n, caja) {
               <button class="btn btn-primario btn-peq" data-abrir-pdf="${esc(x.boe)}" data-titulo="${esc(x.titulo || x.norma)}">${ico("libro")}Abrir</button>
               <button class="btn btn-fantasma btn-peq icono" data-quitar-pdf="${esc(x.boe)}" title="Quitar el PDF (tus subrayados se guardan)">${ico("papelera")}</button>`
           : `<span class="small muted">${bajando ? "en cola…" : "sin descargar"}</span>`}</li>`).join("")}</ul>
-    ${conPdf.length ? `<p class="small muted" style="margin:6px 0 0">Texto consolidado y vigente del BOE. Ábrelo, selecciona un texto y pulsa «Subrayar»; tus subrayados y notas se guardan en ${AQUI}.</p>` : ""}`;
+    ${conPdf.length ? ayudaLinea(`Texto consolidado y vigente del BOE. Ábrelo, selecciona un texto y pulsa «Subrayar»; tus subrayados y notas se guardan en ${AQUI}.`, "¿Cómo subrayo?") : ""}`;
   caja.onclick = (e) => e.stopPropagation();   // no plegar el tema al pulsar dentro
   caja.querySelector("[data-bajar-pdfs]")?.addEventListener("click", async () => {
     try { await api(`${base}/temas/${n}/pdfs`, { method: "POST" }); } catch (e) { return alert(e.message); }
@@ -392,7 +392,7 @@ async function pintarMisArchivos(convId, n, caja) {
       <button class="btn btn-fantasma btn-peq misPegar">Pegar texto</button>
       ${palabras ? `<button class="btn btn-fantasma btn-peq misVer">Ver</button><button class="btn btn-fantasma btn-peq btn-peligro misQuitar" title="Quitar todo">${ico("papelera")}</button>` : ""}
     </div>
-    <p class="muted small" style="margin:4px 0 0">PDF (si es escaneado, te ofrece leerlo con la IA), Word (.docx), LibreOffice (.odt), .txt, .md o .csv. Se guardan solo en ${AQUI}.</p>
+    ${ayudaLinea(`PDF (si es escaneado, te ofrece leerlo con la IA), Word (.docx), LibreOffice (.odt), .txt, .md o .csv. Se guardan solo en ${AQUI}, y los tests sacan preguntas también de ahí.`, "¿Qué archivos valen?")}
     <div class="misPanel"></div><span class="small misEstado"></span>`;
   const est = caja.querySelector(".misEstado"), panel = caja.querySelector(".misPanel");
   const repintar = () => pintarMisArchivos(convId, n, caja);

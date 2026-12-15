@@ -62,6 +62,60 @@ const ICONOS = {
 };
 const ico = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONOS[n]}"/></svg>`;
 
+/* ---- Ayuda emergente: un «?» junto a lo que explica; al pulsarlo sale un globo con la explicación (en vez de párrafos
+   siempre a la vista). ayudaIco(html, titulo, texto) devuelve el botón (con texto: pastilla); el html va dentro del globo (puede llevar <b>, <a>…).
+   Un solo oyente para toda la app: vale para lo que se pinte con innerHTML en cualquier pantalla. */
+function ayudaIco(html, titulo = "", texto = "") {
+  return `<button type="button" class="ayuda-ico${texto ? " con-texto" : ""}" ${texto ? "" : `aria-label="${esc(titulo ? "Ayuda: " + titulo : "Ayuda")}"`}
+    aria-expanded="false" data-ayuda="${esc(html)}" data-ayuda-tit="${esc(titulo)}">${ico("ayuda")}${texto ? `<span>${esc(texto)}</span>` : ""}</button>`;
+}
+/* La misma ayuda como pastilla con una frase («¿Qué archivos valen?»), en su propia línea, debajo de un campo. */
+const ayudaLinea = (html, texto, titulo = "") => `<div class="ayuda-linea">${ayudaIco(html, titulo, texto)}</div>`;
+let _globo = null;
+function cerrarGlobo() {
+  if (!_globo) return;
+  _globo.boton?.setAttribute("aria-expanded", "false");
+  _globo.el.remove();
+  _globo = null;
+}
+function abrirGlobo(b) {
+  const abierto = _globo?.boton === b;
+  cerrarGlobo();
+  if (abierto) return;                       // segundo toque en el mismo «?»: se cierra
+  const el = document.createElement("div");
+  el.className = "globo-ayuda";
+  el.setAttribute("role", "dialog");
+  el.innerHTML = `<button type="button" class="globo-cerrar" aria-label="Cerrar">${ico("cerrar")}</button>
+    ${b.dataset.ayudaTit ? `<b class="globo-tit">${esc(b.dataset.ayudaTit)}</b>` : ""}<div class="globo-txt">${b.dataset.ayuda}</div>`;
+  document.body.append(el);
+  const r = b.getBoundingClientRect(), W = document.documentElement.clientWidth;
+  const ancho = el.offsetWidth;
+  const izq = Math.max(8, Math.min(r.left + r.width / 2 - ancho / 2, W - ancho - 8));
+  let arriba = r.bottom + 8;
+  const abajo = arriba + el.offsetHeight > innerHeight - 8 && r.top - el.offsetHeight - 8 > 8;   // no cabe debajo: encima
+  if (abajo) arriba = r.top - el.offsetHeight - 8;
+  el.style.left = `${izq + scrollX}px`;
+  el.style.top = `${arriba + scrollY}px`;
+  el.style.setProperty("--flecha", `${r.left + r.width / 2 - izq}px`);
+  el.classList.toggle("encima", abajo);
+  b.setAttribute("aria-expanded", "true");
+  _globo = { el, boton: b };
+  el.querySelector(".globo-cerrar").onclick = cerrarGlobo;
+}
+// en fase de captura: el «?» no abre ni cierra la tarjeta o el desplegable donde está
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.(".ayuda-ico");
+  if (b) { e.preventDefault(); e.stopPropagation(); abrirGlobo(b); return; }
+  if (_globo && !_globo.el.contains(e.target)) cerrarGlobo();
+}, true);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && _globo) { const b = _globo.boton; cerrarGlobo(); b?.focus(); }
+  if ((e.key === "Enter" || e.key === " ") && e.target.closest?.(".ayuda-ico")) e.stopPropagation();   // no abre la tarjeta
+}, true);
+addEventListener("hashchange", cerrarGlobo);
+let _anchoGlobo = innerWidth;      // en el móvil, al desplazar cambia el alto (barras del navegador): solo cuenta el ancho
+addEventListener("resize", () => { if (innerWidth !== _anchoGlobo) { _anchoGlobo = innerWidth; cerrarGlobo(); } });
+
 const TIPOS = {
   test: "Tipo test", supuesto_practico: "Supuesto práctico", desarrollo: "Desarrollo",
   oral: "Oral", fisica: "Prueba física", idioma: "Idioma", otro: "Otra prueba",
@@ -723,8 +777,8 @@ async function vistaConvocatoria(id) {
         <p class="small">Estas bases convocan <b>${plazas.length} plazas con temarios distintos</b>. Elige la tuya y la app se quedará solo con su temario
           (la parte común y la suya). Podrás cambiarla cuando quieras.</p>
         <div class="opciones-aspecto">${botonesPlaza}</div></div></section>`
-    : plegable("pl-plaza", "diana", "Plaza", esc(c.plaza), `<p class="muted small">Estas bases tienen ${plazas.length} plazas con temarios distintos.
-        Si cambias de plaza, cambia el temario; tus tests y audios de los temas comunes se conservan.</p>
+    : plegable("pl-plaza", "diana", "Plaza", esc(c.plaza), `<p class="small con-ayuda">Elige la plaza que preparas ${ayudaIco(`Estas bases tienen ${plazas.length} plazas con temarios distintos.
+        Si cambias de plaza, cambia el temario; tus tests y audios de los temas comunes se conservan.`, "Plaza")}</p>
         <div class="opciones-aspecto">${botonesPlaza}</div>`)) : "";
 
   $("#vista").innerHTML = `
@@ -1332,8 +1386,7 @@ async function pintarModoAudio() {
         <b>${ico("libro")}Con Gemini Notebook (tú)</b><span class="small muted">Los haces tú en Gemini Notebook con su asistente paso a paso y los añades. El audio suele sonar más natural.</span></button>
     </div>
     <p class="small" id="modoAudioEstado"></p>
-    <h3 style="margin-top:16px">Nivel de los apuntes y audios</h3>
-    <p class="muted small" style="margin-top:4px">Del texto literal de la ley a la explicación completa. Los tests siguen saliendo de los apuntes explicados. Para cambiar un tema ya hecho, pulsa «Rehacer» en él.</p>
+    <h3 style="margin-top:16px" class="con-ayuda">Nivel de los apuntes y audios ${ayudaIco(`Del texto literal de la ley a la explicación completa. Los tests siguen saliendo de los apuntes explicados. Para cambiar un tema ya hecho, pulsa «Rehacer» en él.`, "Nivel de los apuntes")}</h3>
     <div class="opciones-aspecto">${NIVELES_TXT.map(([k, i, t, x]) => `
       <button type="button" class="op-aspecto ${nivel === k ? "sel" : ""}" data-nivel="${k}">
         <b>${ico(i)}${t}</b><span class="small muted">${x}</span></button>`).join("")}
@@ -1497,8 +1550,8 @@ async function vistaAjustes(modo = "ajustes") {
         ${aviso}
         <div class="claves">${["gemini", "groq", "openrouter", "anthropic"].map(fila).join("")}</div>
         ${variasTexto ? `<label class="ahorro-ia"><input type="checkbox" id="ahorroGemini" ${d.ahorrar_gemini !== false ? "checked" : ""}>
-          <span><b>Guardar Gemini para lo que solo hace ella</b><br><span class="muted small">Voces, PDF y búsquedas. Los tests y resúmenes,
-          primero con Groq u OpenRouter. Desmárcalo para que Gemini lo haga todo primero (tests más completos, pero gasta su cupo).</span></span></label>` : ""}
+          <span><b>Guardar Gemini para lo que solo hace ella</b> ${ayudaIco(`Gemini se reserva para lo que solo hace ella: voces, PDF y búsquedas. Los tests y resúmenes
+          van primero con Groq u OpenRouter. Desmárcalo para que Gemini lo haga todo primero (tests más completos, pero gasta su cupo).`, "Guardar Gemini")}</span></label>` : ""}
         <p class="muted small" style="margin-top:10px">Las claves se guardan solo en ${AQUI}. Las IA son servicios de otras empresas: el autor no responde
           de sus cortes, límites o costes (<a href="#/licencia">Condiciones de uso, punto 10</a>).</p>
       </section>

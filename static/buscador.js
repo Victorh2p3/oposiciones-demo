@@ -24,8 +24,7 @@ async function vistaBuscador() {
   await comprobarTrabajando();
   $("#vista").innerHTML = `
     <div class="saludo"><h1>Buscar oposiciones</h1>
-      <p>Miro el BOE (toda España: Estado, comunidades, universidades, diputaciones y ayuntamientos) y, si te interesa Canarias,
-        también su Boletín Oficial y los de sus dos provincias. Te enseño solo lo que encaja contigo.</p></div>
+      <p class="con-ayuda">Te enseño solo las convocatorias que encajan contigo. ${ayudaIco("Miro el BOE (toda España: Estado, comunidades, universidades, diputaciones y ayuntamientos) y, si te interesa Canarias, también su Boletín Oficial y los de sus dos provincias.", "Dónde busca")}</p></div>
     <section class="seccion">${descargoBuscador()}</section>
     <section class="seccion" id="busFiltros"></section>
     <section class="seccion" id="busSeguidas" data-abierto hidden></section>
@@ -160,18 +159,17 @@ function pintarFiltros(abierto) {
         <p class="muted small" style="margin-top:8px">Sin elegir ninguna: todas las profesiones.</p>
         <label class="etiqueta" for="fPal" style="margin-top:14px">¿No está la tuya? Escríbela</label>
         <input class="campo" id="fPal" maxlength="600" value="${esc(i.palabras.join(", "))}" placeholder="Por ejemplo: socorrista, guía, Tazacorte">
-        <p class="muted small" style="margin-top:6px">Separadas por comas. Sale el anuncio que contenga alguna (además de las profesiones elegidas).</p>`)}
+        ${ayudaLinea("Separadas por comas. Sale el anuncio que contenga alguna de esas palabras (además de las profesiones elegidas).", "¿Cómo se escriben?", "Palabras")}`)}
       ${pasoBus(2, "donde", "¿Dónde?", "comunidad, provincia o isla", `
         <div class="zonas-elegidas" id="fZonas"></div>
         <select class="campo campo-destacado" id="fZonaAdd" aria-label="Añadir comunidad, provincia o isla"></select>
-        <p class="muted small" style="margin-top:8px">Una provincia o una isla: sus ayuntamientos, diputación o Cabildo. Una comunidad entera: todos los de sus provincias.</p>
+        ${ayudaLinea("Una provincia o una isla: sus ayuntamientos, diputación o Cabildo. Una comunidad entera: todos los de sus provincias.", "¿Qué abarca cada zona?", "Zonas")}
         ${casilla("fReg", i.regional, "Gobierno de la comunidad, su servicio de salud y sus universidades <span class='muted'>(de las comunidades que elijas; plazas en cualquier sitio de la comunidad)</span>")}
         ${casilla("fEst", i.estado, "Oposiciones del Estado: ministerios, Justicia, Policía Nacional, UNED… <span class='muted'>(el destino puede estar en cualquier sitio de España)</span>")}`)}
       ${pasoBus(3, "est", "¿Qué estudios tienes?", "", `
         <select class="campo campo-destacado" id="fEstudios" style="max-width:420px" aria-label="Tus estudios">${o.estudios.map((e) =>
           `<option value="${esc(e.id)}" ${i.estudios === e.id ? "selected" : ""}>${esc(e.nombre)}</option>`).join("")}</select>
-        <p class="muted small" style="margin-top:6px">Quito las plazas que piden más (por su grupo: E, C2, C1, B, A2, A1).
-          Las que no dicen su grupo te las enseño siempre.</p>`)}
+        ${ayudaLinea("Quito las plazas que piden más estudios que los tuyos (por su grupo: E, C2, C1, B, A2, A1). Las que no dicen su grupo te las enseño siempre.", "¿Para qué sirve?", "Estudios")}`)}
       ${pasoBus(4, "como", "Cómo buscar", "", `
         <div class="etiqueta">Buscar en los últimos</div>
         <div class="segmentado" id="fDias">${[15, 30, 60].map((n) => `<button type="button" data-n="${n}" class="${i.dias === n ? "sel" : ""}">${n} días</button>`).join("")}</div>
@@ -310,7 +308,7 @@ function tarjetaAnuncio(r) {
     ${r.plaza ? `<p class="muted small completo" title="Toca para leerlo entero">${esc(r.titulo)}</p>` : ""}
     ${r.bases ? `<p class="small">${ico("archivo")}<span>Bases completas en: ${esc(r.bases)}</span></p>` : ""}
     ${r.motivos.length ? `<p class="small motivo">${ico("check")}<span>Por: ${esc(r.motivos.join(", "))}</span></p>` : ""}
-    ${bop ? `<p class="muted small">El enlace abre el boletín entero de ese día: busca dentro «${esc(r.organismo)}». Con «Añadir a mis oposiciones» no hace falta: la app saca solo este anuncio.</p>` : ""}
+    ${bop ? ayudaLinea(`El enlace abre el boletín entero de ese día: busca dentro «${esc(r.organismo)}». Con «Añadir a mis oposiciones» no hace falta: la app saca solo este anuncio.`, "¿Cómo lo encuentro en el boletín?") : ""}
     <div class="acciones-anuncio">
       ${mia ? `<a class="btn btn-primario btn-mia" href="#/c/${encodeURIComponent(mia)}">${ico("libro")}Abrir</a>`
         : trabajando ? `<button class="btn btn-sec btn-trabajo" disabled><span class="reloj-arena" aria-hidden="true">⏳</span>Preparando…</button>`

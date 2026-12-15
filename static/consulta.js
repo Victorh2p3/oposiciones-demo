@@ -154,8 +154,7 @@ async function pintarConsulta(caja, convId, conv, abrirTema) {
             <button type="button" class="btn btn-fantasma btn-mini" data-rebajar="${esc(a.id)}" data-tema-pdf="${a.tema}">${ico("bajar")}Bajar el PDF nuevo</button></div>
         </div>`).join("")}
 
-      ${sin.length ? `<h3 class="cl-h gris">${ico("ayuda")}Sin comprobar (no están en el BOE consolidado)</h3>
-        <p class="muted small">Normas autonómicas que solo están en su boletín, normas europeas, guías técnicas… Compruébalas en su fuente oficial.</p>
+      ${sin.length ? `<h3 class="cl-h gris">${ico("ayuda")}Sin comprobar (no están en el BOE consolidado) ${ayudaIco("Normas autonómicas que solo están en su boletín, normas europeas, guías técnicas… La app no puede revisarlas: compruébalas en su fuente oficial.", "Sin comprobar")}</h3>
         ${agrupar(sin).map((f) => `<div class="cl-item gris"><div class="cl-cab">${f.temas.map(chipTema).join("")}${enlace(f.url, f.norma)}</div></div>`).join("")}` : ""}
 
       ${vig.length ? `<details class="cl-vigor"><summary>${ico("check")}En vigor (${agrupar(vig).length})</summary>
@@ -206,7 +205,7 @@ async function pintarConsulta(caja, convId, conv, abrirTema) {
         <button type="button" class="btn btn-pregunta" id="cpEnviar">${ico("chat")}Preguntar</button>
       </div>
       <div class="cp-ejemplos">${EJEMPLOS.map((e) => `<button type="button" class="chip" data-ejemplo="${esc(e)}">${esc(e)}</button>`).join("")}</div>
-      <p class="muted small">Contesta solo con tus apuntes y la revisión de leyes del BOE: si no lo encuentra, te lo dice. Usa tu IA.</p>
+      ${ayudaLinea("Contesta solo con tus apuntes y la revisión de leyes del BOE: si no lo encuentra, te lo dice. Usa tu IA.", "¿De dónde saca la respuesta?", "Pregúntale a tu temario")}
       <div id="cpRespuestas">${historial.map(tarjetaRespuesta).join("")}</div>`;
     const t = panel.querySelector("#cpTexto");
     panel.querySelectorAll("[data-ejemplo]").forEach((b) => (b.onclick = () => { t.value = b.dataset.ejemplo; t.focus(); }));

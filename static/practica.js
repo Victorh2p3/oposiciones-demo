@@ -123,11 +123,9 @@ async function vistaPracticar() {
           <div class="segmentado">${Object.entries(DIFICULTADES).map(([k, v]) => `<button data-dif="${k}" class="${estado.dificultad === k ? "sel" : ""}">${v.nombre}</button>`).join("")}</div>
           <p class="muted small" style="margin-top:8px">${(DIFICULTADES[estado.dificultad] || DIFICULTADES.normal).texto}</p></div>
         ${estado.modo !== "supuesto" ? `
-        <div><div class="etiqueta">Preguntas</div>
+        <div><div class="etiqueta">Preguntas ${ayudaIco("<p><b>Repaso + nuevas</b>: primero las de tu banco que fallaste, las que aún no has visto y las que hace más tiempo que no ves; la IA solo redacta las que falten (gasta mucha menos IA).</p><p><b>Solo nuevas</b>: todas redactadas ahora por la IA (gasta más). Se guardan también en tu banco.</p>", "Preguntas")}</div>
           <div class="segmentado"><button data-origen="mixto" class="${estado.origen === "mixto" ? "sel" : ""}">Repaso + nuevas</button><button data-origen="nuevas" class="${estado.origen === "nuevas" ? "sel" : ""}">Solo nuevas</button></div>
-          <p class="muted small" style="margin-top:8px">${estado.origen === "mixto"
-            ? "Primero las de tu banco que fallaste, las que aún no has visto y las que hace más tiempo que no ves; la IA solo redacta las que falten (gasta mucha menos IA)."
-            : "Todas redactadas ahora por la IA (gasta más). Se guardan también en tu banco."}
+          <p class="muted small" style="margin-top:8px">${estado.origen === "mixto" ? "Primero tu banco; la IA solo redacta las que falten." : "Todas nuevas de la IA."}
             ${banco.total ? `Tienes <b>${banco.total}</b> preguntas guardadas${banco.dominadas ? ` (${banco.dominadas} ya dominadas)` : ""}.` : "Tu banco se llena con cada test."}</p></div>` : ""}
         <div class="empezar">
           <button class="btn btn-primario" id="empezar">${ico("diana")}Empezar</button>
@@ -328,7 +326,7 @@ function pintarExamen() {
       </div>
     </div>
     <div class="tarjeta mapa">${t.preguntas.map((_, i) => `<button data-ir="${i}" class="${respuestas[i] !== null ? "resp" : ""} ${i === actual ? "actual" : ""}">${i + 1}</button>`).join("")}</div>
-    <p class="muted small" style="margin-top:10px">Atajos: teclas A/B/C (o 1/2/3) para responder, ← → para moverte. Tocar de nuevo una opción la desmarca.</p>`;
+    ${ayudaLinea("Teclas A/B/C (o 1/2/3) para responder y ← → para moverte. Tocar de nuevo una opción la desmarca.", "Atajos y trucos")}`;
   document.querySelectorAll("[data-op]").forEach((b) => (b.onclick = () => elegir(Number(b.dataset.op))));
   document.querySelectorAll("[data-ir]").forEach((b) => (b.onclick = () => ir(Number(b.dataset.ir))));
   $("#ant").onclick = () => ir(actual - 1);

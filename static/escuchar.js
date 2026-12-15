@@ -352,10 +352,10 @@ async function pintarEscuchar(convId) {
     ${lineaCascos()}
     <div id="audiosListos"></div>
     ${auto ? `
-    <p class="muted small">Cada tema, explicado como un pódcast con dos voces. <b>La app los hace sola con la IA gratuita</b>, tema a tema, y los guarda:
-      cada audio se hace una sola vez y luego se escucha sin internet${AUDIO_MOVIL ? ", con la pantalla apagada y en el coche (Android Auto)" : ""}.
-      ${VL ? `<b>Primero</b> lo lee ${VL} (listo en un par de minutos, gratis y sin límite) y <b>después</b>, cuando haya cupo, Gemini lo cambia por voces mucho más naturales.` : ""}
-      Recuerda por dónde ibas. <a href="#/ajustes">¿Prefieres hacerlos tú con Gemini Notebook? Cámbialo en Ajustes.</a></p>
+    <p class="small con-ayuda">Cada tema, explicado como un pódcast. ${ayudaIco(`<p>Cada tema, explicado como un pódcast con dos voces. <b>La app los hace sola con la IA gratuita</b>, tema a tema, y los guarda:
+      cada audio se hace una sola vez y luego se escucha sin internet${AUDIO_MOVIL ? ", con la pantalla apagada y en el coche (Android Auto)" : ""}.</p>
+      ${VL ? `<p><b>Primero</b> lo lee ${VL} (listo en un par de minutos, gratis y sin límite) y <b>después</b>, cuando haya cupo, Gemini lo cambia por voces mucho más naturales.</p>` : ""}
+      <p>Recuerda por dónde ibas. <a href="#/ajustes">¿Prefieres hacerlos tú con Gemini Notebook? Cámbialo en Ajustes.</a></p>`, "Cómo se hacen los audios")}</p>
     <div class="panel-ia-audio">
       ${lineaNivel}
       ${!ai?.clave ? `<p class="small aviso-asis">${ico("alerta")}<span>Para las voces buenas falta tu clave de <b>Gemini</b> (gratis): ponla en <a href="#/ajustes">Ajustes</a>.${VL ? ` Mientras, se hacen con ${VL}.` : ""}</span></p>` : ""}
@@ -369,10 +369,10 @@ async function pintarEscuchar(convId) {
         ${ai?.pendientes ? `<button class="btn btn-fantasma" data-ia-parar>Parar la cola</button>` : ""}
       </div>
     </div>` : `
-    <p class="muted small">Cada tema, explicado como un pódcast. El audio lo haces tú con <b>Gemini Notebook</b> (antes NotebookLM, de Google,
-      gratis con tu cuenta) a partir de tus apuntes, y aquí lo escuchas${AUDIO_MOVIL ? " también con la pantalla apagada y en el coche (Android Auto)" : ""}.
-      Pulsa <b>Hacer el audio</b> en un tema y sigue los pasos. Recuerda por dónde ibas en cada tema.
-      <a href="#/ajustes">¿Prefieres que la app los haga sola? Cámbialo en Ajustes.</a></p>
+    <p class="small con-ayuda">Cada tema, explicado como un pódcast: pulsa <b>Hacer el audio</b> en un tema. ${ayudaIco(`<p>El audio lo haces tú con <b>Gemini Notebook</b> (antes NotebookLM, de Google,
+      gratis con tu cuenta) a partir de tus apuntes, y aquí lo escuchas${AUDIO_MOVIL ? " también con la pantalla apagada y en el coche (Android Auto)" : ""}.</p>
+      <p>Pulsa <b>Hacer el audio</b> en un tema y sigue los pasos. Recuerda por dónde ibas en cada tema.</p>
+      <p><a href="#/ajustes">¿Prefieres que la app los haga sola? Cámbialo en Ajustes.</a></p>`, "Cómo se hacen los audios")}</p>
     ${lineaNivel}
     ${VL ? `<div class="panel-ia-audio">
       <p class="small">¿Lo quieres escuchar ya? La app puede leer cada tema con <b>${VL}</b> (gratis, en un par de minutos).
@@ -384,8 +384,7 @@ async function pintarEscuchar(convId) {
         ${enMarcha ? `<button class="btn btn-fantasma" data-ia-parar>Parar</button>` : ""}
       </div>
     </div>` : ""}`}
-    <p class="muted small">¿Quieres también guías de estudio y resúmenes? <a href="#/notebook">Ve a Gemini Notebook</a> (también en el menú):
-      un asistente te guía paso a paso y los tests sacarán preguntas también de ahí.</p>
+    ${ayudaLinea(`<a href="#/notebook">Ve a Gemini Notebook</a> (también en el menú): un asistente te guía paso a paso y los tests sacarán preguntas también de ahí.`, "¿Quieres guías de estudio y resúmenes?")}
     ${resumenAudios}
     <div class="lista-esc">${d.temas.map((t) => `
       <div class="item-esc${trab && trab.conv === convId && trab.n === t.numero ? " trabajando" : ""}" data-item="${t.numero}">

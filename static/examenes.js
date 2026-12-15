@@ -10,8 +10,7 @@ async function pintarExamenes(convId) {
   const plantilla = (x) => !x.sin_plantilla ? "con plantilla oficial"
     : x.sin_plantilla >= x.preguntas + x.reserva ? "sin plantilla: respuestas de la IA" : `${x.sin_plantilla} sin plantilla oficial`;
   caja.innerHTML = `
-    <h2 class="tit-ex h-ico" style="--h:#d9546c">${ico("archivo")}Exámenes de otros años</h2>
-    <p class="muted small">Practicar con exámenes reales es la mejor forma de saber cómo pregunta el tribunal. No salen en el BOE: cada organismo los cuelga (si lo hace) en su web o sede electrónica.</p>
+    <h2 class="tit-ex h-ico" style="--h:#d9546c">${ico("archivo")}Exámenes de otros años ${ayudaIco("Practicar con exámenes reales es la mejor forma de saber cómo pregunta el tribunal. No salen en el BOE: cada organismo los cuelga (si lo hace) en su web o sede electrónica.", "Exámenes de otros años")}</h2>
 
     <div class="etiqueta paso-ex"><span class="paso-n" style="--p:#3b7dd8">1</span>Búscalos</div>
     <div class="botones-ex">${L.busquedas.map((b) => `<a class="btn btn-sec" href="${esc(b.url)}" target="_blank" rel="noopener">${ico("buscar")}${esc(b.texto)}</a>`).join("")}</div>
@@ -22,7 +21,7 @@ async function pintarExamenes(convId) {
       <label class="btn btn-fantasma">${ico("lista")}<span id="exPlNom">Plantilla de respuestas (opcional)</span><input type="file" id="exPl" accept="application/pdf,.pdf" hidden></label>
       <button class="btn btn-primario" id="exSubir" disabled>Importar</button>
     </div>
-    <p class="muted small">Si la plantilla de respuestas va en otro PDF, súbela también. Sin plantilla, la IA propone la respuesta y lo avisa en cada pregunta.</p>
+    ${ayudaLinea("Si la plantilla de respuestas va en otro PDF, súbela también. Sin plantilla, la IA propone la respuesta y lo avisa en cada pregunta.", "¿Y la plantilla de respuestas?")}
     <p id="exEstado" class="small"></p>
 
     ${L.examenes.length ? `<div class="etiqueta paso-ex"><span class="paso-n" style="--p:#2f9e6e">3</span>Hazlos · tus exámenes</div>

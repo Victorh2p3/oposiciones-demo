@@ -138,14 +138,12 @@ async function panelPortal(panel, convId, conv, abrirTema, alCambiar) {
         <input type="url" id="ptUrl" inputmode="url" placeholder="https://transparencia…" autocomplete="off">
         <button type="button" class="btn btn-portal" id="ptLeer">${ico("buscar")}Leer el portal</button>
       </div>
-      <p class="muted small">Solo lee páginas públicas y no envía nada tuyo. Tarda entre unos segundos y un minuto.
-        Puedes tener varios: el del Cabildo y el del Gobierno autonómico, por ejemplo.</p>
+      ${ayudaLinea("Solo lee páginas públicas y no envía nada tuyo. Tarda entre unos segundos y un minuto. Puedes tener varios portales: el del Cabildo y el del Gobierno autonómico, por ejemplo.", "¿Qué hace y cuánto tarda?")}
     </div>`;
   const formSuelto = () => `
     <div class="pt-form pt-form-suelto">
       <div class="pt-form-tit">${ico("archivo")}<b>Añadir un documento suelto</b></div>
-      <p class="small">¿Una norma que no está en ningún portal? Pega su enlace: un PDF, un Word, un LibreOffice o la página
-        web con su texto (BOC, BOP, la web del Ayuntamiento…), y elige el tema.</p>
+      <p class="small con-ayuda">Pega el enlace de una norma concreta y elige el tema. ${ayudaIco("Para una norma que no está en ningún portal. Vale el enlace de un PDF, un Word, un LibreOffice o la página web con su texto (BOC, BOP, la web del Ayuntamiento…). Se guarda en «Mis apuntes y archivos» del tema y queda en «Tus documentos sueltos» por si quieres añadirla a otro tema.", "Documento suelto")}</p>
       <div class="pt-url pt-url-3">
         <input type="url" id="ptSueltoUrl" inputmode="url" placeholder="https://…/ordenanza.pdf" autocomplete="off">
         <select id="ptSueltoTema" class="pt-a-tema" aria-label="Tema"><option value="">¿A qué tema?</option>${opcionesTemas()}</select>
@@ -177,9 +175,10 @@ async function panelPortal(panel, convId, conv, abrirTema, alCambiar) {
     const temasSug = Object.keys(e.temas).map(Number).sort((a, b) => a - b);
     const yaEn = (n, i) => (e.anadidos[n] || []).includes(i);
     panel.innerHTML = `
-      ${!hay ? `<div class="pt-intro"><p>Muchas oposiciones de Cabildos, Ayuntamientos o Diputaciones preguntan por sus <b>propias normas</b>:
-          reglamento orgánico, ordenanzas, reglamento de personal, de subvenciones… No están en el BOE, sino en el
-          <b>portal de transparencia</b> de la institución. La app lo lee y te propone las que encajan con cada tema.</p></div>` : ""}
+      ${!hay ? `<div class="pt-intro"><p class="con-ayuda">Trae a tus temas los reglamentos y ordenanzas de tu institución. ${ayudaIco(`Muchas oposiciones de Cabildos,
+          Ayuntamientos o Diputaciones preguntan por sus <b>propias normas</b>: reglamento orgánico, ordenanzas, reglamento de personal,
+          de subvenciones… No están en el BOE, sino en el <b>portal de transparencia</b> de la institución. La app lo lee y te propone las que
+          encajan con cada tema; lo que añadas va a «Mis apuntes y archivos» del tema y los tests sacan preguntas también de ahí.`, "Normas de tu institución")}</p></div>` : ""}
       ${e.portales.length ? `<div class="pt-fuentes">${e.portales.map(fuente).join("")}</div>` : ""}
       <div id="ptError"></div>
       ${!hay ? `${formPortal()}<div class="pt-o"><span>o bien</span></div>${formSuelto()}` : `
