@@ -1126,6 +1126,13 @@ html.colorido .barra-activa .ico.op-num-barra { background: var(--opa, var(--op)
 .tema .cob-corta.completo, .cob-audio.completo { color: var(--ok); }
 .cob-audio { display: flex; gap: 6px; align-items: flex-start; margin: -2px 0 8px; padding: 0 12px; color: var(--warn); }
 .cob-audio svg.i { flex: none; width: 14px; height: 14px; margin-top: 3px; }
+/* Escuchar: pastilla «¿Qué incluye?» (ámbar = solo una parte del tema; verde = texto completo) */
+.ayuda-ico.cob-btn { align-self: center; color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
+.ayuda-ico.cob-btn.completo { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface)); }
+.ayuda-ico.cob-btn:hover, .ayuda-ico.cob-btn[aria-expanded="true"] { color: #fff; background: var(--warn); }
+.ayuda-ico.cob-btn.completo:hover, .ayuda-ico.cob-btn.completo[aria-expanded="true"] { background: var(--ok); }
 /* Imágenes de Gemini Notebook por tema (static/notebook.js): miniaturas, Temario y visor */
 .tema .imgs-tema { display: none; }
 .tema.abierto .imgs-tema { display: block; margin-top: 12px; }
@@ -1278,6 +1285,14 @@ details.plegable > summary svg.i.ico-h, .seccion h2.h-ico svg.i { width: 30px; h
 .ver-app:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); color: var(--text); }
 .ver-app.nueva { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); background: var(--warn-soft); color: var(--text); }
 .ver-app.nueva svg.i, .ver-app.nueva b { color: var(--warn); }
+/* Pie del menú (IA y versión): título + explicación de qué pasa al tocar, en dos líneas que pueden partirse */
+.estado-ia .dos-lineas, .ver-app .dos-lineas { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+  white-space: normal; overflow: visible; line-height: 1.25; overflow-wrap: anywhere; }
+.estado-ia .dos-lineas b { color: inherit; font-weight: 700; }
+.ver-app .dos-lineas b { color: var(--text); }
+.ver-app.nueva .dos-lineas b { color: var(--warn); }
+.estado-ia .dos-lineas small, .ver-app .dos-lineas small { font-weight: 500; font-size: .92em; color: var(--muted); }
+.estado-ia .flecha, .ver-app .flecha { flex: none; font-size: 1.3em; line-height: 1; opacity: .7; }
 /* Exámenes de otros años: pasos con número de color, cada examen con su franja y año */
 .etiqueta.paso-ex { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .paso-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--p); color: #fff;
@@ -1631,8 +1646,11 @@ details.plegable > summary svg.i.ico-h, .seccion h2.h-ico svg.i { width: 30px; h
 .etiqueta { flex-wrap: wrap; }
 .rejilla > *, .pruebas > *, .bus-lista > * { min-width: 0; }
 .conv .chip, .hero .chip { white-space: normal; }
+/* Si el estado («Preparándome»…) no cabe junto al título, baja ENTERO a otra línea (nunca partido letra a letra) */
 details.plegable > summary { min-width: 0; }
-details.plegable > summary .res { overflow-wrap: anywhere; }
+details.plegable > summary .tit { min-width: 0; overflow-wrap: break-word; }
+details.plegable > summary:has(> .res:not(:empty)) { flex-wrap: wrap; row-gap: 6px; }
+details.plegable > summary .res { min-width: auto; max-width: 100%; overflow-wrap: break-word; }
 details.plegable > summary .res .chip { white-space: normal; }
 .segmentado { flex-wrap: wrap; max-width: 100%; }
 .tema .normas .chip, .tema .normas > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }

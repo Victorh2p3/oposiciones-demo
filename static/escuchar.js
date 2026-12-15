@@ -396,6 +396,7 @@ async function pintarEscuchar(convId) {
               : auto && t.provisional ? (enCola[t.numero]?.fase === "error" ? chipCola(enCola[t.numero]) : "") + ` <button class="btn btn-fantasma" data-ia-mejorar="${t.numero}" title="Cambiar la voz del aparato por las voces de Gemini">Mejorar con Gemini</button>`
               : t.provisional ? `<button class="btn btn-fantasma" data-hacer="${t.numero}" title="Hacer el audio bueno con Gemini Notebook">Hacer con Notebook</button>`
               : auto ? `<button class="btn btn-fantasma" data-ia-rehacer="${t.numero}" title="Volver a hacer este audio con la IA">Rehacer</button>` : ""}
+            ${botonCobertura(t)}
             <button class="btn btn-fantasma icono" data-quitar="${t.numero}" title="Quitar el audio (${t.mb} MB)" aria-label="Quitar el audio">${ico("papelera")}</button>`
           : auto ? (enCola[t.numero] ? chipCola(enCola[t.numero]) + (enCola[t.numero].fase === "error" ? ` <button class="btn btn-fantasma" data-ia="${t.numero}">Reintentar</button>` : "")
               : `<button class="btn btn-sec" data-ia="${t.numero}">${ico("auriculares")}Hacer con IA</button>`)
@@ -407,7 +408,6 @@ async function pintarEscuchar(convId) {
             ${VL ? `<button class="btn btn-fantasma" data-ia="${t.numero}" title="Lo lee ${VL}: gratis, en un par de minutos; el de Notebook lo sustituye">Escuchar ya (provisional)</button>` : ""}`}
         </span>
       </div>
-      ${t.audio ? `<p class="small cob-audio${coberturaAudio(t).completo ? " completo" : ""}">${ico("info")}<span>${esc(coberturaAudio(t).largo)}</span></p>` : ""}
       ${motivoCola(enCola[t.numero])}
       <div class="hueco-asis" data-asis="${t.numero}"></div>`).join("")}</div>
     <input type="file" id="archivoAudio" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.webm" hidden>

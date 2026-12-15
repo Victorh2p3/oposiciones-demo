@@ -1148,6 +1148,13 @@ function coberturaAudio(a) {
     largo: `${prov}Es una introducción${min ? ` de ${min}` : ""}: explica lo principal del tema con ejemplos, no todo el detalle.${prop} ${BOE}${corte}` };
 }
 
+/* Escuchar: «¿Qué incluye?» junto a la papelera; al pulsarlo, el aviso entero de coberturaAudio en el globo de ayuda */
+function botonCobertura(a) {
+  const c = coberturaAudio(a);
+  return ayudaIco(`<b>${esc(c.corto)}</b><br>${esc(c.largo)}`, "Qué incluye este audio", "¿Qué incluye?")
+    .replace('class="ayuda-ico', `class="ayuda-ico cob-btn${c.completo ? " completo" : ""}`);
+}
+
 function anilloTema(e) {
   if (!e || !e.total) return `<div class="anillo" style="--p:0" title="Sin practicar">—</div>`;
   const c = e.porcentaje >= 70 ? "var(--ok)" : e.porcentaje >= 50 ? "var(--warn)" : "var(--danger)";   // mismos colores que Practicar
@@ -1245,10 +1252,12 @@ async function estadoIA() {
     const usa = d.servicio?.activa && d.servicio.activa !== d.proveedor ? d.servicio.activa : d.proveedor;   // IA de reserva
     const nombre = NOMBRES_IA[usa] && (usa !== d.proveedor ? `${NOMBRES_IA[usa]} · de reserva` : NOMBRES_IA[usa]);
     const sinIA = !nombre || d.servicio?.sin_ia;
+    // Pie del menú: dice en palabras llanas si la IA funciona y qué se consigue al tocarlo
+    const linea = (punto, tit, sub) => `<span class="punto ${punto}"></span><span class="dos-lineas"><b>${tit}</b><small>${sub}</small></span><span class="flecha">›</span>`;
     $("#estadoIA").innerHTML = !nombre
-      ? `<span class="punto ko"></span><span>IA sin configurar · <b>añadir clave</b></span>`
-      : sinIA ? `<span class="punto ko"></span><span>IA: ninguna disponible ahora</span>`
-      : `<span class="punto ok"></span><span>IA: ${nombre}</span>`;
+      ? linea("ko", "Falta la inteligencia artificial", "Toca para ponerla (es gratis)")
+      : sinIA ? linea("ko", "La IA no responde ahora", "Toca para ver por qué")
+      : linea("ok", "La IA funciona", `Usas ${nombre}`);
     $("#estadoIA").classList.toggle("ia-ok", !sinIA);
     $("#estadoIA").classList.toggle("ia-mal", sinIA);
     $("#estadoIA").title = d.modelo || "Falta la clave de la IA";
@@ -1673,14 +1682,14 @@ function pintarVersionMenu(txt) {
   if (!v || !infoAct || window.DEMO) return;   // la demostración no se actualiza
   const n = infoAct.nueva;
   v.classList.toggle("nueva", !!n);
-  v.innerHTML = n ? `${ico("rayo")}<span>Versión ${esc(n.version)} disponible</span><b>Ver</b>`
-    : `${ico("check")}<span>Versión ${esc(infoAct.version || "")}${txt ? ` · ${txt}` : ""}</span><b>Buscar</b>`;
+  v.innerHTML = n ? `${ico("rayo")}<span class="dos-lineas"><b>Hay una versión nueva: ${esc(n.version)}</b><small>Toca para ver qué trae e instalarla</small></span><span class="flecha">›</span>`
+    : `${ico("check")}<span class="dos-lineas"><b>App al día · versión ${esc(infoAct.version || "")}</b><small>${txt || "Toca para mirar si hay otra más nueva"}</small></span>`;
   v.onclick = async () => {
     if (infoAct?.nueva) { cerrarMenuSinHistoria(); location.hash = "#/actualizar"; return; }
-    v.disabled = true; v.querySelector("b").textContent = "Buscando…";
+    v.disabled = true; v.querySelector("small").textContent = "Mirando si hay otra más nueva…";
     await comprobarActualizacion(true);
     v.disabled = false;
-    if (!infoAct?.nueva) pintarVersionMenu(/Google Play/.test(infoAct?.error || "") ? "llegan por Google Play" : infoAct?.error ? "no se pudo comprobar" : "es la última");
+    if (!infoAct?.nueva) pintarVersionMenu(/Google Play/.test(infoAct?.error || "") ? "Las versiones nuevas llegan por Google Play" : infoAct?.error ? "No se pudo mirar (¿sin conexión?). Toca para reintentar" : "Mirado ahora: no hay otra más nueva");
   };
 }
 
