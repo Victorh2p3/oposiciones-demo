@@ -1654,3 +1654,34 @@ details.plegable > summary .res { min-width: auto; max-width: 100%; overflow-wra
 details.plegable > summary .res .chip { white-space: normal; }
 .segmentado { flex-wrap: wrap; max-width: 100%; }
 .tema .normas .chip, .tema .normas > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Temario › cada tema › «La letra de la ley en tus preguntas» (static/textoboe.js): azul BOE con la balanza */
+.boe-tema { display: none; cursor: default; }
+.tema.abierto .boe-tema { display: block; }
+.boe-tema:empty { display: none !important; }
+.tb-caja { margin: 10px 0; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid color-mix(in srgb, #1d4ed8 40%, var(--border));
+  border-left: 4px solid #1d4ed8; background: color-mix(in srgb, #1d4ed8 6%, var(--surface)); }
+.tb-caja.hecho { border-left-color: var(--ok); }
+.tb-cab { display: flex; gap: 6px; align-items: center; color: #1d4ed8; }
+.tb-cab > b { min-width: 0; }
+.tb-cab svg.i { width: 18px; height: 18px; flex: none; }
+.tb-cab .ayuda-ico { flex: none; }
+.tb-intro { margin: 6px 0; }
+.tb-intro svg.i { width: 15px; height: 15px; color: var(--ok); vertical-align: -2px; margin-right: 4px; }
+.tb-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.btn.btn-ley { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border: 0; }
+.btn.btn-ley:hover { filter: brightness(1.08); }
+.tb-norma { padding: 8px 0; border-top: 1px solid var(--border); display: grid; gap: 6px; min-width: 0; }
+.tb-norma:first-of-type { border-top: 0; }
+.tb-norma.no { color: var(--muted); }
+.tb-norma.no .small { display: block; }
+.tb-dentro { display: flex; gap: 8px; align-items: flex-start; min-width: 0; overflow-wrap: break-word; font-size: .9rem; }
+.tb-dentro > span:last-child { min-width: 0; }
+.tb-et { flex: none; display: inline-flex; gap: 4px; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: .78rem; font-weight: 700; }
+.tb-et svg.i { width: 13px; height: 13px; }
+.tb-et.si { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--surface)); }
+.tb-et.no { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, var(--surface)); }
+.tb-aviso:empty { display: none; }
+@media (prefers-color-scheme: dark) { .tb-cab { color: #93b4ff; } }
+@media (max-width: 520px) { .tb-dentro { flex-direction: column; gap: 4px; } }
+

@@ -123,6 +123,7 @@
     }
     if (metodo === "POST" && /\/preguntar$/.test(path)) return ok({ respuesta: "En la demostración no hay IA. En la app, la IA lee tus apuntes de todos los temas y te contesta solo con ellos (y con la revisión de leyes del BOE), diciéndote en qué temas mirarlo.", temas: [1], encontrado: true, fragmentos: 12, total_fragmentos: 40, sin_apuntes: false });
     if (metodo === "POST" && /\/rehacer-apuntes$/.test(path)) return no(NO_IA);
+    if (metodo !== "GET" && /\/texto-boe$/.test(path)) return no("En la demostración no se baja el BOE. En la app, este botón trae el texto vigente de la parte de la ley que es de este tema y te dice qué artículos incluye y cuáles deja fuera; desde ahí los tests preguntan también por la letra de la ley.");
     if (metodo === "POST" && /\/portal(\/|$)/.test(path)) return no("En la demostración no se leen portales ni enlaces. En la app, pega la dirección del portal de transparencia de tu Cabildo, Ayuntamiento o Diputación (o de varios) y te propone sus reglamentos y ordenanzas en cada tema; o pega el enlace de una norma suelta y elige el tema.");
     if (path === "/api/ayuda/preguntar") return ok({ respuesta: "En la demostración no hay IA, pero el buscador de arriba sí funciona. En la app, la IA te contesta con tus palabras y te lleva al sitio.", tarea: "" });
     // cambios que se ven en pantalla mientras dura la visita (no se guardan)

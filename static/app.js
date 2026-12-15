@@ -870,6 +870,7 @@ async function vistaConvocatoria(id) {
                 title="${e.boe ? `Abrir en el BOE: ${esc(e.titulo || n)}` : "Buscar el texto oficial en internet"}">${esc(n)} <small>${e.boe ? "BOE ↗" : "buscar ↗"}</small></a>`;
             }).join("")}</div>` : ""}
             ${t.normativa.length ? `<div class="pdfs-tema" data-pdfs="${t.numero}"></div>` : ""}
+            ${t.normativa.length ? `<div class="boe-tema" data-boe-tema="${t.numero}"></div>` : ""}
             <div class="portal-tema" data-portal-tema="${t.numero}"></div>
             <div class="mis-archivos" data-mis="${t.numero}" data-sin-boe="${t.normativa.length ? "" : "1"}"></div>
             <div class="imgs-tema" data-imgs-tema="${t.numero}"></div>
@@ -891,6 +892,10 @@ async function vistaConvocatoria(id) {
         if (caja && el.classList.contains("abierto") && !caja.dataset.cargado) {
           caja.dataset.cargado = "1";
           pintarPdfsTema(id, Number(caja.dataset.pdfs), caja);
+        }
+        const tb = el.querySelector(".boe-tema");     // la letra de la ley en las preguntas (static/textoboe.js)
+        if (tb && el.classList.contains("abierto") && !tb.dataset.cargado && typeof pintarBoeTema === "function") {
+          tb.dataset.cargado = "1"; pintarBoeTema(id, Number(tb.dataset.boeTema), tb);
         }
         const pt = el.querySelector(".portal-tema");    // normas de la institución que encajan (static/portal.js)
         if (pt && el.classList.contains("abierto") && !pt.dataset.cargado && typeof pintarPortalTema === "function") {
