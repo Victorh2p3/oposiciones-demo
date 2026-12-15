@@ -872,6 +872,7 @@ async function vistaConvocatoria(id) {
             ${t.normativa.length ? `<div class="pdfs-tema" data-pdfs="${t.numero}"></div>` : ""}
             ${t.normativa.length ? `<div class="boe-tema" data-boe-tema="${t.numero}"></div>` : ""}
             <div class="portal-tema" data-portal-tema="${t.numero}"></div>
+            <div class="buscar-tema" data-buscar-tema="${t.numero}"></div>
             <div class="mis-archivos" data-mis="${t.numero}" data-sin-boe="${t.normativa.length ? "" : "1"}"></div>
             <div class="imgs-tema" data-imgs-tema="${t.numero}"></div>
             <div class="hueco-nb" data-nb-hueco="${t.numero}"></div>
@@ -901,6 +902,11 @@ async function vistaConvocatoria(id) {
         if (pt && el.classList.contains("abierto") && !pt.dataset.cargado && typeof pintarPortalTema === "function") {
           pt.dataset.cargado = "1"; pintarPortalTema(id, Number(pt.dataset.portalTema), pt);
         }
+        const bm = el.querySelector(".buscar-tema");    // buscar material del tema en internet (static/buscar.js)
+        if (bm && el.classList.contains("abierto") && !bm.dataset.cargado && typeof pintarBuscarTema === "function") {
+          const tt = c.temas.find((x) => x.numero === Number(bm.dataset.buscarTema));
+          if (tt) { bm.dataset.cargado = "1"; pintarBuscarTema(id, c, tt, bm); }
+        }
         const mis = el.querySelector(".mis-archivos");   // tus PDF y apuntes del tema (static/pdfs.js)
         if (mis && el.classList.contains("abierto") && !mis.dataset.cargado) { mis.dataset.cargado = "1"; pintarMisArchivos(id, Number(mis.dataset.mis), mis); }
         const imgs = el.querySelector(".imgs-tema");   // imágenes de Gemini Notebook del tema (static/notebook.js)
@@ -917,8 +923,14 @@ async function vistaConvocatoria(id) {
   const repintarSolo = () => {
     if (!$("#listaTemas")) return;
     if ($("#listaTemas .hueco-nb .asistente")) { repintarLuego = true; return; }
+    // «Buscar material» abierto (static/buscar.js): no se borra lo que está escribiendo; se repinta al cerrarlo
+    if ($("#listaTemas .bm-caja:not(.bm-plegada)")) { repintarLuego = true; return; }
+    // los temas que estaban abiertos siguen abiertos después de repintar
+    const abiertos = [...document.querySelectorAll("#listaTemas .tema.abierto")].map((e) => e.dataset.tema);
     pintarTemas();
+    abiertos.forEach((n) => document.querySelector(`#listaTemas .tema[data-tema="${n}"]:not(.abierto)`)?.click());
   };
+  document.addEventListener("bm-cerrado", () => { if (repintarLuego) repintarSolo(); });
   // Gemini Notebook en cada tema (static/notebook.js asistenteNotebook): lo traído se ve en la tarjeta
   let nbTemas = {};
   const cargarNb = () => api(`/api/convocatorias/${encodeURIComponent(id)}/notebook`)
