@@ -384,9 +384,11 @@ async function entregar(porTiempo) {
 }
 
 /* ---------------------------------------------------------------- resultado y revisión */
-function pintarResultado(t, porTiempo = false) {
+function pintarResultado(t, porTiempo = false, filtroInicial = null) {
   limpiarExamen();
   const e = t.entrega, n = t.preguntas.length;
+  const validas = e.validas ?? n, anuladas = n - validas;   // «Esta pregunta está mal»: no cuentan en la nota
+  const anul = (p) => !!p.anulada;
   const penal = t.penal_num ? `${t.penal_num}/${t.penal_den}` : "0";
   cabecera(`<a href="#/practicar">Practicar</a>${ico("flecha")}<b>Resultado</b>`,
     `<a class="btn btn-primario" href="#/practicar">Nuevo test</a>`);
@@ -401,13 +403,13 @@ function pintarResultado(t, porTiempo = false) {
           ${e.aprobado ? "Aprobado" : "No aprobado"} · mínimo 5</span>
         <h1 style="margin-top:10px">${MODOS[t.modo]?.nombre || "Test"}</h1>
         <p class="animo-nota">${mensajeNota(e.nota)}</p>
-        <div class="muted small">${n} preguntas · ${mmss(e.segundos)} min empleados · ${fecha(e.fecha)}</div>
+        <div class="muted small">${n} preguntas${anuladas ? ` · <b>${anuladas} anulada${anuladas > 1 ? "s" : ""}</b> (no cuenta${anuladas > 1 ? "n" : ""})` : ""} · ${mmss(e.segundos)} min empleados · ${fecha(e.fecha)}</div>
         <div class="cifras">
           <div class="ok"><b>${e.aciertos}</b><span>aciertos</span></div>
           <div class="ko"><b>${e.fallos}</b><span>fallos</span></div>
           <div><b>${e.blancos}</b><span>en blanco</span></div>
         </div>
-        <p class="formula">Cálculo: ${e.aciertos} − ${e.fallos} × ${penal} = <b>${num(e.neto, 2)}</b> netas → ${num(e.neto, 2)} ÷ ${n} × 10 = <b>${num(e.nota, 2)}</b></p>
+        <p class="formula">Cálculo: ${e.aciertos} − ${e.fallos} × ${penal} = <b>${num(e.neto, 2)}</b> netas → ${num(e.neto, 2)} ÷ ${validas} × 10 = <b>${num(e.nota, 2)}</b></p>
       </div>
     </section>
 
@@ -427,32 +429,61 @@ function pintarResultado(t, porTiempo = false) {
     <section class="seccion" data-abierto>
       <div class="titulo"><h2>Revisión</h2></div>
       <div class="pestanas" id="filtros">
-        ${[["todas", `Todas (${n})`], ["fallos", `Falladas (${e.fallos})`], ["blancos", `En blanco (${e.blancos})`], ["aciertos", `Acertadas (${e.aciertos})`]]
-          .map(([k, l], i) => `<button data-f="${k}" class="${i === (e.fallos ? 1 : 0) ? "sel" : ""}">${l}</button>`).join("")}
+        ${[["todas", `Todas (${n})`], ["fallos", `Falladas (${e.fallos})`], ["blancos", `En blanco (${e.blancos})`], ["aciertos", `Acertadas (${e.aciertos})`],
+          ...(anuladas ? [["anuladas", `Anuladas (${anuladas})`]] : [])]
+          .map(([k, l]) => `<button data-f="${k}" class="${k === (filtroInicial || (e.fallos ? "fallos" : "todas")) ? "sel" : ""}">${l}</button>`).join("")}
       </div>
       <div class="revision" id="revision"></div>
     </section>`;
 
   // Botón «Ver en el BOE» de cada pregunta: el servidor localiza la norma y el artículo (la primera vez tarda unos segundos)
-  let refs = [], filtro = e.fallos ? "fallos" : "todas";
+  let refs = [], filtro = filtroInicial || (e.fallos ? "fallos" : "todas");
   const botonLey = (x, i) => !x?.url ? "" : x.ancla
     ? `<button class="btn btn-primario btn-ley" data-leer="${i}" title="${esc(x.norma)}">${ico("libro")}Leer art. ${esc(x.articulo)}${x.apartado ? `.${esc(x.apartado)}` : ""}</button>`
     : `<a class="btn btn-fantasma btn-ley" href="${esc(x.url)}" target="_blank" rel="noopener"
     title="${esc(x.norma || "Buscar el texto oficial")}">${x.boe ? "Ver la norma en el BOE" : "Buscar la norma"} ↗</a>`;
+  // La frase del material que respalda la respuesta correcta (comprobada al crear la pregunta: app/practica.Respaldo)
+  const respaldo = (p) => p.cita
+    ? `<blockquote class="respaldo"><div class="resp-cab">${ico("libro")}<b>Lo dice el texto</b><span class="resp-origen">${esc(p.cita_origen || "Tus apuntes")}</span></div>
+        <p>«${esc(p.cita)}»</p></blockquote>`
+    : t.modo === "real" ? ""
+      : `<div class="respaldo sin small">${ico("info")}Sin frase de respaldo comprobada: es una pregunta de antes de esta comprobación. Si no te convence, márcala como mal.</div>`;
   const pintarRevision = (f) => {
     filtro = f;
-    setTimeout(() => document.querySelectorAll("[data-leer]").forEach((b) => (b.onclick = () => leerArticulo(refs[Number(b.dataset.leer)]))));
-    const items = t.preguntas.map((p, i) => ({ p, i, r: e.respuestas[i] })).filter(({ p, r }) =>
-      f === "todas" || (f === "fallos" && r !== null && r !== p.correcta) || (f === "blancos" && r === null) || (f === "aciertos" && r === p.correcta));
+    setTimeout(() => {
+      document.querySelectorAll("[data-leer]").forEach((b) => (b.onclick = () => leerArticulo(refs[Number(b.dataset.leer)])));
+      document.querySelectorAll("[data-mal]").forEach((b) => (b.onclick = async () => {
+        const av = b.parentElement.querySelector(".mal-aviso");
+        b.disabled = true;
+        try {
+          const nuevo = await api(`/api/practica/${encodeURIComponent(t.id)}/anular`, { method: "POST",
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i: Number(b.dataset.mal), anulada: b.dataset.quitar === "1" }) });
+          const y = window.scrollY;
+          pintarResultado(nuevo, false, filtro);
+          window.scrollTo(0, y);
+        } catch (err) { b.disabled = false; av.textContent = err.message; }
+      }));
+    });
+    const items = t.preguntas.map((p, i) => ({ p, i, r: e.respuestas[i] })).filter(({ p, r }) => f === "todas"
+      || (f === "anuladas" ? anul(p) : !anul(p) && ((f === "fallos" && r !== null && r !== p.correcta) || (f === "blancos" && r === null) || (f === "aciertos" && r === p.correcta))));
     $("#revision").innerHTML = items.length ? items.map(({ p, i, r }) => `
-      <div class="tarjeta pregunta">
+      <div class="tarjeta pregunta${anul(p) ? " anulada" : ""}">
         <div class="meta"><b>Pregunta ${i + 1}</b><span class="chip">${p.tema ? `Tema ${p.tema}` : "Fuera del temario"}</span>
-          ${r === null ? `<span class="chip">En blanco</span>` : r === p.correcta ? `<span class="chip verde">Acierto</span>` : `<span class="chip" style="background:var(--danger-soft);color:var(--danger);border-color:transparent">Fallo</span>`}</div>
+          ${anul(p) ? `<span class="chip chip-anulada">${ico("cerrar")}Anulada</span>` : r === null ? `<span class="chip">En blanco</span>` : r === p.correcta ? `<span class="chip verde">Acierto</span>` : `<span class="chip" style="background:var(--danger-soft);color:var(--danger);border-color:transparent">Fallo</span>`}</div>
         <div class="enun">${esc(p.enunciado)}</div>
         ${p.opciones.map((o, j) => `<button class="opcion ${j === p.correcta ? "correcta" : j === r ? "erronea" : ""}" disabled>
           <span class="letra">${"ABCDEFGH"[j]}</span><span>${esc(o)}${j === r ? ' <small class="muted">(tu respuesta)</small>' : ""}</span></button>`).join("")}
+        ${respaldo(p)}
         <div class="explicacion">${esc(p.explicacion)}
           ${p.referencia ? `<div class="ref">${ico("archivo")}<span>${esc(p.referencia)}</span>${botonLey(refs[i], i)}</div>` : ""}</div>
+        <div class="mal-pregunta">${p.anulada === "auto"
+          ? `<span class="muted small">${ico("alerta")}Anulada sola: estaba rota (opciones repetidas o texto sin sentido). No cuenta en la nota y ya no está en tu banco.</span>`
+          : p.anulada
+            ? `<span class="muted small">No cuenta en la nota y no volverá a salir.</span>
+               <button type="button" class="btn btn-fantasma btn-peq" data-mal="${i}" data-quitar="0">Volver a contarla</button>`
+            : `<button type="button" class="btn btn-mal btn-peq" data-mal="${i}" data-quitar="1">${ico("alerta")}Esta pregunta está mal</button>
+               ${ayudaIco("<p>Si la pregunta tiene dos opciones iguales, ninguna correcta, más de una correcta o no tiene sentido, márcala. Pasa como en el examen cuando el tribunal anula una pregunta:</p><ul><li><b>No cuenta en la nota</b>: se recalcula sobre las que quedan.</li><li><b>Sale de tu banco</b> de preguntas y no te volverá a salir.</li></ul><p>Si te equivocas, pulsa «Volver a contarla».</p>", "Esta pregunta está mal")}`}
+          <span class="mal-aviso small" aria-live="polite"></span></div>
       </div>`).join("") : `<div class="tarjeta vacio"><b>Nada que mostrar</b>No hay preguntas en este grupo.</div>`;
   };
   document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => {

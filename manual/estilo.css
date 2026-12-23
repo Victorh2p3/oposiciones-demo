@@ -111,3 +111,32 @@ padding:13px 18px;border-radius:40px;box-shadow:0 8px 24px rgba(0,0,0,.40);borde
 .hero-sub{font-size:15px}.barra a,.barra summary{padding:8px 8px;font-size:14px}.marca{font-size:17px!important}.flota small{display:none}}
 @media(max-width:600px){.marca{font-size:0!important;gap:0}.barra-in{padding:8px 10px;gap:2px}}
 @media print{.barra,.flota,.chips,.navpie,.buscador{display:none}body{padding:0}details{break-inside:avoid}figure{break-inside:avoid}}
+/* Explicación con audio y subtítulos (manual.js) */
+.explica{border:1px solid var(--borde);border-radius:18px;background:var(--sup);box-shadow:var(--sombra-alta);padding:14px;margin:18px 0 26px}
+.explica:empty{display:none}
+.ex-cab{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.ex-cab div{display:grid;margin-left:6px}.ex-cab small{color:var(--suave)}
+.ex-cara{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;transition:transform .2s,box-shadow .2s;opacity:.75}
+.ex-cara.laura{background:linear-gradient(135deg,#d9546c,#9c3dbf)}.ex-cara.pablo{background:linear-gradient(135deg,#2a8ca0,#283593);margin-left:-12px}
+.ex-cara.habla{transform:scale(1.15);opacity:1;box-shadow:0 0 0 4px rgba(255,200,60,.55);z-index:1}
+.ex-pantalla{background:#0f1220;color:#fff;border-radius:14px;min-height:170px;padding:16px 18px 18px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;cursor:pointer;position:relative}
+.ex-tramo{position:absolute;top:12px;left:16px;font-size:.8rem;color:#c5cae9;text-transform:uppercase;letter-spacing:.05em}
+.ex-quien{font-weight:800;font-size:.9rem;min-height:1.2em}.ex-quien.laura{color:#ff9fb2}.ex-quien.pablo{color:#8fd8e6}
+.ex-sub{font-size:1.35rem;line-height:1.4;font-weight:600;text-shadow:0 1px 2px #000}
+.sin-subs .ex-sub,.sin-subs .ex-quien{visibility:hidden}
+.ex-mandos{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.ex-play{width:56px;height:56px;border-radius:50%;border:0;background:var(--ac);color:#fff;font-size:1.5rem;cursor:pointer;flex:none;box-shadow:var(--sombra-alta)}
+.ex-play:hover{filter:brightness(1.1)}
+.ex-barra{flex:1 1 140px;min-width:0;accent-color:var(--ac)}
+.ex-tiempo{font-variant-numeric:tabular-nums;color:var(--suave);font-size:.9rem}
+.ex-mandos2{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ex-btn{border:1px solid var(--borde);background:var(--sup);color:var(--texto);border-radius:999px;padding:7px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+.ex-btn.sel{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,var(--sup))}
+.ex-tramos{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--borde)}
+.ex-chip{border:0;border-radius:999px;padding:6px 11px;font:inherit;font-size:.85rem;cursor:pointer;background:var(--codigo);color:var(--texto)}
+.ex-chip.sel{background:var(--ac);color:#fff}
+.ex-texto{margin-top:12px}.ex-texto h4{margin:14px 0 4px}
+.ex-texto p{margin:4px 0;cursor:pointer;border-radius:8px;padding:2px 6px}.ex-texto p:hover{background:var(--codigo)}
+.ex-texto b.laura{color:#c2416a}.ex-texto b.pablo{color:#1f7a8c}
+@media(max-width:700px){.ex-sonando .flota{display:none}}
+@media(max-width:520px){.ex-sub{font-size:1.15rem}.ex-pantalla{min-height:190px}}

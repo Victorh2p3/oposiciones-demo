@@ -1737,3 +1737,26 @@ details.plegable > summary .res .chip { white-space: normal; }
   .bm-cab, .bm-abrir b, .bm-abrir .flecha, .bm-n { color: #fb923c; }
   .bm-q { color: #fdba74; }
 }
+
+/* ---- Corrección › «Esta pregunta está mal» (static/practica.js, app/practica.anular) */
+.mal-pregunta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.mal-pregunta .muted svg.i { width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; color: var(--warn); }
+.btn.btn-mal { background: var(--surface); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border)); margin: 0; }
+.btn.btn-mal:hover { background: var(--danger-soft); }
+.btn.btn-mal svg.i { width: 16px; height: 16px; }
+.mal-aviso { color: var(--danger); }
+.mal-aviso:empty { display: none; }
+.tarjeta.pregunta.anulada .enun, .tarjeta.pregunta.anulada .opcion, .tarjeta.pregunta.anulada .explicacion { opacity: .55; }
+.tarjeta.pregunta.anulada .enun { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.chip.chip-anulada { background: var(--surface-2); color: var(--muted); }
+.chip.chip-anulada svg.i { width: 13px; height: 13px; }
+
+/* ---- Corrección › «Lo dice el texto»: la frase que respalda la respuesta (app/practica.Respaldo) */
+.respaldo { margin: 14px 0 0; padding: 10px 14px; border-radius: var(--radius-sm); border-left: 4px solid var(--ok);
+  background: color-mix(in srgb, var(--ok) 8%, var(--surface)); }
+.respaldo p { margin: 6px 0 0; font-style: italic; line-height: 1.5; overflow-wrap: break-word; }
+.resp-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--ok); font-size: .9rem; }
+.resp-cab svg.i { width: 16px; height: 16px; flex: none; }
+.resp-origen { font-size: .78rem; font-weight: 600; color: var(--muted); background: var(--surface-2); padding: 2px 8px; border-radius: 999px; }
+.respaldo.sin { border-left-color: var(--border); background: var(--surface-2); color: var(--muted); display: flex; gap: 6px; align-items: flex-start; }
+.respaldo.sin svg.i { width: 15px; height: 15px; flex: none; margin-top: 2px; }
