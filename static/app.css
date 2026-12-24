@@ -1760,3 +1760,44 @@ details.plegable > summary .res .chip { white-space: normal; }
 .resp-origen { font-size: .78rem; font-weight: 600; color: var(--muted); background: var(--surface-2); padding: 2px 8px; border-radius: 999px; }
 .respaldo.sin { border-left-color: var(--border); background: var(--surface-2); color: var(--muted); display: flex; gap: 6px; align-items: flex-start; }
 .respaldo.sin svg.i { width: 15px; height: 15px; flex: none; margin-top: 2px; }
+
+/* Formato del examen que las bases no dicen (Practicar y ficha › Corregir): se le pregunta al opositor */
+.formato-falta { padding: 16px; border: 2px solid #e08a1e; background: linear-gradient(180deg, var(--warn-soft), var(--surface) 70%); }
+.ff-cab { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 6px; }
+.ff-cab > svg { flex: none; width: 30px; height: 30px; color: var(--warn); }
+.ff-cab h2 { margin: 0 0 4px; font-size: 1.12rem; color: var(--warn); }
+.ff-cab p { margin: 0; }
+.ff-prueba h3 { margin: 12px 0 0; font-size: 1rem; }
+.fmt-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 10px; margin: 10px 0; }
+.fmt-fila { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; border-radius: var(--radius-sm);
+  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid #e08a1e; min-width: 0; }
+.fmt-fila > b { display: flex; align-items: center; gap: 6px; }
+.fmt-fila .segmentado { flex-wrap: wrap; max-width: 100%; }
+.fmt-fila .segmentado button.sel { background: #e08a1e; color: #fff; }
+.fmt-fila input { width: 110px; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; }
+.fmt-linea { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fmt-otra { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; font-weight: 600; }
+.fmt-otra input { width: 80px; }
+.fmt-cita { background: var(--warn-soft); border-radius: 6px; padding: 6px 8px; font-style: italic; overflow-wrap: anywhere; }
+[data-sin-tiempo] { border: 1px solid var(--border); }
+.btn.btn-fantasma.sel[data-sin-tiempo] { background: #e08a1e; color: #fff; border-color: #e08a1e; }
+.ff-pie { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+.ff-falta { display: inline-flex; align-items: center; gap: 6px; color: var(--warn); font-weight: 600; }
+.ff-falta svg { width: 18px; height: 18px; }
+.regla.tuyo { color: var(--warn); }
+.regla.tuyo svg.i { color: var(--warn); }
+.fmt-fila .segmentado button { padding: 8px 12px; }
+
+/* Comunidad de la oposición (ficha) y normas que no citan las bases */
+.territorio { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; border-radius: var(--radius-sm);
+  background: var(--primary-soft); color: var(--text); font-size: .92rem; }
+.territorio > svg { width: 20px; height: 20px; color: var(--primary); flex: none; }
+.territorio select { max-width: 100%; padding: 5px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: .85rem; }
+.territorio.duda { background: var(--warn-soft); border: 1px dashed var(--warn); }
+.territorio.duda > svg { color: var(--warn); }
+.territorio:empty { display: none; }
+.chip.norma.deducida { border-style: dashed; border-color: var(--warn); }
+.chip.norma .ded { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: .72rem; font-weight: 700; }
+.territorio > span:first-of-type { flex: 1 1 180px; min-width: 0; }
+.chip.norma.deducida { flex-wrap: wrap; border-radius: 14px; }
+.chip.norma .ded { flex: none; white-space: nowrap; }

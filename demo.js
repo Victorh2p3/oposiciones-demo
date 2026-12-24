@@ -118,8 +118,17 @@
       const c = D[`/api/convocatorias/${x[1]}`], p = c.pruebas[Number(x[2])];
       if (!p) return no("No existe esa prueba", 404);
       ["opciones_por_pregunta", "num_preguntas", "duracion_minutos"].forEach((k) => { if (Number.isInteger(j[k])) p[k] = j[k]; });
+      if (j.penal != null) p.penal_usuario = j.penal;
+      if (j.nota_minima) p.nota_minima = j.nota_minima;
+      if (j.sin_tiempo) { p.sin_tiempo = true; p.duracion_minutos = 0; }
       p.corregida_a_mano = true;
       return ok(c);
+    }
+    if (metodo === "PUT" && (x = path.match(/^\/api\/convocatorias\/([^/]+)\/territorio$/)) && D[path]) {   // la comunidad, solo en esta visita
+      const t = D[path], k = j.comunidad || "";
+      const nombre = (t.opciones.find(([c]) => c === k) || [])[1] || "";
+      Object.assign(t, { comunidad: nombre ? k : "", nombre, estatal: k === "estatal", manual: !!k });
+      return ok(t);
     }
     if (metodo === "POST" && /\/preguntar$/.test(path)) return ok({ respuesta: "En la demostración no hay IA. En la app, la IA lee tus apuntes de todos los temas y te contesta solo con ellos (y con la revisión de leyes del BOE), diciéndote en qué temas mirarlo.", temas: [1], encontrado: true, fragmentos: 12, total_fragmentos: 40, sin_apuntes: false });
     if (metodo === "POST" && /\/rehacer-apuntes$/.test(path)) return no(NO_IA);

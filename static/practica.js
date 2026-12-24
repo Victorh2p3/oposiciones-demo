@@ -54,21 +54,33 @@ async function vistaPracticar() {
   const estado = { modo: cfg.modo || "temas", temas: new Set(cfg.temas || []), num: cfg.num || 20, dificultad: cfg.dificultad || "auto", origen: cfg.origen || "mixto" };
 
   const pintar = async () => {
-    const [c, res, prog] = await Promise.all([api("/api/convocatorias/" + convId), api(`/api/convocatorias/${convId}/resultados`),
-      api(`/api/convocatorias/${encodeURIComponent(convId)}/progreso`).catch(() => null)]);
+    const [c, res, prog, fmt] = await Promise.all([api("/api/convocatorias/" + convId), api(`/api/convocatorias/${convId}/resultados`),
+      api(`/api/convocatorias/${encodeURIComponent(convId)}/progreso`).catch(() => null),
+      api(`/api/convocatorias/${encodeURIComponent(convId)}/formato`).catch(() => null)]);
     const validos = new Set(c.temas.map((t) => t.numero));
     estado.temas = new Set([...estado.temas].filter((n) => validos.has(n)));
     const listos = new Set(res.apuntes);
     const pTest = c.pruebas.find((p) => p.tipo === "test") || c.pruebas[0] || {};
     const pSup = c.pruebas.find((p) => p.tipo === "supuesto_practico");
+    // Formato de cada prueba (de las bases o puesto por ti) y lo que falta preguntar: /formato (practica.regla_de_prueba)
+    const fT = fmt?.test || { faltan: [], opciones: pTest.opciones_por_pregunta || 4, penal_num: 0, nota_minima: 5 };
+    const fS = fmt?.supuesto || fT;
+    const minutos = (r) => (r.sin_tiempo ? "sin límite de tiempo" : r.duracion_min ? `${r.duracion_min} min` : "");
     const desc = {
       temas: "Elige temas y número de preguntas. Ideal para estudiar.",
-      simulacro: `${pTest.num_preguntas || 60} preguntas de todo el temario${pTest.duracion_minutos ? ` · ${pTest.duracion_minutos} min` : ""}, como el día del examen.`,
-      supuesto: `Un caso práctico con ${pSup?.num_preguntas || 20} preguntas${pSup?.duracion_minutos ? ` · ${pSup.duracion_minutos} min` : ""}.`,
-      completo: `Todas las partes seguidas, como el día real: ${c.pruebas.filter((x) => ["test", "supuesto_practico"].includes(x.tipo)).map((x) => `${x.num_preguntas || "?"} preg. · ${x.duracion_minutos || "?"} min`).join(" + ")}. Nota final y si apruebas cada parte.`,
+      simulacro: `${fT.num_preguntas || "¿?"} preguntas de todo el temario${minutos(fT) ? ` · ${minutos(fT)}` : ""}, como el día del examen.`,
+      supuesto: `Un caso práctico con ${fS.num_preguntas || "¿?"} preguntas${minutos(fS) ? ` · ${minutos(fS)}` : ""}.`,
+      completo: `Todas las partes seguidas, como el día real: ${[fT, ...(fmt?.supuesto ? [fS] : [])].map((r) => `${r.num_preguntas || "¿?"} preg. · ${minutos(r) || "¿? min"}`).join(" + ")}. Nota final y si apruebas cada parte.`,
     };
     const modos = Object.entries(MODOS).filter(([k]) => k !== "real" && (k !== "completo" || pSup));
     if (estado.modo === "completo" && !pSup) estado.modo = "simulacro";
+    // Lo que tus bases no dicen y hace falta para este modo: se pregunta aquí (nunca se supone)
+    const pedir = (estado.modo === "completo" ? [[fT, "simulacro"], ...(fmt?.supuesto ? [[fS, "supuesto"]] : [])]
+      : [[estado.modo === "supuesto" ? fS : fT, estado.modo]])
+      .map(([r, m]) => ({ r, campos: faltanModo(r, m) })).filter((x) => x.campos.length);
+    const formatoTxt = [`<b>${fT.faltan.includes("opciones") ? "¿?" : fT.opciones} opciones por pregunta</b>`,
+      `<b>${fT.faltan.includes("penalizacion") ? "¿cuánto resta cada fallo?" : textoPenal(fT.penal_num, fT.penal_den)}</b>${fT.penal_de === "tú" ? " (lo pusiste tú)" : ""}`,
+      `<b>${fT.faltan.includes("nota_minima") ? "¿nota para aprobar?" : `se aprueba con un ${num(fT.nota_minima, 2)}`}</b>${fT.nota_de === "tú" ? " (lo pusiste tú)" : ""}`].join(" · ");
     const nuevos = ["simulacro", "completo"].includes(estado.modo) ? c.temas.filter((t) => !listos.has(t.numero)).length
       : estado.modo === "temas" ? (estado.temas.size ? [...estado.temas] : [...validos]).filter((n) => !listos.has(n)).length : 0;
 
@@ -83,7 +95,7 @@ async function vistaPracticar() {
     const NIV = { normal: "Normal", dificil: "Difícil", maxima: "Máxima" };
     $("#vista").innerHTML = `
       <div class="saludo"><h1>Practicar</h1>
-        <p>Tests con el formato de tu examen: <b>${pTest.opciones_por_pregunta || 4} opciones por pregunta</b>${pTest.opciones_por_pregunta ? "" : " (las bases no lo decían)"} y la misma penalización por fallo que en las bases.
+        <p>Tests con el formato de tu examen: ${formatoTxt}.
           <a href="#/c/${encodeURIComponent(convId)}" class="enlace-corregir" data-ir-corregir>¿No es así? Corrígelo</a></p></div>
       ${barraActiva(c, lista)}
 
@@ -100,6 +112,16 @@ async function vistaPracticar() {
             <div class="ico">${ico(m.icono)}</div><div><b>${m.nombre}</b><br><span>${desc[k]}</span></div>
           </button>`).join("")}</div>
       </section>
+
+      ${pedir.length ? `<section class="seccion tarjeta formato-falta" id="formatoFalta">
+        <div class="ff-cab">${ico("alerta")}<div><h2>Antes de practicar: ¿cómo es tu examen?</h2>
+          <p>Tus bases no dicen estos datos y no quiero inventármelos. Dímelos y los tests saldrán como tu examen.</p></div></div>
+        ${pedir.map((x, k) => `<div class="ff-prueba" data-ff="${k}">${pedir.length > 1 ? `<h3>${esc(x.r.nombre)}</h3>` : ""}
+          ${formularioFormato(x.campos, {}, { penalizacion: x.r.penal_texto, nota_minima: x.r.puntuacion })}</div>`).join("")}
+        <p class="muted small">¿No lo sabes? Míralo en exámenes de otros años o pregunta en tu academia. Mientras, elige lo que te parezca:
+          lo puedes cambiar cuando quieras en la ficha › Cómo es el examen › Corregir.</p>
+        <div class="ff-pie"><button class="btn btn-primario" id="guardarFormato" disabled>${ico("check")}Guardar y seguir</button><span class="small" id="estadoFormato"></span></div>
+      </section>` : ""}
 
       <section class="seccion tarjeta opciones-test">
         ${!["simulacro", "completo"].includes(estado.modo) ? `
@@ -128,7 +150,8 @@ async function vistaPracticar() {
           <p class="muted small" style="margin-top:8px">${estado.origen === "mixto" ? "Primero tu banco; la IA solo redacta las que falten." : "Todas nuevas de la IA."}
             ${banco.total ? `Tienes <b>${banco.total}</b> preguntas guardadas${banco.dominadas ? ` (${banco.dominadas} ya dominadas)` : ""}.` : "Tu banco se llena con cada test."}</p></div>` : ""}
         <div class="empezar">
-          <button class="btn btn-primario" id="empezar">${ico("diana")}Empezar</button>
+          <button class="btn btn-primario" id="empezar" ${pedir.length ? "disabled" : ""}>${ico("diana")}Empezar</button>
+          ${pedir.length ? `<span class="small ff-falta">${ico("alerta")}Primero dime cómo es tu examen (recuadro naranja de arriba).</span>` : ""}
           ${nuevos ? `<span class="muted small">${nuevos} tema(s) se preparan por primera vez: la IA consultará la normativa (puede tardar unos minutos más).</span>` : ""}
         </div>
       </section>
@@ -172,6 +195,18 @@ async function vistaPracticar() {
     $("#ninguno") && ($("#ninguno").onclick = () => { estado.temas.clear(); guardar(); pintar(); });
     $("#flojos") && ($("#flojos").onclick = () => { estado.temas = new Set(flojos); guardar(); pintar(); });
     $("#sinPracticar") && ($("#sinPracticar").onclick = () => { estado.temas = new Set(sinPracticar); guardar(); pintar(); });
+    if (pedir.length) {
+      const btn = $("#guardarFormato");
+      const forms = pedir.map((x, k) => activarFormato($(`[data-ff="${k}"]`), x.campos, {}, () => (btn.disabled = !forms.every((f) => f.listo()))));
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          for (const [k, x] of pedir.entries()) await guardarFormato(convId, x.r.indice, forms[k].cambios());
+          await pintar();
+          $("#empezar")?.scrollIntoView({ block: "center", behavior: "smooth" });
+        } catch (e) { btn.disabled = false; $("#estadoFormato").textContent = e.message; }
+      };
+    }
     $("#empezar").onclick = async () => {
       $("#empezar").disabled = true;
       try {
@@ -400,9 +435,9 @@ function pintarResultado(t, porTiempo = false, filtroInicial = null) {
       <div class="nota-anillo" style="--p:${e.nota * 10};--c:${color}"><div><b>${num(e.nota, 2)}</b><span>sobre 10</span></div></div>
       <div>
         <span class="chip ${e.aprobado ? "verde" : ""}" style="${e.aprobado ? "" : "background:var(--danger-soft);color:var(--danger);border-color:transparent"}">
-          ${e.aprobado ? "Aprobado" : "No aprobado"} · mínimo 5</span>
+          ${e.aprobado ? "Aprobado" : "No aprobado"} · mínimo ${num(e.nota_minima ?? 5, 2)}</span>
         <h1 style="margin-top:10px">${MODOS[t.modo]?.nombre || "Test"}</h1>
-        <p class="animo-nota">${mensajeNota(e.nota)}</p>
+        <p class="animo-nota">${mensajeNota(e.nota, e.nota_minima ?? 5)}</p>
         <div class="muted small">${n} preguntas${anuladas ? ` · <b>${anuladas} anulada${anuladas > 1 ? "s" : ""}</b> (no cuenta${anuladas > 1 ? "n" : ""})` : ""} · ${mmss(e.segundos)} min empleados · ${fecha(e.fecha)}</div>
         <div class="cifras">
           <div class="ok"><b>${e.aciertos}</b><span>aciertos</span></div>
@@ -547,11 +582,11 @@ async function vistaExamen(arg) {
         <span class="chip ${f.aprobado ? "verde" : ""}" style="${f.aprobado ? "" : "background:var(--danger-soft);color:var(--danger);border-color:transparent"}">
           ${f.aprobado ? "Aprobado" : "No aprobado"}</span>
         <h1 style="margin-top:10px">Examen completo</h1>
-        <p class="animo-nota">${mensajeNota(f.nota)}</p>
+        <p class="animo-nota">${mensajeNota(f.nota, f.nota_minima ?? 5)}</p>
         <div class="muted small">${ex.partes.length} partes · ${mmss(f.segundos)} min en total · ${fecha(ex.creado)}</div>
         <p style="margin-top:12px">${f.aprobado ? "Habrías superado la fase de oposición."
-          : !f.todas_aprobadas ? "Hay que sacar al menos un 5 en <b>cada</b> parte: con una suspendida quedas fuera aunque la media salga bien."
-          : "La media no llega al 5."}</p>
+          : !f.todas_aprobadas ? `Hay que aprobar <b>cada</b> parte (mínimo ${num(f.nota_minima ?? 5, 2)}): con una suspendida quedas fuera aunque la media salga bien.`
+          : `La media no llega al ${num(f.nota_minima ?? 5, 2)}.`}</p>
         <p class="formula">${ex.formula ? `Según tus bases: ${esc(ex.formula)}` : "Nota final = media de las partes."}</p>
       </div>
     </section>

@@ -795,6 +795,7 @@ async function vistaConvocatoria(id) {
         ${c.ambito ? `<span class="chip">${ico("edificio")}${esc(c.ambito)}</span>` : ""}
         ${c.num_plazas ? `<span class="chip">${c.num_plazas} plazas</span>` : ""}
       </div>
+      <div id="territorio" class="territorio"></div>
       ${c.boletin_referencia ? `<div class="fuente">${ico("archivo")}${esc(c.boletin_referencia)}</div>` : ""}
       <div id="basesPdf"></div>
       ${selectorColorOp(id)}
@@ -866,8 +867,9 @@ async function vistaConvocatoria(id) {
             <div class="acc-tema">${marcaAudio(audios[t.numero], colaAudio[t.numero], t.numero)}${marcaNb(nbTemas[t.numero], t.numero)}</div>
             ${t.normativa.length ? `<div class="normas">${t.normativa.map((n) => {
               const e = enlaces[n] || { url: buscarNorma(n), boe: false };
-              return `<a class="chip norma ${e.boe ? "boe" : ""}" href="${esc(e.url)}" target="_blank" rel="noopener"
-                title="${e.boe ? `Abrir en el BOE: ${esc(e.titulo || n)}` : "Buscar el texto oficial en internet"}">${esc(n)} <small>${e.boe ? "BOE ↗" : "buscar ↗"}</small></a>`;
+              const ded = (t.deducidas || []).includes(n);   // no la citan las bases: la añadió la IA
+              return `<a class="chip norma ${e.boe ? "boe" : ""} ${ded ? "deducida" : ""}" href="${esc(e.url)}" target="_blank" rel="noopener"
+                title="${ded ? "Tus bases no citan esta norma: la ha añadido la IA. Compruébala. " : ""}${e.boe ? `Abrir en el BOE: ${esc(e.titulo || n)}` : "Buscar el texto oficial en internet"}">${ded ? `<span class="ded">añadida por la IA</span>` : ""}${esc(n)} <small>${e.boe ? "BOE ↗" : "buscar ↗"}</small></a>`;
             }).join("")}</div>` : ""}
             ${t.normativa.length ? `<div class="pdfs-tema" data-pdfs="${t.numero}"></div>` : ""}
             ${t.normativa.length ? `<div class="boe-tema" data-boe-tema="${t.numero}"></div>` : ""}
@@ -1038,6 +1040,7 @@ async function vistaConvocatoria(id) {
   if (typeof pintarConsulta === "function") pintarConsulta($("#consultaTemario"), id, c, abrirTema);
   if (typeof pintarBasesPdf === "function") pintarBasesPdf($("#basesPdf"), id, c);
   pintarParticipacion(id);
+  pintarTerritorio(id);
   pintarExamenes(id);
   pintarNotebook(id);
   pintarEscuchar(id);
@@ -1056,24 +1059,23 @@ async function vistaConvocatoria(id) {
     if (det) det.open = true;
     if (caja.innerHTML) { caja.innerHTML = ""; return; }
     const p = c.pruebas[i];
-    const campo = (k, txt, min, max) => `<label>${txt}<input type="number" inputmode="numeric" data-k="${k}" min="${min}" max="${max}" value="${p[k] || ""}"></label>`;
+    const actual = { opciones: p.opciones_por_pregunta || "", penalizacion: p.penal_usuario ?? "", nota_minima: p.nota_minima || "",
+      num_preguntas: p.num_preguntas || "", duracion: p.sin_tiempo ? "sin" : p.duracion_minutos || "" };
     caja.innerHTML = `<div class="editor-prueba">
-      <p class="small">Pon lo que dicen <b>tus bases</b>. Los tests nuevos saldrán así (los ya hechos no cambian).</p>
-      <div class="ep-campos">${campo("opciones_por_pregunta", "Opciones por pregunta", 2, 6)}${campo("num_preguntas", "Preguntas", 0, 500)}${campo("duracion_minutos", "Minutos", 0, 600)}</div>
+      <p class="small">Pon lo que dicen <b>tus bases</b>. Los tests nuevos saldrán así (los ya hechos no cambian). Lo que dejes sin tocar se queda como está.</p>
+      ${formularioFormato(TODO_FORMATO, actual)}
       <div class="ep-botones"><button type="button" class="btn btn-primario" data-guardar-prueba>${ico("check")}Guardar</button>
         <button type="button" class="btn btn-fantasma" data-cancelar-prueba>Cancelar</button><span class="small" data-estado-prueba></span></div></div>`;
+    const f = activarFormato(caja, TODO_FORMATO, actual);
     caja.querySelector("[data-cancelar-prueba]").onclick = () => (caja.innerHTML = "");
     caja.querySelector("[data-guardar-prueba]").onclick = async () => {
-      const cambios = {};
-      caja.querySelectorAll("[data-k]").forEach((x) => { if (x.value !== "") cambios[x.dataset.k] = Number(x.value); });
       try {
-        await api(`/api/convocatorias/${encodeURIComponent(id)}/pruebas/${i}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambios) });
+        await guardarFormato(id, i, f.cambios());
         await vistaConvocatoria(id);
         const t = $(`.prueba[data-prueba="${i}"]`);
         if (t) { t.scrollIntoView({ block: "center" }); t.classList.add("resaltar"); setTimeout(() => t.classList.remove("resaltar"), 2400); }
       } catch (e) { caja.querySelector("[data-estado-prueba]").textContent = e.message; }
     };
-    caja.querySelector("input").focus();
   };
   document.querySelectorAll("[data-corregir-prueba]").forEach((b) => (b.onclick = () => editorPrueba(Number(b.dataset.corregirPrueba))));
   if (sessionStorage.getItem("corregirPrueba")) {   // viene de Practicar › «¿No es así? Corrígelo»
@@ -1178,6 +1180,120 @@ function anilloTema(e) {
   return `<div class="anillo" style="--p:${e.porcentaje};--c:${c}" title="${e.aciertos} aciertos de ${e.total} preguntas">${e.porcentaje}%</div>`;
 }
 
+/* ----- Formato del examen que las bases no dicen: se le pregunta al opositor (nunca se supone) -----
+   Lo usan Practicar (recuadro naranja antes del primer test) y la ficha › Cómo es el examen › «Corregir». */
+const NECESITA_MODO = { temas: ["opciones", "penalizacion", "nota_minima"] };   // los demás modos: todo
+const TODO_FORMATO = ["opciones", "penalizacion", "nota_minima", "num_preguntas", "duracion"];
+const faltanModo = (regla, modo) => (regla?.faltan || []).filter((k) => (NECESITA_MODO[modo] || TODO_FORMATO).includes(k));
+const PENALES_TXT = [["0", "No resta"], ["1/2", "−1/2"], ["1/3", "−1/3"], ["1/4", "−1/4"], ["1/5", "−1/5"]];
+const textoPenal = (num, den) => (num ? `cada fallo resta ${num}/${den}` : "los fallos no restan");
+
+// actual = lo que ya hay (para la ficha); citas = textos literales de las bases que no se entendieron
+function formularioFormato(campos, actual = {}, citas = {}) {
+  const seg = (k, ops) => `<div class="segmentado" data-seg="${k}">${ops.map(([v, t]) =>
+    `<button type="button" data-v="${v}" class="${String(actual[k] ?? "") === String(v) ? "sel" : ""}">${t}</button>`).join("")}</div>`;
+  const cita = (t) => (t ? `<div class="fmt-cita small">Tus bases dicen: «${esc(t.length > 260 ? t.slice(0, 260) + "…" : t)}», y no sé sacar la cifra.</div>` : "");
+  const notaOtra = actual.nota_minima && ![5, 6, 7].includes(Number(actual.nota_minima)) ? actual.nota_minima : "";
+  const dur = actual.duracion === "sin" ? "" : actual.duracion || "";
+  const html = {
+    opciones: `<b>¿Cuántas opciones tiene cada pregunta?</b>${seg("opciones", [[2, "2"], [3, "3"], [4, "4"], [5, "5"]])}
+      <span class="muted small">En las bases suele poner «… respuestas alternativas».</span>`,
+    penalizacion: `<b>¿Cuánto resta cada fallo? ${ayudaIco("<p><b>−1/3</b>: cada fallo quita un tercio de acierto (3 fallos borran 1 acierto). <b>−1/4</b>: 4 fallos borran 1 acierto.</p><p>Si tus bases dicen «A − E/(n−1)», con 4 opciones es −1/3 y con 3 opciones es −1/2.</p><p>Las preguntas en blanco no restan nunca.</p>", "Penalización")}</b>
+      ${cita(citas.penalizacion)}${seg("penalizacion", PENALES_TXT)}`,
+    nota_minima: `<b>¿Con qué nota se aprueba, sobre 10?</b>${cita(citas.nota_minima)}
+      <div class="fmt-linea">${seg("nota_minima", [[5, "5"], [6, "6"], [7, "7"]])}
+        <label class="fmt-otra">Otra <input type="number" inputmode="decimal" step="0.25" min="0.5" max="10" data-otra="nota_minima" value="${notaOtra}"></label></div>
+      <span class="muted small">Si tus bases puntúan sobre 20 y piden 10, es un 5; sobre 30 y piden 15, también un 5.</span>`,
+    num_preguntas: `<b>¿Cuántas preguntas tiene el examen?</b>
+      <input type="number" inputmode="numeric" min="1" max="500" data-fnum="num_preguntas" value="${actual.num_preguntas || ""}">
+      <span class="muted small">Con las de reserva, si las hay.</span>`,
+    duracion: `<b>¿Cuántos minutos dura?</b>
+      <div class="fmt-linea"><input type="number" inputmode="numeric" min="1" max="600" data-fnum="duracion" value="${dur}">
+        <button type="button" class="btn btn-fantasma ${actual.duracion === "sin" ? "sel" : ""}" data-sin-tiempo>Sin límite de tiempo</button></div>`,
+  };
+  return `<div class="fmt-campos">${campos.map((k) => `<div class="fmt-fila" data-fila="${k}">${html[k]}</div>`).join("")}</div>`;
+}
+
+// Devuelve { listo(), cambios() }: cambios en el formato del PUT /pruebas/{i}; alCambiar() en cada toque
+function activarFormato(caja, campos, actual = {}, alCambiar = () => {}) {
+  const v = { ...actual };
+  caja.querySelectorAll("[data-seg]").forEach((s) => s.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    s.querySelectorAll("button").forEach((x) => x.classList.toggle("sel", x === b));
+    v[s.dataset.seg] = b.dataset.v;
+    const otra = caja.querySelector(`[data-otra="${s.dataset.seg}"]`);
+    if (otra) otra.value = "";
+    alCambiar();
+  })));
+  caja.querySelectorAll("[data-otra]").forEach((i) => (i.oninput = () => {
+    caja.querySelectorAll(`[data-seg="${i.dataset.otra}"] button`).forEach((x) => x.classList.remove("sel"));
+    v[i.dataset.otra] = i.value;
+    alCambiar();
+  }));
+  caja.querySelectorAll("[data-fnum]").forEach((i) => (i.oninput = () => {
+    v[i.dataset.fnum] = i.value;
+    if (i.dataset.fnum === "duracion") caja.querySelector("[data-sin-tiempo]")?.classList.remove("sel");
+    alCambiar();
+  }));
+  const sin = caja.querySelector("[data-sin-tiempo]");
+  if (sin) sin.onclick = () => {
+    const ya = sin.classList.toggle("sel");
+    v.duracion = ya ? "sin" : "";
+    if (ya) caja.querySelector('[data-fnum="duracion"]').value = "";
+    alCambiar();
+  };
+  const numero = (x) => Number(String(x).replace(",", "."));
+  const vale = (k) => {
+    const x = v[k];
+    if (x == null || x === "") return false;
+    if (k === "penalizacion") return true;
+    if (k === "duracion" && x === "sin") return true;
+    const n = numero(x);
+    return k === "nota_minima" ? n > 0 && n <= 10 : Number.isInteger(n) && n >= (k === "opciones" ? 2 : 1);
+  };
+  return {
+    listo: () => campos.every(vale),
+    cambios: () => {
+      const c = {};
+      if (vale("opciones")) c.opciones_por_pregunta = numero(v.opciones);
+      if (vale("penalizacion")) c.penal = v.penalizacion;
+      if (vale("nota_minima")) c.nota_minima = numero(v.nota_minima);
+      if (vale("num_preguntas")) c.num_preguntas = numero(v.num_preguntas);
+      if (vale("duracion")) v.duracion === "sin" ? (c.sin_tiempo = true) : (c.duracion_minutos = numero(v.duracion));
+      return c;
+    },
+  };
+}
+
+async function guardarFormato(convId, indice, cambios) {
+  return api(`/api/convocatorias/${encodeURIComponent(convId)}/pruebas/${indice}`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambios) });
+}
+
+/* ----- Comunidad de la oposición: la normativa depende de quién convoca (nunca leyes de otra comunidad) ----- */
+async function pintarTerritorio(id) {
+  const caja = $("#territorio");
+  if (!caja) return;
+  let t;
+  try { t = await api(`/api/convocatorias/${encodeURIComponent(id)}/territorio`); } catch { return; }
+  const texto = t.comunidad ? `Normativa de <b>${esc(t.nombre)}</b> y del Estado` : t.estatal ? "Normativa <b>del Estado</b>"
+    : "<b>¿De qué comunidad es?</b> No lo he sabido leer en las bases";
+  caja.className = `territorio ${t.comunidad || t.estatal ? "" : "duda"}`;
+  caja.innerHTML = `${ico("balanza")}<span>${texto}${t.manual ? " <small>(lo pusiste tú)</small>" : ""}</span>
+    ${ayudaIco("<p>Las leyes que se estudian dependen de <b>quién convoca</b>: un ayuntamiento de Andalucía usa las leyes del Estado y las de Andalucía, no las de Canarias ni las de Madrid.</p><p>La app usa esta comunidad para los apuntes, las preguntas, los enlaces al BOE y «Revisar leyes». Si no es la tuya, cámbiala.</p>", "Comunidad")}
+    <select data-territorio aria-label="Comunidad de la oposición">
+      <option value="">${t.manual ? "Leerla de las bases" : "Cambiar…"}</option>
+      <option value="estatal" ${t.manual && t.estatal ? "selected" : ""}>Del Estado (sin comunidad)</option>
+      ${t.opciones.map(([k, v]) => `<option value="${esc(k)}" ${t.manual && t.comunidad === k ? "selected" : ""}>${esc(v)}</option>`).join("")}
+    </select>`;
+  caja.querySelector("[data-territorio]").onchange = async (e) => {
+    try {
+      await api(`/api/convocatorias/${encodeURIComponent(id)}/territorio`, { method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ comunidad: e.target.value }) });
+      await vistaConvocatoria(id);   // los enlaces de las normas dependen de la comunidad
+    } catch (err) { alert(err.message); }
+  };
+}
+
 function tarjetaPrueba(p, i) {
   return `
     <div class="tarjeta prueba" data-prueba="${i}">
@@ -1195,6 +1311,10 @@ function tarjetaPrueba(p, i) {
       ${p.descripcion ? `<div class="regla">${ico("info")}<span>${esc(p.descripcion)}</span></div>` : ""}
       ${p.penalizacion ? `<div class="regla penal">${ico("alerta")}<span>${esc(p.penalizacion)}</span></div>` : ""}
       ${p.puntuacion ? `<div class="regla">${ico("trofeo")}<span>${esc(p.puntuacion)}</span></div>` : ""}
+      ${p.penal_usuario != null || p.nota_minima || p.sin_tiempo ? `<div class="regla tuyo">${ico("check")}<span>Lo has puesto tú: ${[
+        p.penal_usuario != null ? (p.penal_usuario === "0" ? "los fallos no restan" : `cada fallo resta ${p.penal_usuario}`) : "",
+        p.nota_minima ? `se aprueba con un ${String(p.nota_minima).replace(".", ",")} sobre 10` : "",
+        p.sin_tiempo ? "sin límite de tiempo" : ""].filter(Boolean).join(" · ")}</span></div>` : ""}
       ${p.corregida_a_mano ? `<div class="small muted">${ico("check")}Corregido a mano</div>` : ""}
       <div data-editor-prueba="${i}"></div>
     </div>`;
