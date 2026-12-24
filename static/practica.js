@@ -152,7 +152,7 @@ async function vistaPracticar() {
         <div class="empezar">
           <button class="btn btn-primario" id="empezar" ${pedir.length ? "disabled" : ""}>${ico("diana")}Empezar</button>
           ${pedir.length ? `<span class="small ff-falta">${ico("alerta")}Primero dime cómo es tu examen (recuadro naranja de arriba).</span>` : ""}
-          ${nuevos ? `<span class="muted small">${nuevos} tema(s) se preparan por primera vez: la IA consultará la normativa (puede tardar unos minutos más).</span>` : ""}
+          ${nuevos ? `<span class="muted small">${nuevos} tema(s) se preparan por primera vez: la IA escribirá sus apuntes (puede tardar unos minutos más).</span>` : ""}
         </div>
       </section>
 

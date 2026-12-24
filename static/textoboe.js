@@ -23,17 +23,46 @@ function _tbAyuda() {
     donde se quedó el anterior, así que en varios tests se repasa todo.</p>`, "La letra de la ley en tus preguntas");
 }
 
+// Apuntes que la IA escribió de memoria (sin internet): qué no tenía seguro. Eso no se pregunta en los tests.
+function _tbMemoria(m, conLey, hecho) {
+  if (!m || (hecho && !m.dudas.length && !m.antiguos)) return "";
+  const remedio = conLey ? (hecho ? "Compruébalo en el texto de la ley que has añadido." : "Añade aquí debajo el texto de la ley y las preguntas saldrán también de él.")
+    : "Añade el texto oficial con «Buscar material de este tema» o «Mis apuntes y archivos», aquí debajo.";
+  return `<div class="tb-memoria">
+    <div class="tb-mcab">${ico("alerta")}<b>La IA escribió estos apuntes de memoria</b>${ayudaIco(`<p>Tu IA gratuita no puede buscar en
+      internet: escribe lo que sabe. Por eso se le pide que <b>no adivine</b>: lo que no tiene seguro lo marca para comprobarlo.</p>
+      <p>Lo marcado <b>no se pregunta</b> en los tests ni sale en los audios. Lo más seguro es añadir el <b>texto oficial</b> del tema.</p>`, "Apuntes de memoria")}</div>
+    ${m.antiguos ? `<p class="small">Son de antes de que la IA marcara lo que no tiene seguro. Puede haber datos sin confirmar: rehazlos.</p>
+      <button class="btn btn-sec btn-peq" data-tb-rehacer>${ico("atras")}Rehacer los apuntes</button>`
+    : m.dudas.length ? `<details><summary class="small"><b>${m.dudas.length} ${m.dudas.length > 1 ? "cosas" : "cosa"} por comprobar</b> (no se ${m.dudas.length > 1 ? "preguntan" : "pregunta"} en los tests)</summary>
+      <ul class="small">${m.dudas.map((d) => `<li>${esc(d)}</li>`).join("")}</ul></details>` : ""}
+    <p class="small">${remedio}</p></div>`;
+}
+
 async function pintarBoeTema(convId, n, caja) {
   caja.onclick = (ev) => ev.stopPropagation();
   caja.onkeydown = (ev) => ev.stopPropagation();
   const url = `/api/convocatorias/${encodeURIComponent(convId)}/temas/${n}/texto-boe`;
   let e;
   try { e = await api(url); } catch { caja.innerHTML = ""; return; }
+  const activarRehacer = () => {
+    const b = caja.querySelector("[data-tb-rehacer]");
+    if (b) b.onclick = async () => {
+      if (!confirm(`¿Rehacer con la IA los apuntes del tema ${n}?\n\nLo que hayas añadido tú no se toca. Tarda uno o dos minutos.`)) return;
+      b.disabled = true;
+      b.innerHTML = `<span class="spinner peq"></span> Rehaciendo…`;
+      try {
+        await api(`/api/convocatorias/${encodeURIComponent(convId)}/temas/${n}/rehacer-apuntes`, { method: "POST" });
+        e = await api(url);
+        pintar();
+      } catch (err) { b.disabled = false; b.textContent = "Rehacer los apuntes"; alert(err.message); }
+    };
+  };
   const pintar = (aviso = "") => {
     const conBoe = (e.normas || []).filter((x) => x.id && !x.derogada);
-    if (!conBoe.length && !e.anadido) { caja.innerHTML = ""; return; }
-    const h = e.anadido;
-    caja.innerHTML = `
+    const h = e.anadido, memoria = _tbMemoria(e.memoria, conBoe.length > 0, !!h);
+    if (!conBoe.length && !h) { caja.innerHTML = memoria; activarRehacer(); return; }
+    caja.innerHTML = `${memoria}
       <div class="tb-caja${h ? " hecho" : ""}">
         <div class="tb-cab">${ico("balanza")}<b>La letra de la ley en tus preguntas</b>${_tbAyuda()}</div>
         ${h ? _tbInforme(h) : `
@@ -46,6 +75,7 @@ async function pintarBoeTema(convId, n, caja) {
         </div>
         <p class="small tb-aviso" aria-live="polite">${aviso}</p>
       </div>`;
+    activarRehacer();
     caja.querySelectorAll("[data-tb]").forEach((b) => b.onclick = async () => {
       const accion = b.dataset.tb, av = caja.querySelector(".tb-aviso");
       if (accion === "quitar" && !confirm("¿Quitar de los apuntes de este tema el texto de la ley? Lo demás que hayas añadido se queda.")) return;

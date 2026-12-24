@@ -872,7 +872,7 @@ async function vistaConvocatoria(id) {
                 title="${ded ? "Tus bases no citan esta norma: la ha añadido la IA. Compruébala. " : ""}${e.boe ? `Abrir en el BOE: ${esc(e.titulo || n)}` : "Buscar el texto oficial en internet"}">${ded ? `<span class="ded">añadida por la IA</span>` : ""}${esc(n)} <small>${e.boe ? "BOE ↗" : "buscar ↗"}</small></a>`;
             }).join("")}</div>` : ""}
             ${t.normativa.length ? `<div class="pdfs-tema" data-pdfs="${t.numero}"></div>` : ""}
-            ${t.normativa.length ? `<div class="boe-tema" data-boe-tema="${t.numero}"></div>` : ""}
+            <div class="boe-tema" data-boe-tema="${t.numero}"></div>
             <div class="portal-tema" data-portal-tema="${t.numero}"></div>
             <div class="buscar-tema" data-buscar-tema="${t.numero}"></div>
             <div class="mis-archivos" data-mis="${t.numero}" data-sin-boe="${t.normativa.length ? "" : "1"}"></div>

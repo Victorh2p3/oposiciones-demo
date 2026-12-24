@@ -1801,3 +1801,18 @@ details.plegable > summary .res .chip { white-space: normal; }
 .territorio > span:first-of-type { flex: 1 1 180px; min-width: 0; }
 .chip.norma.deducida { flex-wrap: wrap; border-radius: 14px; }
 .chip.norma .ded { flex: none; white-space: nowrap; }
+
+/* Apuntes escritos de memoria por la IA sin internet: qué hay que comprobar (static/textoboe.js) */
+.tb-memoria { margin: 10px 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--warn-soft); border: 1px dashed var(--warn); min-width: 0; }
+.tb-mcab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tb-mcab > svg { width: 18px; height: 18px; color: var(--warn); flex: none; }
+.tb-mcab > b { flex: 1 1 110px; min-width: 0; }
+.tb-memoria p { margin: 6px 0 0; }
+.tb-memoria .btn { margin-top: 8px; }
+.tb-memoria details { margin-top: 6px; }
+.tb-memoria summary { cursor: pointer; }
+.tb-memoria ul { margin: 6px 0 0; padding-left: 20px; overflow-wrap: anywhere; }
+/* Móvil estrecho: las normas largas de «PDF del BOE» saltan de línea en vez de salirse de la tarjeta */
+.pdfs-tema .lista-pdfs { grid-template-columns: minmax(0, 1fr); }
+.pdfs-tema .lista-pdfs li { flex-wrap: wrap; min-width: 0; }
+.pdfs-tema .lista-pdfs .nombre { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
