@@ -1816,3 +1816,25 @@ details.plegable > summary .res .chip { white-space: normal; }
 .pdfs-tema .lista-pdfs { grid-template-columns: minmax(0, 1fr); }
 .pdfs-tema .lista-pdfs li { flex-wrap: wrap; min-width: 0; }
 .pdfs-tema .lista-pdfs .nombre { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+
+/* Exámenes de otros años: cuánto restaba cada fallo en aquel examen; respuestas sin plantilla oficial; quién hizo la pregunta */
+.item-ex { flex-wrap: wrap; }
+.item-ex > div:first-child { flex: 1 1 200px; min-width: 0; }
+.penal-caja { flex: 1 1 100%; min-width: 0; }
+@media (max-width: 640px) { .item-ex > div:first-child, .penal-caja { flex: 0 1 auto; } }
+.penal-ex > span { flex: 1 1 0; min-width: 170px; }
+.penal-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.penal-ex svg.i { width: 15px; height: 15px; flex: none; color: var(--ok); }
+.penal-ex.falta { display: block; padding: 12px; border: 2px solid #e08a1e; border-radius: var(--radius-sm); background: var(--warn-soft); }
+.penal-ex.falta b { display: flex; gap: 6px; align-items: center; }
+.penal-ex.falta svg.i { color: #e08a1e; }
+.penal-ex.falta p { margin: 6px 0 10px; }
+.penal-ex.falta .segmentado button { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.penal-ex.falta .segmentado button.sel { background: #e08a1e; color: #fff; }
+.penal-ex.falta p.penal-error { margin: 10px 0 0; color: var(--danger); font-weight: 600; }
+.chip.chip-orienta { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.respaldo.sin.sin-oficial { border-left-color: #e08a1e; background: var(--warn-soft); color: var(--text); }
+.respaldo.sin.sin-oficial svg.i { color: #e08a1e; }
+.hecha-por { margin-left: auto; color: var(--muted); overflow-wrap: anywhere; }
+.por-que { display: flex; gap: 6px; align-items: flex-start; margin-top: 10px; }
+.por-que svg.i { width: 15px; height: 15px; flex: none; margin-top: 2px; }

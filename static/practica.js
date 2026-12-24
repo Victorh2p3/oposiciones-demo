@@ -133,7 +133,7 @@ async function vistaPracticar() {
           <div class="selector-temas">${c.temas.map((t) => `
             <button class="${estado.temas.has(t.numero) ? "sel" : ""} ${listos.has(t.numero) ? "listo" : ""} ${claseAcierto(t.numero)}" data-tema="${t.numero}"
               title="Tema ${t.numero}: ${esc(t.titulo)}${notaTema[t.numero] != null ? ` · nota ${num(notaTema[t.numero], 1)}` : " · sin practicar"}${listos.has(t.numero) ? " (apuntes listos)" : ""}">${t.numero}</button>`).join("")}</div>
-          <p class="muted small" style="margin-top:8px">${estado.temas.size ? `${estado.temas.size} tema(s) elegidos.` : estado.modo === "supuesto" ? "Sin elegir: la IA escogerá unos temas relacionados." : "Sin elegir: se usarán todos los temas."}
+          <p class="muted small" style="margin-top:8px">${estado.temas.size ? `${estado.temas.size} tema(s) elegidos.` : estado.modo === "supuesto" ? "Sin elegir: un tema de los que menos has practicado y los que tratan de lo mismo (misma ley o mismo bloque)." : "Sin elegir: se usarán todos los temas."}
 </p>
           <p class="leyenda-temas small"><span><i class="ac-bien"></i>nota 7 o más</span><span><i class="ac-medio"></i>entre 5 y 7</span>
             <span><i class="ac-mal"></i>menos de 5</span><span><i class="ac-sin"></i>sin practicar</span><span><i class="ac-apuntes"></i>apuntes listos</span></p>
@@ -148,7 +148,7 @@ async function vistaPracticar() {
         <div><div class="etiqueta">Preguntas ${ayudaIco("<p><b>Repaso + nuevas</b>: primero las de tu banco que fallaste, las que aún no has visto y las que hace más tiempo que no ves; la IA solo redacta las que falten (gasta mucha menos IA).</p><p><b>Solo nuevas</b>: todas redactadas ahora por la IA (gasta más). Se guardan también en tu banco.</p>", "Preguntas")}</div>
           <div class="segmentado"><button data-origen="mixto" class="${estado.origen === "mixto" ? "sel" : ""}">Repaso + nuevas</button><button data-origen="nuevas" class="${estado.origen === "nuevas" ? "sel" : ""}">Solo nuevas</button></div>
           <p class="muted small" style="margin-top:8px">${estado.origen === "mixto" ? "Primero tu banco; la IA solo redacta las que falten." : "Todas nuevas de la IA."}
-            ${banco.total ? `Tienes <b>${banco.total}</b> preguntas guardadas${banco.dominadas ? ` (${banco.dominadas} ya dominadas)` : ""}.` : "Tu banco se llena con cada test."}</p></div>` : ""}
+            ${banco.total ? `Tienes <b>${banco.total}</b> preguntas guardadas${banco.dominadas ? ` (${banco.dominadas} ya dominadas)` : ""}. ${quienLasHizo(banco.por_ia)}` : "Tu banco se llena con cada test."}</p></div>` : ""}
         <div class="empezar">
           <button class="btn btn-primario" id="empezar" ${pedir.length ? "disabled" : ""}>${ico("diana")}Empezar</button>
           ${pedir.length ? `<span class="small ff-falta">${ico("alerta")}Primero dime cómo es tu examen (recuadro naranja de arriba).</span>` : ""}
@@ -162,8 +162,8 @@ async function vistaPracticar() {
         <div class="titulo"><h2>Historial</h2><span class="muted">${res.intentos.length || ""}</span></div>
         ${res.intentos.length ? `<div class="historial">${res.intentos.slice(0, 15).map((i) => `
           <a class="tarjeta intento" href="#/practicar/${esc(i.test)}">
-            <div class="nota-chip ${i.aprobado ? "ok" : "ko"}">${num(i.nota, 1)}</div>
-            <div><b>${MODOS[i.modo]?.nombre || i.modo}</b> · ${i.preguntas} preguntas${DIFICULTADES[i.dificultad] && i.dificultad !== "normal" ? ` · ${DIFICULTADES[i.dificultad].nombre}` : ""}
+            <div class="nota-chip ${i.orientativa ? "pend" : i.aprobado ? "ok" : "ko"}">${num(i.nota, 1)}</div>
+            <div><b>${MODOS[i.modo]?.nombre || i.modo}</b>${i.orientativa ? " · <b>orientativa</b>" : ""} · ${i.preguntas} preguntas${DIFICULTADES[i.dificultad] && i.dificultad !== "normal" ? ` · ${DIFICULTADES[i.dificultad].nombre}` : ""}
               <div class="muted small">${fecha(i.fecha)} · ${i.aciertos} aciertos, ${i.fallos} fallos, ${i.blancos} en blanco</div></div>
             ${ico("flecha")}
           </a>`).join("")}</div>` : `<div class="tarjeta vacio"><b>Aún no has hecho ningún test</b>Tus resultados aparecerán aquí.</div>`}
@@ -344,7 +344,7 @@ function pintarExamen() {
   $("#vista").innerHTML = `
     <div class="progreso-test"><i style="width:${(100 * hechas) / n}%"></i></div>
     ${t.aviso && actual === 0 ? `<div class="aviso info">${ico("info")}<div>${esc(t.aviso)}</div></div>` : ""}
-    ${t.caso ? `<details class="tarjeta caso" ${actual === 0 ? "open" : ""}><summary>${ico("libro")}Caso práctico: ${esc(t.titulo_caso)}</summary><p>${esc(t.caso)}</p></details>` : ""}
+    ${t.caso ? `<details class="tarjeta caso" ${actual === 0 ? "open" : ""}><summary>${ico("libro")}Caso práctico: ${esc(t.titulo_caso)}</summary><p>${esc(t.caso)}</p>${porQueTemas(t)}</details>` : ""}
     <div class="tarjeta pregunta">
       <div class="meta"><b>Pregunta ${actual + 1} de ${n}</b><span class="chip">${p.tema ? `Tema ${p.tema}` : "Fuera del temario"}</span>
         <span class="muted">${hechas} respondidas</span></div>
@@ -418,33 +418,53 @@ async function entregar(porTiempo) {
   }
 }
 
+/* Por qué el caso práctico va de esos temas (app/practica.temas_de_supuesto) */
+const porQueTemas = (t) => t.por_que_temas ? `<p class="muted small por-que">${ico("info")}<span>${esc(t.por_que_temas)}</span></p>` : "";
+
+/* Qué IA hizo cada pregunta (se guarda en el banco desde el 24-12-2026) */
+const IA_CORTO = { gemini: "Gemini", groq: "Groq", claude: "Claude", openrouter: "OpenRouter" };
+const hechaPor = (p) => p.ia ? `${IA_CORTO[p.ia] || esc(p.ia)}${p.modelo ? ` · ${esc(p.modelo.split("/").pop().replace(/:free$/, ""))}` : ""}` : "";
+function quienLasHizo(por) {
+  const filas = Object.entries(por || {}).filter(([, v]) => v.total || v.malas).sort((a, b) => (a[0] === "") - (b[0] === "") || b[1].total - a[1].total);
+  if (!filas.length) return "";
+  return ayudaIco(`<ul>${filas.map(([k, v]) => `<li><b>${k ? IA_CORTO[k] || esc(k) : "Sin apuntar"}</b>: ${v.total}${v.malas
+    ? ` y ${v.malas} que marcaste como mala${v.malas > 1 ? "s" : ""}` : ""}${k ? "" : " (son de antes de guardar este dato)"}</li>`).join("")}</ul>
+    <p>En la corrección de cada test, debajo de la pregunta, ves qué IA la redactó. Los modelos pequeños no se usan para redactar preguntas: se equivocan más.</p>`,
+    "Quién ha hecho tus preguntas", "¿Quién las hizo?");
+}
+
 /* ---------------------------------------------------------------- resultado y revisión */
 function pintarResultado(t, porTiempo = false, filtroInicial = null) {
   limpiarExamen();
   const e = t.entrega, n = t.preguntas.length;
-  const validas = e.validas ?? n, anuladas = n - validas;   // «Esta pregunta está mal»: no cuentan en la nota
-  const anul = (p) => !!p.anulada;
+  // No cuentan en la nota: las anuladas («Esta pregunta está mal») y, en un examen de otro año, las que no tienen
+  // respuesta oficial (sinPl). Si ninguna la tiene (e.orientativa), cuentan todas pero la nota es solo orientativa.
+  const validas = e.validas ?? n, sinPl = e.sin_plantilla || 0, anuladas = n - validas - sinPl;
+  const anul = (p) => !!p.anulada, fuera = (p) => anul(p) || (p.oficial === false && !e.orientativa);
+  const plural = (k) => k > 1 ? "n" : "";
   const penal = t.penal_num ? `${t.penal_num}/${t.penal_den}` : "0";
   cabecera(`<a href="#/practicar">Practicar</a>${ico("flecha")}<b>Resultado</b>`,
     `<a class="btn btn-primario" href="#/practicar">Nuevo test</a>`);
-  const color = e.aprobado ? "var(--ok)" : "var(--danger)";
+  const color = e.orientativa ? "var(--warn)" : e.aprobado ? "var(--ok)" : "var(--danger)";
   $("#vista").innerHTML = `
+    ${e.orientativa ? `<div class="aviso aviso-ambar">${ico("alerta")}<div><b>Nota orientativa.</b> Este examen se subió sin plantilla oficial: las respuestas las propuso la IA y alguna puede estar mal. No cuenta para saber si estás preparado. Si encuentras la plantilla, vuelve a subir el examen con ella.</div></div>` : ""}
     ${porTiempo ? `<div class="aviso info">${ico("reloj")}<div>Se acabó el tiempo: el test se ha entregado automáticamente.</div></div>` : ""}
     ${t.examen ? `<a class="aviso info" href="#/examen/${esc(t.examen.id)}">${ico("trofeo")}<div>Parte ${t.examen.parte} de ${t.examen.de} de un examen completo · <b>ver el resultado final</b></div></a>` : ""}
     <section class="tarjeta resultado seccion" style="margin-top:8px">
       <div class="nota-anillo" style="--p:${e.nota * 10};--c:${color}"><div><b>${num(e.nota, 2)}</b><span>sobre 10</span></div></div>
       <div>
-        <span class="chip ${e.aprobado ? "verde" : ""}" style="${e.aprobado ? "" : "background:var(--danger-soft);color:var(--danger);border-color:transparent"}">
-          ${e.aprobado ? "Aprobado" : "No aprobado"} · mínimo ${num(e.nota_minima ?? 5, 2)}</span>
+        ${e.orientativa ? `<span class="chip chip-orienta">Nota orientativa</span>` : `<span class="chip ${e.aprobado ? "verde" : ""}" style="${e.aprobado ? "" : "background:var(--danger-soft);color:var(--danger);border-color:transparent"}">
+          ${e.aprobado ? "Aprobado" : "No aprobado"} · mínimo ${num(e.nota_minima ?? 5, 2)}</span>`}
         <h1 style="margin-top:10px">${MODOS[t.modo]?.nombre || "Test"}</h1>
-        <p class="animo-nota">${mensajeNota(e.nota, e.nota_minima ?? 5)}</p>
-        <div class="muted small">${n} preguntas${anuladas ? ` · <b>${anuladas} anulada${anuladas > 1 ? "s" : ""}</b> (no cuenta${anuladas > 1 ? "n" : ""})` : ""} · ${mmss(e.segundos)} min empleados · ${fecha(e.fecha)}</div>
+        ${e.orientativa ? "" : `<p class="animo-nota">${mensajeNota(e.nota, e.nota_minima ?? 5)}</p>`}
+        <div class="muted small">${n} preguntas${anuladas ? ` · <b>${anuladas} anulada${anuladas > 1 ? "s" : ""}</b> (no cuenta${plural(anuladas)})` : ""}${sinPl ? ` · <b>${sinPl} sin respuesta oficial</b> (no cuenta${plural(sinPl)})` : ""} · ${mmss(e.segundos)} min empleados · ${fecha(e.fecha)}</div>
         <div class="cifras">
           <div class="ok"><b>${e.aciertos}</b><span>aciertos</span></div>
           <div class="ko"><b>${e.fallos}</b><span>fallos</span></div>
           <div><b>${e.blancos}</b><span>en blanco</span></div>
         </div>
-        <p class="formula">Cálculo: ${e.aciertos} − ${e.fallos} × ${penal} = <b>${num(e.neto, 2)}</b> netas → ${num(e.neto, 2)} ÷ ${validas} × 10 = <b>${num(e.nota, 2)}</b></p>
+        <p class="formula">Cálculo: ${e.aciertos} − ${e.fallos} × ${penal} = <b>${num(e.neto, 2)}</b> netas → ${num(e.neto, 2)} ÷ ${validas} × 10 = <b>${num(e.nota, 2)}</b>${t.penal_de ? `<br><span class="muted small">${t.penal_de === "bases"
+          ? "Con lo que resta cada fallo en tus bases: el de aquel examen no se sabe." : "Con lo que restaba cada fallo en aquel examen."}</span>` : ""}</p>
       </div>
     </section>
 
@@ -459,12 +479,13 @@ function pintarResultado(t, porTiempo = false, filtroInicial = null) {
     </section>
 
     ${t.origen && t.origen.banco ? `<p class="muted small seccion">${t.origen.banco} de ${t.preguntas.length} preguntas salieron de tu banco${t.origen.nuevas ? `; ${t.origen.nuevas} nuevas de la IA` : " (sin gastar IA)"}.</p>` : ""}
-    ${t.caso ? `<details class="tarjeta caso seccion"><summary>${ico("libro")}Caso práctico: ${esc(t.titulo_caso)}</summary><p>${esc(t.caso)}</p></details>` : ""}
+    ${t.caso ? `<details class="tarjeta caso seccion"><summary>${ico("libro")}Caso práctico: ${esc(t.titulo_caso)}</summary><p>${esc(t.caso)}</p>${porQueTemas(t)}</details>` : ""}
 
     <section class="seccion" data-abierto>
       <div class="titulo"><h2>Revisión</h2></div>
       <div class="pestanas" id="filtros">
         ${[["todas", `Todas (${n})`], ["fallos", `Falladas (${e.fallos})`], ["blancos", `En blanco (${e.blancos})`], ["aciertos", `Acertadas (${e.aciertos})`],
+          ...(sinPl ? [["sinpl", `Sin respuesta oficial (${sinPl})`]] : []),
           ...(anuladas ? [["anuladas", `Anuladas (${anuladas})`]] : [])]
           .map(([k, l]) => `<button data-f="${k}" class="${k === (filtroInicial || (e.fallos ? "fallos" : "todas")) ? "sel" : ""}">${l}</button>`).join("")}
       </div>
@@ -500,14 +521,15 @@ function pintarResultado(t, porTiempo = false, filtroInicial = null) {
       }));
     });
     const items = t.preguntas.map((p, i) => ({ p, i, r: e.respuestas[i] })).filter(({ p, r }) => f === "todas"
-      || (f === "anuladas" ? anul(p) : !anul(p) && ((f === "fallos" && r !== null && r !== p.correcta) || (f === "blancos" && r === null) || (f === "aciertos" && r === p.correcta))));
+      || (f === "anuladas" ? anul(p) : f === "sinpl" ? fuera(p) && !anul(p) : !fuera(p) && ((f === "fallos" && r !== null && r !== p.correcta) || (f === "blancos" && r === null) || (f === "aciertos" && r === p.correcta))));
     $("#revision").innerHTML = items.length ? items.map(({ p, i, r }) => `
       <div class="tarjeta pregunta${anul(p) ? " anulada" : ""}">
         <div class="meta"><b>Pregunta ${i + 1}</b><span class="chip">${p.tema ? `Tema ${p.tema}` : "Fuera del temario"}</span>
-          ${anul(p) ? `<span class="chip chip-anulada">${ico("cerrar")}Anulada</span>` : r === null ? `<span class="chip">En blanco</span>` : r === p.correcta ? `<span class="chip verde">Acierto</span>` : `<span class="chip" style="background:var(--danger-soft);color:var(--danger);border-color:transparent">Fallo</span>`}</div>
+          ${anul(p) ? `<span class="chip chip-anulada">${ico("cerrar")}Anulada</span>` : fuera(p) ? `<span class="chip chip-orienta">No cuenta</span>` : r === null ? `<span class="chip">En blanco</span>` : r === p.correcta ? `<span class="chip verde">Acierto</span>` : `<span class="chip" style="background:var(--danger-soft);color:var(--danger);border-color:transparent">Fallo</span>`}</div>
         <div class="enun">${esc(p.enunciado)}</div>
         ${p.opciones.map((o, j) => `<button class="opcion ${j === p.correcta ? "correcta" : j === r ? "erronea" : ""}" disabled>
           <span class="letra">${"ABCDEFGH"[j]}</span><span>${esc(o)}${j === r ? ' <small class="muted">(tu respuesta)</small>' : ""}</span></button>`).join("")}
+        ${p.oficial === false ? `<div class="respaldo sin small sin-oficial">${ico("alerta")}<span><b>Respuesta propuesta por la IA${p.ia ? ` (${IA_CORTO[p.ia] || esc(p.ia)})` : ""}</b>, no oficial: puede estar mal. Compruébala en la norma.</span></div>` : ""}
         ${respaldo(p)}
         <div class="explicacion">${esc(p.explicacion)}
           ${p.referencia ? `<div class="ref">${ico("archivo")}<span>${esc(p.referencia)}</span>${botonLey(refs[i], i)}</div>` : ""}</div>
@@ -518,7 +540,8 @@ function pintarResultado(t, porTiempo = false, filtroInicial = null) {
                <button type="button" class="btn btn-fantasma btn-peq" data-mal="${i}" data-quitar="0">Volver a contarla</button>`
             : `<button type="button" class="btn btn-mal btn-peq" data-mal="${i}" data-quitar="1">${ico("alerta")}Esta pregunta está mal</button>
                ${ayudaIco("<p>Si la pregunta tiene dos opciones iguales, ninguna correcta, más de una correcta o no tiene sentido, márcala. Pasa como en el examen cuando el tribunal anula una pregunta:</p><ul><li><b>No cuenta en la nota</b>: se recalcula sobre las que quedan.</li><li><b>Sale de tu banco</b> de preguntas y no te volverá a salir.</li></ul><p>Si te equivocas, pulsa «Volver a contarla».</p>", "Esta pregunta está mal")}`}
-          <span class="mal-aviso small" aria-live="polite"></span></div>
+          <span class="mal-aviso small" aria-live="polite"></span>
+          ${t.modo !== "real" && hechaPor(p) ? `<span class="hecha-por small">Redactada por ${hechaPor(p)}</span>` : ""}</div>
       </div>`).join("") : `<div class="tarjeta vacio"><b>Nada que mostrar</b>No hay preguntas en este grupo.</div>`;
   };
   document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => {
