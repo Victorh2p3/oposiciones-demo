@@ -1,5 +1,5 @@
 CONDICIONES DE USO Y LICENCIA DE SIMULAOPO
-Versión 3.4 · 10 de diciembre de 2026
+Versión 3.5 · 25 de diciembre de 2026
 
 IMPORTANTE: SIMULAOPO DEPENDE DE LA IA QUE TÚ TENGAS O ACTIVES (GRATUITA O DE PAGO)
 SimulaOpo no trae inteligencia artificial propia. Analizar las bases, sacar el temario, redactar los apuntes, preparar los tests, pasar a la app los exámenes de otros años y hacer los audios lo hace una IA de otra empresa (Google Gemini, Groq, OpenRouter o Anthropic Claude), gratuita o de pago, que tú tienes que tener o activar con tu propia clave.
@@ -72,11 +72,13 @@ Al autor solo le llegan, para gestionar tu acceso:
 • la versión de la app, la fecha del último uso y cuántas oposiciones tienes y cuántos tests has hecho (solo esas cifras, nunca cuáles);
 • qué IA tienes puesta (Gemini, Groq, OpenRouter o Claude) y si funciona, con el día en que contestó bien por última vez (nunca tu clave ni lo que le pides), para poder ayudarte si la app no te va;
 • los mensajes que tú le escribas y, de los que él te escriba dentro de la app, si ya los has visto (pulsando «Entendido»);
-• solo si tú lo decides al terminar una oposición («Enviar al autor»): si aprobaste, tu valoración de la app del 0 al 10 y tu comentario. Nunca qué oposición era ni tus notas.
+• solo si tú lo decides al terminar una oposición («Enviar al autor»): si aprobaste, tu valoración de la app del 0 al 10 y tu comentario. Nunca qué oposición era ni tus notas;
+• la dirección de internet (IP) desde la que se conecta tu aparato, como en cualquier conexión: se apunta un máximo de dos días, solo para frenar abusos.
 Responsable: el autor (contacto del punto 1). Finalidad: gestionar tu licencia, atender tus mensajes, hacerte llegar los suyos, ayudarte si la IA no te funciona y, con tu valoración, saber si la app ayuda a aprobar y mejorarla. Base: la ejecución de esta licencia que tú pides. Se guardan mientras tengas la app activada y, después, el tiempo que exija la ley.
 Se almacenan en Cloudflare, el proveedor del autor, que puede tratarlos fuera del Espacio Económico Europeo con las garantías que exige la ley. No se usan para publicidad ni se ceden a nadie, salvo obligación legal.
 Puedes ver, corregir o borrar tus datos, limitar u oponerte a su uso y llevártelos. Para borrar tu registro: Ajustes › Tu registro › «Borrar mis datos», o pídelo al contacto del punto 1. Si no te atienden bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).
 La app no tiene publicidad ni rastreadores.
+La política de privacidad completa, con los plazos y cómo pedir el borrado sin tener la app, está en https://victorh2p3.github.io/oposiciones-demo/privacidad.html
 
 10. Inteligencia artificial: servicios de otras empresas
 La app no tiene inteligencia artificial propia. Para generar apuntes, preguntas, guiones y audios usa servicios de IA de otras empresas (por ejemplo, Google Gemini, Groq, OpenRouter o Anthropic Claude), con la clave que tú creas en esa empresa y guardas en la app. Tú eliges la modalidad: gratuita o de pago (la que tú contrates con ellas). Lo mismo vale para Gemini Notebook (antes NotebookLM) cuando lo usas tú con tu cuenta de Google.

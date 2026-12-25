@@ -281,6 +281,7 @@ async function pintarPendientes(convId, sel, compacto = false) {
 /* ----- Navegación ----- */
 // Menú lateral por grupos (titulito al cambiar de grupo). La barra de abajo (móvil) usa TABBAR, con su propio orden.
 const MANUAL_WEB = "https://victorh2p3.github.io/oposiciones-demo/manual.html";
+const PRIVACIDAD_WEB = "https://victorh2p3.github.io/oposiciones-demo/privacidad.html";   // la misma que se da a Google Play
 const SECCIONES = [
   // Solo se ve (destellando) si hay versión nueva: la clase html.hay-act la pone comprobarActualizacion
   { id: "actualizar", ruta: "#/actualizar", nombre: "Actualizar la app", icono: "rayo", clase: "nav-act" },
@@ -1914,7 +1915,8 @@ async function pintarRegistro() {
       <p class="small">Solo tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests
         tienes (solo las cifras), qué IA tienes puesta y si funciona (nunca tu clave), un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es), si has visto los mensajes que te escriba en la app
         y, solo si tú pulsas «Enviar al autor» al terminar una oposición, si aprobaste y tu valoración del 0 al 10 con tu comentario.
-        Qué oposiciones, tus tests, notas, tiempo de estudio y tus claves de la IA no salen de ${AQUI}.</p></details>
+        Qué oposiciones, tus tests, notas, tiempo de estudio y tus claves de la IA no salen de ${AQUI}.</p>
+      <p class="small"><a href="${PRIVACIDAD_WEB}" target="_blank" rel="noopener"><b>Política de privacidad completa ↗</b></a></p></details>
     <details class="guia-ia"><summary>Borrar mis datos</summary>
       <p class="small">Se borran tu nombre y tu correo del servidor del autor y la app deja de funcionar en ${AQUI} hasta que vuelvas a pedir acceso.</p>
       <div class="empezar">
