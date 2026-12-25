@@ -56,6 +56,7 @@ const ICONOS = {
   ayuda: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.9-.9 1.6v.6m0 3h.01",
   carta: "M4 6h16v12H4zm0 1 8 6 8-6",
   menu: "M4 6h16M4 12h16M4 18h16",
+  lapiz: "M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3",
   balanza: "M12 3v18M7 21h10M4 7h16M4 7l-2.5 6.5a2.5 2.5 0 0 0 5 0zm16 0-2.5 6.5a2.5 2.5 0 0 0 5 0z",
   chat: "M4 5h16v11H9l-5 4zM8 9h8m-8 3h5",
   campana: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
@@ -398,6 +399,7 @@ function cabecera(migas, acciones = "") {
 async function enrutar() {
   const h = location.hash || "#/";
   window.scrollTo(0, 0);
+  limpiarDesarrollo();   // guarda lo que se estaba escribiendo (desarrollo.js)
   limpiarExamen();  // detiene relojes y atajos de un test anterior (practica.js)
   estadoIA();       // el aviso de «IA sin servicio» se actualiza al cambiar de pantalla
   pintarOpMenu();   // la oposición elegida, arriba del menú
@@ -410,6 +412,7 @@ async function enrutar() {
       return await vistaInicio("temario");
     }
     if (h.startsWith("#/practicar/")) return await vistaTest(decodeURIComponent(h.slice(12)));
+    if (h.startsWith("#/desarrollo/")) { const [conv, d] = h.slice(13).split("/").map(decodeURIComponent); return await vistaDesarrollo(conv, d); }
     if (h.startsWith("#/examen/")) return await vistaExamen(decodeURIComponent(h.slice(9)));
     if (h === "#/practicar") return await vistaPracticar();
     if (h === "#/progreso") return await vistaProgreso();

@@ -8,6 +8,7 @@ const MODOS = {
   simulacro: { nombre: "Simulacro de examen", icono: "reloj" },
   supuesto: { nombre: "Supuesto práctico", icono: "libro" },
   completo: { nombre: "Examen completo", icono: "trofeo" },
+  desarrollo: { nombre: "Desarrollo", icono: "lapiz" },   // escribir la respuesta (desarrollo.js)
   real: { nombre: "Examen real", icono: "archivo" },   // exámenes de otros años (se lanzan desde la ficha)
 };
 const DIFICULTADES = {
@@ -71,11 +72,13 @@ async function vistaPracticar() {
       simulacro: `${fT.num_preguntas || "¿?"} preguntas de todo el temario${minutos(fT) ? ` · ${minutos(fT)}` : ""}, como el día del examen.`,
       supuesto: `Un caso práctico con ${fS.num_preguntas || "¿?"} preguntas${minutos(fS) ? ` · ${minutos(fS)}` : ""}.`,
       completo: `Todas las partes seguidas, como el día real: ${[fT, ...(fmt?.supuesto ? [fS] : [])].map((r) => `${r.num_preguntas || "¿?"} preg. · ${minutos(r) || "¿? min"}`).join(" + ")}. Nota final y si apruebas cada parte.`,
+      desarrollo: "Escribe la respuesta y la IA te la corrige punto por punto con tus apuntes.",
     };
     const modos = Object.entries(MODOS).filter(([k]) => k !== "real" && (k !== "completo" || pSup));
     if (estado.modo === "completo" && !pSup) estado.modo = "simulacro";
     // Lo que tus bases no dicen y hace falta para este modo: se pregunta aquí (nunca se supone)
-    const pedir = (estado.modo === "completo" ? [[fT, "simulacro"], ...(fmt?.supuesto ? [[fS, "supuesto"]] : [])]
+    const escribir = estado.modo === "desarrollo";
+    const pedir = escribir ? [] : (estado.modo === "completo" ? [[fT, "simulacro"], ...(fmt?.supuesto ? [[fS, "supuesto"]] : [])]
       : [[estado.modo === "supuesto" ? fS : fT, estado.modo]])
       .map(([r, m]) => ({ r, campos: faltanModo(r, m) })).filter((x) => x.campos.length);
     const formatoTxt = [`<b>${fT.faltan.includes("opciones") ? "¿?" : fT.opciones} opciones por pregunta</b>`,
@@ -123,6 +126,7 @@ async function vistaPracticar() {
         <div class="ff-pie"><button class="btn btn-primario" id="guardarFormato" disabled>${ico("check")}Guardar y seguir</button><span class="small" id="estadoFormato"></span></div>
       </section>` : ""}
 
+      ${escribir ? `<section class="seccion tarjeta opciones-test ds-opciones" id="dsOpciones"></section>` : `
       <section class="seccion tarjeta opciones-test">
         ${!["simulacro", "completo"].includes(estado.modo) ? `
         <div>
@@ -154,7 +158,7 @@ async function vistaPracticar() {
           ${pedir.length ? `<span class="small ff-falta">${ico("alerta")}Primero dime cómo es tu examen (recuadro naranja de arriba).</span>` : ""}
           ${nuevos ? `<span class="muted small">${nuevos} tema(s) se preparan por primera vez: la IA escribirá sus apuntes (puede tardar unos minutos más).</span>` : ""}
         </div>
-      </section>
+      </section>`}
 
       <section class="seccion" id="pendientes" data-abierto></section>
 
@@ -207,8 +211,10 @@ async function vistaPracticar() {
         } catch (e) { btn.disabled = false; $("#estadoFormato").textContent = e.message; }
       };
     }
+    if (escribir) { opcionesDesarrollo($("#dsOpciones"), convId, c, claseAcierto); return; }
     $("#empezar").onclick = async () => {
       $("#empezar").disabled = true;
+      try { window.OpoAudio?.avisarTest?.(); } catch { /* APK antiguo */ }   // Android: permiso para avisar cuando esté listo
       try {
         if (estado.modo === "completo") {
           const ex = await api("/api/examen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ convocatoria: convId, dificultad: estado.dificultad }) });
@@ -261,7 +267,9 @@ function pintarPreparando(id, est) {
       <h2>Preparando tu test</h2>
       <p id="fase">${esc(est.fase)}</p>
       <div class="barra ${est.total ? "determinada" : ""}"><i style="${est.total ? `width:${Math.max(pct, 4)}%` : ""}"></i></div>
-      <p class="small">Puedes dejar esta pantalla abierta; el test se abrirá solo cuando esté listo.</p>
+      <p class="small">${typeof window.OpoAudio?.avisarTest === "function"
+    ? "Puedes salir de la app o apagar la pantalla: sigue sola y te avisa cuando el test esté listo."
+    : "Puedes dejar esta pantalla abierta; el test se abrirá solo cuando esté listo."}</p>
     </div>`;
   examen = { sondeo: setTimeout(async () => {
     if (!location.hash.endsWith(id)) return;

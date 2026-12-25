@@ -354,7 +354,7 @@ async function abrirVisorPdf(convId, boe, titulo, alCerrar) {
 /* ===== Mis apuntes y archivos de un tema: tus PDF, Word, texto o lo que pegues (app/notebook.py, «mis-apuntes»).
    Para temas sin un BOE claro. Los PDF se leen aquí mismo con pdf.js (no salen del aparato) y se guarda su texto;
    los tests sacan preguntas también de aquí. */
-async function textoDePdf(archivo, avance) {
+async function textoDePdf(archivo, avance, entrePaginas = "\n\n") {
   const pdfjs = await cargarPdfjs();
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()) }).promise;
   const paginas = [];
@@ -370,7 +370,7 @@ async function textoDePdf(archivo, avance) {
     paginas.push((texto + linea).replace(/[ \t]+\n/g, "\n").trim());
     avance?.(i, doc.numPages);
   }
-  return paginas.join("\n\n");
+  return paginas.join(entrePaginas);
 }
 async function pintarMisArchivos(convId, n, caja) {
   caja.onclick = (e) => e.stopPropagation();   // que pulsar aquí no cierre el tema
