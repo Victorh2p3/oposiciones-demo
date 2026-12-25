@@ -67,9 +67,11 @@ async function vistaPracticar() {
     const fT = fmt?.test || { faltan: [], opciones: pTest.opciones_por_pregunta || 4, penal_num: 0, nota_minima: 5 };
     const fS = fmt?.supuesto || fT;
     const minutos = (r) => (r.sin_tiempo ? "sin límite de tiempo" : r.duracion_min ? `${r.duracion_min} min` : "");
+    const datosFmt = (r) => ({ total: r.num_preguntas, reserva_duda: r.reserva_duda });
+    const deReserva = (r) => (r.num_reserva ? ` (sin las ${r.num_reserva} de reserva)` : "");
     const desc = {
       temas: "Elige temas y número de preguntas. Ideal para estudiar.",
-      simulacro: `${fT.num_preguntas || "¿?"} preguntas de todo el temario${minutos(fT) ? ` · ${minutos(fT)}` : ""}, como el día del examen.`,
+      simulacro: `${fT.num_preguntas || "¿?"} preguntas de todo el temario${deReserva(fT)}${minutos(fT) ? ` · ${minutos(fT)}` : ""}, como el día del examen.`,
       supuesto: `Un caso práctico con ${fS.num_preguntas || "¿?"} preguntas${minutos(fS) ? ` · ${minutos(fS)}` : ""}.`,
       completo: `Todas las partes seguidas, como el día real: ${[fT, ...(fmt?.supuesto ? [fS] : [])].map((r) => `${r.num_preguntas || "¿?"} preg. · ${minutos(r) || "¿? min"}`).join(" + ")}. Nota final y si apruebas cada parte.`,
       desarrollo: "Escribe la respuesta y la IA te la corrige punto por punto con tus apuntes.",
@@ -118,9 +120,9 @@ async function vistaPracticar() {
 
       ${pedir.length ? `<section class="seccion tarjeta formato-falta" id="formatoFalta">
         <div class="ff-cab">${ico("alerta")}<div><h2>Antes de practicar: ¿cómo es tu examen?</h2>
-          <p>Tus bases no dicen estos datos y no quiero inventármelos. Dímelos y los tests saldrán como tu examen.</p></div></div>
+          <p>Tus bases no dejan claros estos datos y no quiero inventármelos. Dímelos y los tests saldrán como tu examen.</p></div></div>
         ${pedir.map((x, k) => `<div class="ff-prueba" data-ff="${k}">${pedir.length > 1 ? `<h3>${esc(x.r.nombre)}</h3>` : ""}
-          ${formularioFormato(x.campos, {}, { penalizacion: x.r.penal_texto, nota_minima: x.r.puntuacion })}</div>`).join("")}
+          ${formularioFormato(x.campos, datosFmt(x.r), { penalizacion: x.r.penal_texto, nota_minima: x.r.puntuacion, reserva: x.r.descripcion })}</div>`).join("")}
         <p class="muted small">¿No lo sabes? Míralo en exámenes de otros años o pregunta en tu academia. Mientras, elige lo que te parezca:
           lo puedes cambiar cuando quieras en la ficha › Cómo es el examen › Corregir.</p>
         <div class="ff-pie"><button class="btn btn-primario" id="guardarFormato" disabled>${ico("check")}Guardar y seguir</button><span class="small" id="estadoFormato"></span></div>
@@ -201,7 +203,7 @@ async function vistaPracticar() {
     $("#sinPracticar") && ($("#sinPracticar").onclick = () => { estado.temas = new Set(sinPracticar); guardar(); pintar(); });
     if (pedir.length) {
       const btn = $("#guardarFormato");
-      const forms = pedir.map((x, k) => activarFormato($(`[data-ff="${k}"]`), x.campos, {}, () => (btn.disabled = !forms.every((f) => f.listo()))));
+      const forms = pedir.map((x, k) => activarFormato($(`[data-ff="${k}"]`), x.campos, datosFmt(x.r), () => (btn.disabled = !forms.every((f) => f.listo()))));
       btn.onclick = async () => {
         btn.disabled = true;
         try {

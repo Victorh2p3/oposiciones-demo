@@ -1063,10 +1063,10 @@ async function vistaConvocatoria(id) {
     if (caja.innerHTML) { caja.innerHTML = ""; return; }
     const p = c.pruebas[i];
     const actual = { opciones: p.opciones_por_pregunta || "", penalizacion: p.penal_usuario ?? "", nota_minima: p.nota_minima || "",
-      num_preguntas: p.num_preguntas || "", duracion: p.sin_tiempo ? "sin" : p.duracion_minutos || "" };
+      num_preguntas: p.num_preguntas || "", total: p.num_preguntas || 0, reserva_duda: p.reserva_duda || 0, duracion: p.sin_tiempo ? "sin" : p.duracion_minutos || "" };
     caja.innerHTML = `<div class="editor-prueba">
       <p class="small">Pon lo que dicen <b>tus bases</b>. Los tests nuevos saldrán así (los ya hechos no cambian). Lo que dejes sin tocar se queda como está.</p>
-      ${formularioFormato(TODO_FORMATO, actual)}
+      ${formularioFormato(TODO_FORMATO, actual, { reserva: p.descripcion })}
       <div class="ep-botones"><button type="button" class="btn btn-primario" data-guardar-prueba>${ico("check")}Guardar</button>
         <button type="button" class="btn btn-fantasma" data-cancelar-prueba>Cancelar</button><span class="small" data-estado-prueba></span></div></div>`;
     const f = activarFormato(caja, TODO_FORMATO, actual);
@@ -1186,7 +1186,7 @@ function anilloTema(e) {
 /* ----- Formato del examen que las bases no dicen: se le pregunta al opositor (nunca se supone) -----
    Lo usan Practicar (recuadro naranja antes del primer test) y la ficha › Cómo es el examen › «Corregir». */
 const NECESITA_MODO = { temas: ["opciones", "penalizacion", "nota_minima"] };   // los demás modos: todo
-const TODO_FORMATO = ["opciones", "penalizacion", "nota_minima", "num_preguntas", "duracion"];
+const TODO_FORMATO = ["opciones", "penalizacion", "nota_minima", "num_preguntas", "reserva", "duracion"];
 const faltanModo = (regla, modo) => (regla?.faltan || []).filter((k) => (NECESITA_MODO[modo] || TODO_FORMATO).includes(k));
 const PENALES_TXT = [["0", "No resta"], ["1/2", "−1/2"], ["1/3", "−1/3"], ["1/4", "−1/4"], ["1/5", "−1/5"]];
 const textoPenal = (num, den) => (num ? `cada fallo resta ${num}/${den}` : "los fallos no restan");
@@ -1209,12 +1209,16 @@ function formularioFormato(campos, actual = {}, citas = {}) {
       <span class="muted small">Si tus bases puntúan sobre 20 y piden 10, es un 5; sobre 30 y piden 15, también un 5.</span>`,
     num_preguntas: `<b>¿Cuántas preguntas tiene el examen?</b>
       <input type="number" inputmode="numeric" min="1" max="500" data-fnum="num_preguntas" value="${actual.num_preguntas || ""}">
-      <span class="muted small">Con las de reserva, si las hay.</span>`,
+      <span class="muted small">Solo las que puntúan, sin las de reserva.</span>`,
+    reserva: actual.reserva_duda ? `<b>¿Las ${actual.total} preguntas incluyen las ${actual.reserva_duda} de reserva?</b>
+      ${citas.reserva ? `<div class="fmt-cita small">Tus bases dicen: «${esc(citas.reserva.length > 260 ? citas.reserva.slice(0, 260) + "…" : citas.reserva)}»</div>` : ""}
+      ${seg("reserva", [["si", `Sí: puntúan ${actual.total - actual.reserva_duda}`], ["no", `No: puntúan ${actual.total}`]])}
+      <span class="muted small">Las de reserva solo cuentan si el tribunal anula alguna: los simulacros salen sin ellas.</span>` : "",
     duracion: `<b>¿Cuántos minutos dura?</b>
       <div class="fmt-linea"><input type="number" inputmode="numeric" min="1" max="600" data-fnum="duracion" value="${dur}">
         <button type="button" class="btn btn-fantasma ${actual.duracion === "sin" ? "sel" : ""}" data-sin-tiempo>Sin límite de tiempo</button></div>`,
   };
-  return `<div class="fmt-campos">${campos.map((k) => `<div class="fmt-fila" data-fila="${k}">${html[k]}</div>`).join("")}</div>`;
+  return `<div class="fmt-campos">${campos.filter((k) => html[k]).map((k) => `<div class="fmt-fila" data-fila="${k}">${html[k]}</div>`).join("")}</div>`;
 }
 
 // Devuelve { listo(), cambios() }: cambios en el formato del PUT /pruebas/{i}; alCambiar() en cada toque
@@ -1248,19 +1252,23 @@ function activarFormato(caja, campos, actual = {}, alCambiar = () => {}) {
   const vale = (k) => {
     const x = v[k];
     if (x == null || x === "") return false;
-    if (k === "penalizacion") return true;
+    if (k === "penalizacion" || k === "reserva") return true;
     if (k === "duracion" && x === "sin") return true;
     const n = numero(x);
     return k === "nota_minima" ? n > 0 && n <= 10 : Number.isInteger(n) && n >= (k === "opciones" ? 2 : 1);
   };
   return {
-    listo: () => campos.every(vale),
+    listo: () => campos.every((k) => vale(k) || (k === "reserva" && !actual.reserva_duda)),
     cambios: () => {
       const c = {};
       if (vale("opciones")) c.opciones_por_pregunta = numero(v.opciones);
       if (vale("penalizacion")) c.penal = v.penalizacion;
       if (vale("nota_minima")) c.nota_minima = numero(v.nota_minima);
       if (vale("num_preguntas")) c.num_preguntas = numero(v.num_preguntas);
+      if (vale("reserva")) {   // cuántas puntúan de verdad
+        c.num_reserva = actual.reserva_duda;
+        if (v.reserva === "si" && (c.num_preguntas ?? actual.total) === actual.total) c.num_preguntas = actual.total - actual.reserva_duda;
+      }
       if (vale("duracion")) v.duracion === "sin" ? (c.sin_tiempo = true) : (c.duracion_minutos = numero(v.duracion));
       return c;
     },
@@ -1307,7 +1315,7 @@ function tarjetaPrueba(p, i) {
         <button type="button" class="btn-corregir" data-corregir-prueba="${i}" title="Si no coincide con tus bases, corrígelo">${ico("ajustes")}Corregir</button>
       </div>
       <div class="metricas">
-        <div><b>${p.num_preguntas || "—"}</b><span>preguntas</span></div>
+        <div><b>${p.num_preguntas || "—"}</b><span>preguntas</span>${p.num_reserva ? `<small class="muted">+ ${p.num_reserva} de reserva</small>` : ""}</div>
         <div><b>${p.opciones_por_pregunta || "—"}</b><span>opciones</span></div>
         <div><b>${p.duracion_minutos ? p.duracion_minutos + "′" : "—"}</b><span>minutos</span></div>
       </div>
@@ -1319,6 +1327,7 @@ function tarjetaPrueba(p, i) {
         p.nota_minima ? `se aprueba con un ${String(p.nota_minima).replace(".", ",")} sobre 10` : "",
         p.sin_tiempo ? "sin límite de tiempo" : ""].filter(Boolean).join(" · ")}</span></div>` : ""}
       ${p.corregida_a_mano ? `<div class="small muted">${ico("check")}Corregido a mano</div>` : ""}
+      ${p.reserva_duda ? `<div class="regla penal">${ico("alerta")}<span>No está claro si las ${p.num_preguntas} preguntas incluyen las ${p.reserva_duda} de reserva, que no puntúan. Pulsa <b>Corregir</b> y dímelo.</span></div>` : ""}
       <div data-editor-prueba="${i}"></div>
     </div>`;
 }
@@ -1968,6 +1977,20 @@ window.addEventListener("hashchange", enrutar);
 const ES_CAMPO = "textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range])";
 document.addEventListener("focusin", (e) => e.target.matches?.(ES_CAMPO) && document.body.classList.add("escribiendo"));
 document.addEventListener("focusout", () => document.body.classList.remove("escribiendo"));
+/* El teclado se puede cerrar con «Atrás» sin salir del campo (no hay focusout): se nota en que la pantalla recupera su alto */
+if (window.visualViewport) {
+  const vv = window.visualViewport, altoVista = () => vv.height * vv.scale;
+  let ancho = innerWidth, entero = altoVista(), teclado = false;
+  vv.addEventListener("resize", () => {
+    const h = altoVista();
+    if (innerWidth !== ancho) { ancho = innerWidth; entero = h; return; }   // se ha girado el aparato
+    entero = Math.max(entero, h);
+    if (entero - h > 120) {
+      teclado = true;
+      if (document.activeElement?.matches?.(ES_CAMPO)) document.body.classList.add("escribiendo");   // tocar otra vez el mismo campo
+    } else if (teclado) { teclado = false; document.body.classList.remove("escribiendo"); }
+  });
+}
 pintarVentana();
 cargarAspecto().finally(enrutar);
 if (AUDIO_MOVIL) barraAudio();   // si suena un tema (p. ej. puesto desde el coche), la barra sale al abrir la app

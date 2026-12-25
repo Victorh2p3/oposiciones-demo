@@ -117,7 +117,7 @@
     if (metodo === "PUT" && (x = path.match(/^\/api\/convocatorias\/([^/]+)\/pruebas\/(\d+)$/)) && D[`/api/convocatorias/${x[1]}`]) {
       const c = D[`/api/convocatorias/${x[1]}`], p = c.pruebas[Number(x[2])];
       if (!p) return no("No existe esa prueba", 404);
-      ["opciones_por_pregunta", "num_preguntas", "duracion_minutos"].forEach((k) => { if (Number.isInteger(j[k])) p[k] = j[k]; });
+      ["opciones_por_pregunta", "num_preguntas", "num_reserva", "duracion_minutos"].forEach((k) => { if (Number.isInteger(j[k])) p[k] = j[k]; });
       if (j.penal != null) p.penal_usuario = j.penal;
       if (j.nota_minima) p.nota_minima = j.nota_minima;
       if (j.sin_tiempo) { p.sin_tiempo = true; p.duracion_minutos = 0; }
