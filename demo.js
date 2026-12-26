@@ -149,6 +149,12 @@
       if (c) c.seguimiento = { ...(c.seguimiento || {}), ...seg, terminada: true };
       return ok({ ...seg, comparativa: {}, error_envio: j.enviar ? "En la demostración no se envía nada al autor." : null });
     }
+    if (metodo === "POST" && path === "/api/licencia/mensajes") {   // la conversación, solo en esta visita
+      const l = (D[path] ||= { mensajes: [] }).mensajes, id = Date.now();
+      l.push({ id, de: "yo", texto: String(j.texto || ""), creado: id, leido: true },
+        { id: id + 1, de: "autor", texto: "Esto es la demostración: el mensaje no se ha enviado a nadie. En la app te contesta el autor aquí mismo.", creado: id + 1, nuevo: true });
+      return ok({ ok: true });
+    }
     if (metodo === "POST" && path === "/api/activa") { D["/api/activa"] = { id: j.id || CID }; return ok(D["/api/activa"]); }
     if (metodo === "GET" && D[path] !== undefined) return ok(copia(D[path]));
     for (const [re, msg] of MENSAJES) if (re.test(path)) return no(msg);

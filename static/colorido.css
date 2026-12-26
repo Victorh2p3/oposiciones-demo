@@ -50,6 +50,7 @@ html.colorido .nav a[href="#/historial"] { --c: var(--c-historial); }
 html.colorido .nav a[href="#/buscar"] { --c: var(--c-buscar); }
 html.colorido .nav a[href="#/ajustes"], html.colorido .tabbar a[href="#/ajustes"] { --c: var(--c-ajustes); }
 html.colorido .nav a[href="#/ayuda"] { --c: var(--c-ayuda); }
+html.colorido .nav a[href="#/mensajes"] { --c: #d97706; }
 html.colorido .tabbar a[href="#/"] { --c: var(--c-inicio); }
 html.colorido .nav a svg.i { color: var(--c); }
 html.colorido .nav a:hover { background: color-mix(in srgb, var(--c) 10%, transparent); }

@@ -1,5 +1,5 @@
 "use strict";
-/* ===== Mis oposiciones (participación real e historial), Ayuda y Escribir al autor =====
+/* ===== Mis oposiciones (participación real e historial), Ayuda (los mensajes con el autor, en mensajes.js) =====
    © VicH. · autor y propietario. Usa utilidades de app.js ($, esc, ico, api, pintarNav, cabecera) y practica.js (num). */
 
 const COLOR_ESTADO = {
@@ -149,7 +149,7 @@ function abrirValoracion(convId, titulo, previa, alTerminar) {
       <label class="v-com"><span class="etiqueta">¿Qué te ha ayudado más o qué mejorarías? (opcional)</span>
         <textarea id="v_com" maxlength="1000" rows="3" placeholder="Por ejemplo: los audios en el coche, los tests por temas…">${esc(previa?.comentario || "")}</textarea></label>
       <div class="aviso info v-priv">${ico("info")}<div>Se guarda en ${AQUI}. Si pulsas <b>Enviar al autor</b>, le llega <b>solo</b> si aprobaste, tu número del 0 al 10 y tu comentario,
-        junto a tu nombre y correo del registro. <b>Nunca</b> qué oposición era ni tus notas.</div></div>
+        junto a tu número de usuario. <b>Nunca</b> qué oposición era ni tus notas.</div></div>
       <p id="v_error" class="small" style="color:var(--danger)"></p>
       <div class="fin"><button class="btn btn-fantasma" id="v_cancelar">Cancelar</button>
         <button class="btn btn-sec" id="v_guardar" disabled>Guardar solo para mí</button>
@@ -236,7 +236,7 @@ async function vistaHistorial() {
   activarValorar($("#vista"), lista, vistaHistorial);
 }
 
-/* ---------- Ayuda + Escribir al autor ---------- */
+/* ---------- Ayuda ---------- */
 /* ===== Ayuda: «¿Qué quieres hacer?» — buscador de tareas (sin IA) con botón «Llévame», y si no lo encuentra, «Preguntar a la IA».
    ir: ruta ("conv" = la oposición que preparas); sel: dónde señalar (el primero que exista). k: otras palabras con que se busca. */
 const AYUDA_TAREAS = [
@@ -268,8 +268,8 @@ const AYUDA_TAREAS = [
   { id: "clave", t: "Poner o cambiar la clave de la IA", k: "clave ia gemini groq openrouter claude api key añadir cambiar quitar inteligencia artificial", r: "En el menú, <b>Inteligencia artificial</b>: pulsa <b>Añadir</b> o <b>Cambiar</b> en la IA que quieras; ahí sale cómo conseguir la clave gratis.", ir: "#/ia", sel: ["#pl-ia"] },
   { id: "aspecto", t: "Cambiar el aspecto (colores, modo oscuro)", k: "aspecto color colores oscuro claro tema vivo clasico colorido", r: "En <b>Ajustes</b>, apartado <b>Aspecto</b>.", ir: "#/ajustes", sel: ["#pl-aspecto"] },
   { id: "actualizar", t: "Actualizar la app", k: "actualizar actualizacion version nueva instalar", r: "En <b>Ajustes</b>, línea <b>Actualizaciones</b>: «Buscar actualizaciones» y, si hay, «Actualizar ahora».", ir: "#/ajustes", sel: ["#actualizaciones"] },
-  { id: "registro", t: "Mis datos: qué tiene el autor y borrarlos", k: "datos privacidad registro borrar mis datos licencia correo nombre", r: "En <b>Ajustes</b>, apartado <b>Tu registro</b>.", ir: "#/ajustes", sel: ["#pl-registro"] },
-  { id: "autor", t: "Escribir al autor (fallo o mejora)", k: "autor contacto fallo error mejora sugerencia escribir mensaje", r: "Aquí mismo, en <b>Ayuda</b>, apartado <b>Escribir al autor</b>.", ir: "#/ayuda", sel: ["#pl-escribir"] },
+  { id: "registro", t: "Mis datos: qué tiene el autor y borrarlos", k: "datos privacidad registro borrar mis datos licencia correo nombre numero usuario codigo", r: "En <b>Ajustes</b>, apartado <b>Tu registro</b>.", ir: "#/ajustes", sel: ["#pl-registro"] },
+  { id: "autor", t: "Escribir al autor y leer su respuesta", k: "autor contacto fallo error mejora sugerencia escribir mensaje mensajes respuesta contestar chat", r: "En el menú, <b>Mensajes con el autor</b>: escribe ahí y te contesta en el mismo sitio.", ir: "#/mensajes", sel: ["#chatAutor"] },
   { id: "movil", soloPC: true, t: "Usar la app en el móvil", k: "movil telefono tablet conectar wifi fuera de casa", r: "Abajo a la izquierda, botón <b>Usar en el móvil</b>: te da la dirección y la contraseña.", ir: "#/ayuda", sel: ["#btnMovil"] },
 ];
 const tareasAyuda = () => AYUDA_TAREAS.filter((t) => !(t.soloPC && ANDROID));
@@ -296,7 +296,7 @@ function textoSinIA() {
   <p><b>Sin ninguna IA solo puedes:</b></p>
   <ul><li>buscar convocatorias en los boletines oficiales y seguirlas;</li>
   <li>con las oposiciones que ya tengas en la app: practicar con tu banco de preguntas y con los exámenes de otros años ya añadidos, leer el texto y el PDF del BOE de cada tema, añadir tus propios apuntes, escuchar los audios ya hechos y ver tu progreso;</li>
-  <li>la Ayuda, Mis oposiciones y escribir al autor.</li></ul>
+  <li>la Ayuda, Mis oposiciones y los mensajes con el autor.</li></ul>
   <p><b>Sin IA no se puede añadir ninguna oposición nueva.</b> Si empiezas ahora, la app no te servirá hasta que pongas una clave.</p>
   <p><b>La IA no depende del autor.</b> Esas empresas pueden limitar, cambiar o retirar su uso gratuito cuando quieran y sin avisar. El autor no puede evitarlo ni responde de ello, y lo que contrates o pagues a esas empresas es un acuerdo tuyo con ellas (Condiciones de uso, punto 10).</p>`;
 }
@@ -449,7 +449,7 @@ async function vistaAyuda() {
     ${bloque("ojo", "Aspecto: Clásico o Colorido", `<p>En <b>Ajustes › Aspecto</b> eliges cómo se ve la app. <b>Clásico</b> es el de siempre. <b>Colorido</b> da a cada oposición su color (en su tarjeta, su ficha y la barra de arriba; lo cambias en la ficha, en <b>Su color</b>), un color a cada sección del menú, los botones de <b>descargar</b> en verde azulado y los de <b>subir</b> en morado, y cuando hay versión nueva lo verás con una barra naranja y un punto en <b>Ajustes</b>. Puedes cambiarlo cuando quieras: no se pierde nada. Debajo, <b>Tamaño de la letra</b>: <b>Normal</b>, <b>Grande</b> o <b>Muy grande</b> agranda toda la app (textos y botones), útil en tablets y móviles; se combina con cualquier aspecto.</p>`)}
     ${ANDROID ? bloque("rayo", "Actualizaciones", `<p>La app busca versiones nuevas al abrirse y después cada hora. Para buscar a mano, pulsa la línea de la versión al pie del menú («App al día · versión…») o ve a Ajustes › Actualizaciones. Cuando hay versión nueva sale un aviso arriba y, en el menú, <b>Actualizar la app</b> destellando en rojo. Púlsalo (o ve a <b>Ajustes › Actualizaciones › Actualizar ahora</b>): la app la descarga, comprueba que es del autor y Android te pide confirmar. La primera vez, Android te pedirá permitir que SimulaOpo instale apps («Permitir de esta fuente»). No se pierde nada.</p>`)
     : bloque("rayo", "Actualizaciones", `<p>La app busca versiones nuevas al abrirse y después cada hora. Para buscar a mano, pulsa la línea de la versión al pie del menú («App al día · versión…») o ve a Ajustes › Actualizaciones. Cuando hay versión nueva sale un aviso arriba y, en el menú, <b>Actualizar la app</b> destellando en rojo. Púlsalo (o ve a <b>Ajustes › Actualizaciones › Actualizar ahora</b>, desde el PC). No se pierde nada y se guarda copia de la versión anterior.</p>`)}
-    ${bloque("info", "Tus datos y privacidad", `<p>Tus convocatorias, tests, notas, apuntes y tu clave de la IA se guardan <b>solo en ${AQUI}</b> (${ANDROID ? "dentro de la app; si la desinstalas, se borran" : "carpeta <code>datos</code>"}). Al autor solo le llegan tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests tienes (solo las cifras, nunca cuáles), qué IA tienes puesta (Gemini, Groq, OpenRouter o Claude) y si funciona, con el día en que contestó bien por última vez (nunca tu clave ni lo que le pides), para poder ayudarte si la app no te va, un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es), los mensajes que le escribas y si has visto los que él te escriba en la app (el autor puede escribirte: lo verás en Inicio) y, solo si tú pulsas «Enviar al autor» al terminar una oposición, si aprobaste y tu valoración del 0 al 10 con tu comentario (nunca qué oposición ni tus notas). La app comprueba tu acceso cada hora; si pasa varios días sin internet (7, salvo que el autor te diga otra cosa), se bloquea hasta que vuelva a conectarse, sin perder nada. Tu tiempo de estudio no sale de ${AQUI}. Para saber si hay versión nueva, la app consulta al abrirse y cada hora un archivo público del autor en GitHub: no envía ningún dato tuyo (GitHub, como cualquier web, ve la dirección de internet de ${AQUI}). Puedes borrar tu registro en Ajustes › Tu registro.</p><p><a href="${PRIVACIDAD_WEB}" target="_blank" rel="noopener"><b>Política de privacidad completa ↗</b></a> (se abre en el navegador)</p>`)}
+    ${bloque("info", "Tus datos y privacidad", `<p>Tus convocatorias, tests, notas, apuntes y tu clave de la IA se guardan <b>solo en ${AQUI}</b> (${ANDROID ? "dentro de la app; si la desinstalas, se borran" : "carpeta <code>datos</code>"}). No se te piden nombre ni correo: para el autor eres un <b>número de usuario</b>. Solo le llegan ese número, un identificador al azar de la instalación, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests tienes (solo las cifras, nunca cuáles), qué IA tienes puesta (Gemini, Groq, OpenRouter o Claude) y si funciona, con el día en que contestó bien por última vez (nunca tu clave ni lo que le pides), para poder ayudarte si la app no te va, dos códigos cifrados de ${AQUI} que impiden copiar la licencia a otro equipo o saltarse un acceso retirado (no dicen cuál es), los mensajes que os escribáis en la app y si los has visto y, solo si tú pulsas «Enviar al autor» al terminar una oposición, si aprobaste y tu valoración del 0 al 10 con tu comentario (nunca qué oposición ni tus notas). La app comprueba tu acceso cada 15 minutos; si pasa varios días sin internet (7, salvo que el autor te diga otra cosa), se bloquea hasta que vuelva a conectarse, sin perder nada. Tu tiempo de estudio no sale de ${AQUI}. Para saber si hay versión nueva, la app consulta al abrirse y cada hora un archivo público del autor en GitHub: no envía ningún dato tuyo (GitHub, como cualquier web, ve la dirección de internet de ${AQUI}). ${ANDROID ? "Una vez al día, aunque la app esté cerrada, mira si el autor te ha escrito y te avisa con una notificación. " : ""}Puedes borrar tu registro en Ajustes › Tu registro (ahí están también tu número y tu código).</p><p><a href="${PRIVACIDAD_WEB}" target="_blank" rel="noopener"><b>Política de privacidad completa ↗</b></a> (se abre en el navegador)</p>`)}
     ${bloque("alerta", "Problemas frecuentes", `<ul><li><b>«Falta la clave de la IA»</b>: menú › Inteligencia artificial › pega la clave › Guardar y comprobar.</li><li><b>La clave no se comprueba o sale «sin conexión» aunque haya internet</b>: Ajustes › <b>Comprobar conexión</b> dice qué servicio bloquea la red y qué hacer (casi siempre: DNS privado <code>dns.google</code> en el aparato, o el control parental o filtro del router; con los datos del móvil suele funcionar).</li>
       <li><b>«Límite de uso de Gemini»</b>: espera unos minutos (la capa gratuita limita por minuto y por día).</li><li><b>Gemini está saturado</b>: la app prueba sola con otro modelo de Gemini. Si tampoco responde, sigue con tu otra IA (Groq, si la tienes puesta) o con tu banco de preguntas.</li>
       ${ANDROID ? `<li><b>La IA no responde</b>: comprueba que tienes internet (datos o Wi-Fi).</li>
@@ -459,32 +459,14 @@ async function vistaAyuda() {
     </div>
 
     <section class="seccion tarjeta pad" id="escribir">
-      <div class="titulo-tarjeta">${ico("carta")}<h2>Escribir al autor</h2></div>
-      <p class="muted" style="margin:6px 0 12px">¿Has encontrado un fallo o se te ocurre una mejora? Cuéntaselo al autor. Te contestará a tu correo de registro.</p>
-      <div class="segmentado" id="tipoMsg">${[["mejora", "Mejora"], ["fallo", "Fallo"], ["otra", "Otra cosa"]].map(([k, l], i) => `<button data-t="${k}" class="${i === 0 ? "sel" : ""}">${l}</button>`).join("")}</div>
-      <textarea id="textoMsg" rows="5" maxlength="3000" placeholder="Escribe aquí tu mensaje…" style="width:100%;margin-top:12px"></textarea>
-      <div class="empezar" style="margin-top:10px"><button class="btn btn-primario" id="enviarMsg">${ico("carta")}Enviar</button><span class="muted small" id="estadoMsg"></span></div>
-      <p class="muted small" style="margin-top:8px">No incluyas contraseñas ni tu clave de la IA.</p>
+      <div class="titulo-tarjeta">${ico("chat")}<h2>Mensajes con el autor</h2></div>
+      <p class="muted" style="margin:6px 0 12px">¿Has encontrado un fallo o se te ocurre una mejora? Cuéntaselo al autor: te contesta dentro de la app.</p>
+      <a class="btn btn-primario" href="#/mensajes">${ico("chat")}Escribir al autor</a>
     </section>
 
     <p class="pie-autor">SimulaOpo ${esc(version)} · © VicH. · autor y propietario · <a href="#/licencia">Condiciones de uso</a></p>`;
 
   activarBuscadorAyuda();
-  if (!$("#escribir")) return;
-  let tipo = "mejora";
-  document.querySelectorAll("#tipoMsg button").forEach((b) => (b.onclick = () => {
-    tipo = b.dataset.t; document.querySelectorAll("#tipoMsg button").forEach((x) => x.classList.toggle("sel", x === b));
-  }));
-  $("#enviarMsg").onclick = async () => {
-    const texto = $("#textoMsg").value.trim();
-    if (texto.length < 5) { $("#estadoMsg").textContent = "Escribe un poco más."; return; }
-    $("#enviarMsg").disabled = true; $("#estadoMsg").textContent = "Enviando…";
-    try {
-      await api("/api/mensaje", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tipo, texto }) });
-      $("#textoMsg").value = ""; $("#estadoMsg").textContent = "¡Enviado! Gracias.";
-    } catch (e) { $("#estadoMsg").textContent = e.message; }
-    $("#enviarMsg").disabled = false;
-  };
 }
 
 async function vistaLicencia() {

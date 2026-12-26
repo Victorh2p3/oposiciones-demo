@@ -297,9 +297,20 @@ const SECCIONES = [
   { id: "ia", ruta: "#/ia", nombre: "Inteligencia artificial", icono: "llave", grupo: "La app" },
   { id: "ajustes", ruta: "#/ajustes", nombre: "Ajustes", icono: "ajustes", grupo: "La app" },
   { id: "ayuda", ruta: "#/ayuda", nombre: "Ayuda", icono: "ayuda", grupo: "La app" },
-  { id: "autor", ruta: "#/escribir", nombre: "Escribir al autor", icono: "carta", grupo: "La app" },
+  { id: "autor", ruta: "#/mensajes", nombre: "Mensajes con el autor", icono: "chat", grupo: "La app" },
   { id: "web", ruta: MANUAL_WEB, nombre: "Manual en la web", icono: "libro", grupo: "La app", externo: true },
 ];
+/* Mensajes del autor sin leer: número en el menú y punto en el botón ☰ (html.hay-msg). Se mira al abrir y cada 5 minutos. */
+let MSG_NUEVOS = 0;
+function ponerMensajesNuevos(n) {
+  if (n === MSG_NUEVOS) return;
+  MSG_NUEVOS = n;
+  document.documentElement.classList.toggle("hay-msg", n > 0);
+  const a = document.querySelector('#nav a[href="#/mensajes"]');
+  if (!a) return;
+  a.querySelector(".nav-msg")?.remove();
+  if (n) a.insertAdjacentHTML("beforeend", `<span class="nav-msg" aria-label="${n} sin leer">${n}</span>`);
+}
 const TABBAR = ["inicio", "temario", "practicar", "progreso", "escuchar", "ajustes"];
 
 function pintarNav(activa) {
@@ -309,7 +320,7 @@ function pintarNav(activa) {
     grupo = s.grupo || grupo;
     const deOp = s.grupo === "Estudiar" || s.grupo === "Practicar";
     return `${titulo}<a href="${s.ruta}" class="${s.id === activa ? "activo" : ""} ${s.clase || ""}${deOp ? " de-op" : ""}"${s.externo ? ' target="_blank" rel="noopener"' : ""}>${ico(s.icono)}${s.nombre}
-      ${s.externo ? '<span class="nav-externo" aria-label="(se abre en el navegador)">↗</span>' : ""}${s.clase === "nav-act" ? '<span class="nueva-act">Nueva</span>' : ""}</a>`;
+      ${s.externo ? '<span class="nav-externo" aria-label="(se abre en el navegador)">↗</span>' : ""}${s.clase === "nav-act" ? '<span class="nueva-act">Nueva</span>' : ""}${s.id === "autor" && MSG_NUEVOS ? `<span class="nav-msg" aria-label="${MSG_NUEVOS} sin leer">${MSG_NUEVOS}</span>` : ""}</a>`;
   }).join("");
   $("#tabbar").innerHTML = TABBAR.map((id) => SECCIONES.find((s) => s.id === id)).map((s) => `
     <a href="${s.ruta}" class="${s.id === activa ? "activo" : ""}">${ico(s.icono)}${s.nombre}</a>`).join("");
@@ -430,7 +441,8 @@ async function enrutar() {
     if (h === "#/ia") return await vistaAjustes("ia");
     // Atajos del menú a un apartado de otra pantalla (lo abren y lo señalan; «atrás» no vuelve a saltar)
     if (h === "#/examenes") return await llevarA("examenes", true);
-    if (h === "#/escribir") return await llevarA("autor", true);
+    if (h === "#/escribir") return location.replace("#/mensajes");   // dirección antigua
+    if (h === "#/mensajes") return await vistaMensajes();
     if (h === "#/actualizar") return await llevarA("actualizar", true);
     if (h === "#/historial") return await vistaHistorial();
     if (h === "#/buscar") return await vistaBuscador();
@@ -491,25 +503,26 @@ async function vistaInicio(activa) {
 }
 
 /* Inicio: mensajes que el autor te escribe desde su panel (llegan con la comprobación del acceso, al abrir la app o
-   cada hora). «Entendido» lo quita y el autor ve que lo has leído. No es un chat: para contestar, Ayuda › Escribir al autor. */
+   cada 5 minutos). «Entendido» lo quita y el autor ve que lo has leído; «Responder» abre la conversación (mensajes.js). */
 async function mensajesAutor() {
   if (window.DEMO) return;
   let d;
   try { d = await api("/api/licencia"); } catch { return; }
-  const caja = $("#mensajesAutor");
+  const lista = d.mensajes || [], caja = $("#mensajesAutor");
+  ponerMensajesNuevos(lista.length);
   if (!caja) return;
-  const lista = d.mensajes || [];
   caja.hidden = !lista.length;
   caja.innerHTML = lista.map((x) => `<div class="aviso info msg-autor" data-msg="${x.id}">${ico("carta")}<div>
       <b>Mensaje del autor</b>${x.creado ? ` <span class="muted small">· ${new Date(x.creado).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</span>` : ""}
       <p class="msg-autor-tx">${esc(x.texto)}</p>
-      <div class="botones-fila"><button class="btn btn-primario btn-peq" data-entendido="${x.id}">${ico("check")}Entendido</button>
-        <a class="btn btn-fantasma btn-peq" href="#/ayuda" data-contestar>Contestar</a></div></div></div>`).join("");
+      <div class="botones-fila"><a class="btn btn-primario btn-peq" href="#/mensajes">${ico("chat")}Responder</a>
+        <button class="btn btn-sec btn-peq" data-entendido="${x.id}">${ico("check")}Entendido</button></div></div></div>`).join("");
   caja.querySelectorAll("[data-entendido]").forEach((b) => (b.onclick = async () => {
     b.disabled = true;
     try { await api(`/api/licencia/leido?id=${Number(b.dataset.entendido)}`, { method: "POST" }); } catch { /* se quita igual */ }
     caja.querySelector(`[data-msg="${b.dataset.entendido}"]`)?.remove();
     caja.hidden = !caja.querySelector("[data-msg]");
+    ponerMensajesNuevos(caja.querySelectorAll("[data-msg]").length);
   }));
 }
 
@@ -1852,11 +1865,12 @@ async function avisoAcceso() {
   const quedan = d.pagado_hasta ? Math.ceil((d.pagado_hasta - Date.now()) / 86400000) : null;
   if (quedan !== null && quedan <= 7) {
     const dia = new Date(d.pagado_hasta).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
-    b.innerHTML = `${ico("alerta")}<span>Tu acceso vence el <b>${dia}</b> (${quedan <= 1 ? "mañana o hoy" : `en ${quedan} días`}). Para renovarlo, habla con el autor.</span><b class="ver">Ver</b>`;
-    b.onclick = null;
+    b.innerHTML = `${ico("alerta")}<span>Tu acceso vence el <b>${dia}</b> (${quedan <= 1 ? "mañana o hoy" : `en ${quedan} días`}). Para renovarlo, escribe al autor.</span><b class="ver">Escribirle</b>`;
+    b.href = "#/mensajes"; b.onclick = null;
   } else if (d.privacidad_aceptada !== d.privacidad) {
     const ia = d.privacidad_aceptada < "3" ? "qué IA tienes puesta y si funciona (nunca tu clave ni lo que le pides) y, " : "";
-    b.innerHTML = `${ico("info")}<span>Aviso de privacidad actualizado: ahora la app envía también ${ia}solo si tú lo decides al terminar una oposición, si aprobaste y tu valoración del 0 al 10 (nunca qué oposición ni tus notas).</span><b class="ver">Entendido</b>`;
+    const antes = d.privacidad_aceptada < "4" ? ` También se envía ${ia}solo si tú lo decides al terminar una oposición, si aprobaste y tu valoración del 0 al 10 (nunca qué oposición ni tus notas).` : "";
+    b.innerHTML = `${ico("info")}<span>Aviso de privacidad actualizado: el servidor del autor ya no usa tu nombre ni tu correo; eres solo un <b>número de usuario</b>. Los mensajes con el autor van ahora dentro de la app.${antes}</span><b class="ver">Entendido</b>`;
     b.onclick = () => { api("/api/licencia/privacidad", { method: "POST" }).catch(() => {}); b.classList.add("hidden"); };
   } else return;
   b.classList.remove("hidden");
@@ -1908,24 +1922,30 @@ async function pintarRegistro() {
   const caduca = d.caduca ? fecha(d.caduca) : "";
   caja.innerHTML = plegable("pl-registro", "llave", "Tu registro",
     `<span class="chip ${d.estado === "activa" ? "verde" : "ambar"}">${d.estado === "activa" ? "Activada" : esc(d.estado)}</span>`, `
-    <p style="margin:0"><b>${esc(d.nombre)}</b> · ${esc(d.correo)}</p>
-    ${d.pagado_hasta ? `<p style="margin:6px 0 0">Acceso hasta el <b>${fecha(d.pagado_hasta)}</b>. Para renovarlo, habla con el autor.</p>` : ""}
-    <p class="muted small" style="margin:4px 0 0">${caduca ? `Se renueva sola cada hora mientras tengas acceso e internet. Sin conectarse, funciona hasta el ${caduca}.` : ""}${d.error ? ` Última comprobación: ${esc(d.error)}` : ""}</p>
+    <p style="margin:0">${d.numero ? `<b>Usuario nº ${Number(d.numero)}</b> · ` : ""}código <b class="codigo-reg">${esc(d.codigo)}</b>
+      <button class="btn btn-fantasma btn-peq" id="copiarCodigo">Copiar</button></p>
+    <p class="muted small" style="margin:4px 0 0">Apúntalos: sirven para pedir que se borre tu registro si un día ya no tienes la app.</p>
+    ${d.pagado_hasta ? `<p style="margin:6px 0 0">Acceso hasta el <b>${fecha(d.pagado_hasta)}</b>. Para renovarlo, <a href="#/mensajes">escribe al autor</a>.</p>` : ""}
+    <p class="muted small" style="margin:4px 0 0">${caduca ? `Se renueva sola cada 15 minutos mientras tengas acceso e internet. Sin conectarse, funciona hasta el ${caduca}.` : ""}${d.error ? ` Última comprobación: ${esc(d.error)}` : ""}</p>
     <details class="guia-ia" style="margin-top:10px"><summary>¿Qué datos tiene el autor de mí?</summary>
-      <p class="small">Solo tu nombre, tu correo, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests
-        tienes (solo las cifras), qué IA tienes puesta y si funciona (nunca tu clave), un código cifrado de ${AQUI} que impide copiar la licencia a otro equipo (no dice cuál es), si has visto los mensajes que te escriba en la app
+      <p class="small">Nombre y correo ya no se piden. Solo tu número de usuario, el identificador al azar de esta instalación, la versión de la app (de PC o de Android), la fecha de último uso, cuántas oposiciones y tests
+        tienes (solo las cifras), qué IA tienes puesta y si funciona (nunca tu clave), dos códigos cifrados de ${AQUI} que impiden copiar la licencia a otro equipo o saltarse un acceso retirado (no dicen cuál es), los mensajes que os escribáis y si los has visto
         y, solo si tú pulsas «Enviar al autor» al terminar una oposición, si aprobaste y tu valoración del 0 al 10 con tu comentario.
         Qué oposiciones, tus tests, notas, tiempo de estudio y tus claves de la IA no salen de ${AQUI}.</p>
       <p class="small"><a href="${PRIVACIDAD_WEB}" target="_blank" rel="noopener"><b>Política de privacidad completa ↗</b></a></p></details>
     <details class="guia-ia"><summary>Borrar mis datos</summary>
-      <p class="small">Se borran tu nombre y tu correo del servidor del autor y la app deja de funcionar en ${AQUI} hasta que vuelvas a pedir acceso.</p>
+      <p class="small">Se borra tu registro del servidor del autor, con los mensajes que os hayáis escrito, y la app deja de funcionar en ${AQUI} hasta que vuelvas a pedir acceso. Si el autor te lo había retirado o tenías una fecha de fin, se guardan dos años solo el código de ${AQUI}, tu número y ese dato.</p>
       <div class="empezar">
         <button class="btn btn-fantasma btn-peligro" id="borrarRegistro">Borrar mis datos</button>
         <span class="muted small" id="estadoRegistro"></span>
       </div></details>`);
   vigilarPlegables(caja);
+  $("#copiarCodigo").onclick = async () => {
+    const t = `SimulaOpo · usuario nº ${d.numero || "?"} · código ${d.codigo}`;
+    try { await copiarTexto(t); $("#copiarCodigo").textContent = "Copiado"; } catch (e) { $("#estadoRegistro").textContent = e.message; }
+  };
   $("#borrarRegistro").onclick = async () => {
-    if (!confirm(`Se borrarán tu nombre y tu correo del servidor del autor y la app dejará de funcionar en ${AQUI} hasta que vuelvas a pedir acceso. ¿Continuar?`)) return;
+    if (!confirm(`Se borrarán tu registro y los mensajes con el autor de su servidor, y la app dejará de funcionar en ${AQUI} hasta que vuelvas a pedir acceso. ¿Continuar?`)) return;
     $("#borrarRegistro").disabled = true;
     try { await api("/api/licencia", { method: "DELETE" }); location.href = "/activar"; }
     catch (e) { $("#borrarRegistro").disabled = false; $("#estadoRegistro").textContent = e.message; }
@@ -2004,5 +2024,8 @@ const mirarAct = () => { if (Date.now() - _ultimaAct >= 3600000) { _ultimaAct = 
 setInterval(mirarAct, 600000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") mirarAct(); });
 avisoAcceso();
+/* ¿Ha escrito el autor? Al abrir y, con la app a la vista, cada 5 minutos (en Inicio sale además la tarjeta con el mensaje) */
+mensajesAutor();
+setInterval(() => { if (document.visibilityState === "visible" && location.hash !== "#/mensajes") mensajesAutor(); }, 300000);
 if (!ANDROID) prepararMovil();   // en el APK no hay Wi-Fi/Tailscale
 vigilarAnalisis();   // si se estaban analizando unas bases (o acabaron mientras no mirabas), la barra sale arriba

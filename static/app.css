@@ -547,7 +547,7 @@ a.aviso { text-decoration: none; color: inherit; }
 .form-part label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
 .form-part .ancho, .form-part .sub { grid-column: 1 / -1; }
 .form-part .sub { margin-top: 6px; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.form-part input, .form-part select, .form-part textarea, #textoMsg, .v-com textarea, textarea.texto-nb, #cpTexto, #ptUrl, #ptSueltoUrl, .pt-buscar, .pt-a-tema { padding: 9px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+.form-part input, .form-part select, .form-part textarea, #textoMsg, .v-com textarea, textarea.texto-nb, #cpTexto, #ptUrl, #ptSueltoUrl, .pt-buscar, .pt-a-tema, .chat-escribir textarea { padding: 9px 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
   background: var(--surface-2); color: var(--text); font: inherit; }
 .lista-opo { display: flex; flex-direction: column; gap: 8px; }
 .fila-opo { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 14px 16px; text-decoration: none; color: inherit; }
@@ -987,6 +987,30 @@ details.plegable > summary .tit { flex: 1 1 auto; }   /* la flecha y el estado, 
 .aviso.msg-autor + .aviso.msg-autor { margin-top:10px; }
 .msg-autor-tx { white-space:pre-wrap; margin:6px 0 8px; color:var(--text, inherit); }
 .aviso.msg-autor .botones-fila { display:flex; gap:8px; flex-wrap:wrap; }
+/* Mensajes con el autor (mensajes.js): el autor a la izquierda con su raya; lo tuyo a la derecha, en el color de la app */
+.nav a .nav-msg { margin-left: auto; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
+  background: #dc2626; color: #fff; font-size: .74rem; font-weight: 800; }
+.chat-lista { display: flex; flex-direction: column; gap: 8px; max-height: min(56vh, 520px); min-height: 120px; overflow-y: auto; padding: 12px;
+  border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); text-align: left; }
+.chat-vacio { margin: auto; text-align: center; }
+.chat-dia { align-self: center; margin: 6px 0 2px; font-size: .74rem; font-weight: 700; color: var(--muted); }
+.chat-glo { max-width: 84%; padding: 9px 13px; border-radius: 16px; overflow-wrap: anywhere; line-height: 1.45; }
+.chat-glo span { white-space: pre-wrap; }
+.chat-glo b { display: block; font-size: .78rem; margin-bottom: 2px; color: #b45309; }
+.chat-glo small { display: block; margin-top: 3px; font-size: .72rem; opacity: .8; }
+.chat-glo.autor { align-self: flex-start; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-left: 4px solid #f59e0b; border-bottom-left-radius: 5px; }
+.chat-glo.autor.nuevo { box-shadow: 0 0 0 3px color-mix(in srgb, #f59e0b 30%, transparent); }
+.chat-glo.yo { align-self: flex-end; background: var(--primary); color: var(--on-primary); border-bottom-right-radius: 5px; }
+.chat-glo.yo small { text-align: right; }
+.chat-escribir { display: flex; gap: 10px; align-items: flex-end; margin-top: 10px; }
+.chat-escribir textarea { flex: 1; min-width: 0; margin: 0; resize: none; min-height: 48px; }
+.chat-escribir .btn { flex: none; min-height: 48px; }
+.chat-estado { min-height: 1.2em; margin: 6px 0 0; color: var(--muted); }
+.chat-estado.mal { color: var(--danger); }
+.chat-nota { margin-top: 10px; }
+.codigo-reg { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+@media (max-width: 420px) { .chat-escribir { flex-direction: column; align-items: stretch; } .chat-glo { max-width: 92%; } }
+@media (prefers-color-scheme: dark) { .chat-glo b { color: #fbbf24; } }
 
 /* Ajustes: enlace a la pantalla propia «Inteligencia artificial» (misma línea que los apartados plegados) */
 a.enlace-seccion { display: flex; align-items: center; gap: 10px; padding: 14px 16px; min-height: 52px; color: inherit; text-decoration: none; }
@@ -1036,10 +1060,10 @@ html.hay-act .nav a.nav-act .i { stroke: #fff; }
 /* ===== Móvil y tablet (≤860 px, el menú lateral va plegado): aviso de versión nueva también en el botón ☰
    y en «Ajustes» de la barra de abajo (el Colorido ya pone su propio punto en Ajustes) ===== */
 .btn-menu { position: relative; }
-html.hay-act .btn-menu::after, html.hay-act:not(.colorido) .tabbar a[href="#/ajustes"]::after {
+html.hay-act .btn-menu::after, html.hay-msg .btn-menu::after, html.hay-act:not(.colorido) .tabbar a[href="#/ajustes"]::after {
   content: ""; position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #dc2626;
   box-shadow: 0 0 0 2px var(--surface, #fff); animation: punto-act 1.4s ease-in-out infinite; }
-html.hay-act .btn-menu::after { top: 4px; right: 4px; }
+html.hay-act .btn-menu::after, html.hay-msg .btn-menu::after { top: 4px; right: 4px; }
 html.hay-act:not(.colorido) .tabbar a[href="#/ajustes"] { position: relative; }
 html.hay-act:not(.colorido) .tabbar a[href="#/ajustes"]::after { top: 4px; left: calc(50% + 6px); }
 @keyframes punto-act { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: .65; } }
@@ -1892,3 +1916,6 @@ details.plegable > summary .res .chip { white-space: normal; }
 .ds-consejos ul { margin: 0; padding-left: 20px; }
 .ds-mia { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .ds-tu { padding: 14px 16px; } .ds-tu summary { cursor: pointer; }
+
+/* Una ley de nombre largo ocupa varias líneas: esquinas redondas, no un óvalo */
+.normas .chip.norma { border-radius: 14px; }
